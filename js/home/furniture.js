@@ -81,12 +81,13 @@ const SEAT = { y: .46, z: .06 }, USES = {
   tv: { watch: 1 }, tvbig: { watch: 1 }, fishbowl: { dip: 1 }, tank: { dip: 1, fall: 1 }, plant: { dig: 1 }, cactus: { dig: 1 }, lampo: { bask: 1 }, lamps: { bask: 1 }, rugo: { rug: 1 }, rugs: { rug: 1 }, rugr: { rug: 1 }, rugpaw: { rug: 1 }, feeder: {}, bowls: {}, litter: { wc: [0, .1, 0] }, litter2: { wc: [0, .1, 0] }, bath: {}, sill: { perch: [0, 1.15, .0], sun: 1 }
 };
 const USE_TEXT = { nap: 'Cats nap on it.', perch: 'Cats climb it.', box: 'Cats sit in it.', scratch: 'Cats scratch it.', tunnel: 'Cats run through it.', watch: 'Cats sit and stare at it.', dip: 'Cats dip their paws in. It can get messy.', dig: 'Cats dig in the pot. It can get messy.', bask: 'Cats bask in its light. It never falls over.' };
-const usedByCats = k => { const u = USES[k]; if (!u || u.rug) return ''; for (const q of ['dip', 'dig', 'watch', 'bask', 'tunnel', 'perch', 'box', 'nap', 'scratch']) if (u[q]) return USE_TEXT[q]; return PIECES_FOR_CATS[k]?.[1] || ''; };
+const usedByCats = k => { const u = USES[k = baseOf(k)]; if (!u || u.rug) return ''; for (const q of ['dip', 'dig', 'watch', 'bask', 'tunnel', 'perch', 'box', 'nap', 'scratch']) if (u[q]) return USE_TEXT[q]; return PIECES_FOR_CATS[k]?.[1] || ''; };
 
 FURN.sill = { n: 'Windowsill', w: .84, d: 3.5, h: 1.15, draw() { } }; // part of the wall: scene.js draws it, and it is never for sale
 
 let LAMP = null;
-function build(kind, id = ROOM_ID) { LAMP = LAMP || flat(0xf7dfae); const g = new THREE.Group(), B = builder(g, 8); B.at(0, 0, id); FURN[kind].draw(B); B.done(); return g; }
+/* name: a kind, or a kind with a colour, such as bed#3. See SKINS in catfurn.js */
+function build(name, id = ROOM_ID) { LAMP = LAMP || flat(0xf7dfae); const kind = baseOf(name), n = skinOf(name), F = FURN[kind], S = n ? SKINS[n] || SKINS[1] : F.colours, g = new THREE.Group(), B = builder(g, 8); B.at(0, 0, id); F.draw(n && (S.pat || !F.own) ? dyed3(B, kind, S) : B, S); B.done(); return g; }
 /* where the middle of a piece may be: on a line for an even number of squares, inside a square for an odd one */
 function settle(f) { const F = FURN[f.kind], s = f.turn % 4 > 1, w = s ? F.d : F.w, d = s ? F.w : F.d; const q = (v, n) => n % 2 ? Math.floor(v) + .5 : Math.round(v); f.x = q(f.x, w); f.z = q(f.z, d); return f; }
 /* the squares a piece takes up: always the same number. A diagonal turn keeps the squares of the straight turn before it, and only its corners reach past them */
