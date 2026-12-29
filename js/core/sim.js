@@ -78,13 +78,18 @@ function pay(n) { if (G.gold < n) return false; G.gold -= n; return true; }
 function earnCafe(n) { const back = Math.min(G.cafe.debt, n); G.cafe.debt -= back; G.gold += n - back; return n - back; }
 
 /* ---------- food, water, litter ---------- */
-const holders = k => G.house.items.flatMap(f => f.kind === 'bowls' ? [{ f, i: 0, k: 'food', max: BOWL }, { f, i: 1, k: 'water', max: Math.max(9, HOUSE[G.house.size].cats * 3) }] : kindIs(f.kind) === 'feeder' ? [{ f, i: 0, k: 'food', max: Math.round((HOUSE[G.house.size].feeder || 12) * FEEDER_FOR[levelIs(f.kind)]), feeder: 1 }] : []).filter(h => !k || h.k === k).map(h => { h.load = (h.f.load ||= [])[h.i] || null; return h; });
+const waterFor = n => Math.round(Math.max(9, HOUSE[G.house.size].cats * 3) * n);
+const holders = k => G.house.items.flatMap(f => BOWLS[f.kind] ? [{ f, i: 0, ...BOWLS[f.kind], max: BOWLS[f.kind].k === 'food' ? BOWLS[f.kind].max : waterFor(BOWLS[f.kind].max) }] : f.kind === 'bowls' ? [{ f, i: 0, k: 'food', max: BOWL }, { f, i: 1, k: 'water', max: waterFor(1) }] : kindIs(f.kind) === 'feeder' ? [{ f, i: 0, k: 'food', max: Math.round((HOUSE[G.house.size].feeder || 12) * FEEDER_FOR[levelIs(f.kind)]), feeder: 1, many: 1, steady: 1 }] : []).filter(h => !k || h.k === k).map(h => { h.load = (h.f.load ||= [])[h.i] || null; return h; });
 /* puts packs in. Returns how many went in, or a reason */
 function pourIn(h, id) {
   const water = h.k === 'water', bag = water ? G.drink : G.food, free = water && id === 'water', L = h.f.load[h.i], left = L ? L.n : 0;
-  if (left > .05 && L.id !== id) return 'other'; if (left > h.max - (water || h.feeder ? .5 : .95) && left > .05) return 'full'; if (!free && !(bag[id] > 0)) return 'none';
-  let n = water ? h.max : 1; if (h.feeder) n = Math.min(Math.ceil(h.max - left), bag[id]); if (!free) bag[id] -= water ? 1 : n; h.f.load[h.i] = { id, n: Math.min(h.max, left + n) }; return n;
+  if (left > .05 && L.id !== id) return 'other'; if (left > h.max - (water || h.many ? .5 : .95) && left > .05) return 'full'; if (!free && !(bag[id] > 0)) return 'none';
+  let n = water ? h.max : 1; if (h.many) n = Math.min(Math.ceil(h.max - left), bag[id]); if (!free) bag[id] -= water ? 1 : n; h.f.load[h.i] = { id, n: Math.min(h.max, left + n) }; return n;
 }
+/* a piece with food or water in it may only go to Storage while the cats have another one */
+const spare = f => holders().filter(h => h.f === f).every(h => holders(h.k).some(q => q.f !== f));
+/* whole packs go back into the bag, and so does a drink that is mostly there */
+function emptied(f) { for (const h of holders()) if (h.f === f && h.load) { const L = h.load; if (h.k === 'food') G.food[L.id] = (G.food[L.id] || 0) + Math.floor(L.n + .05); else if (L.id !== 'water' && L.n > h.max * .8) G.drink[L.id] = (G.drink[L.id] || 0) + 1; } }
 /* taste: a cat loves one flavour of each type of food, and often can't stand another. It is born with that, whatever its breed */
 function tasteOf(c, id) {
   const o = FOODS[id] || DRINKS[id] || TREATS[id], l = o && FLAVOURS[o.ty]; if (!l) return 0; let h = c.palate || 1; for (const q of o.ty) h = Math.imul(h ^ q.charCodeAt(0), 0x5bd1e995) ^ (h >>> 13); h = (h ^ (h >>> 15)) >>> 0;
@@ -92,15 +97,17 @@ function tasteOf(c, id) {
 }
 /* the player saw this cat eat it, so the cat's page can remember */
 const seenEating = (c, id) => { if (FOODS[id]?.ty || DRINKS[id]?.ty || TREATS[id]) (c.ate ||= {})[FOODS[id]?.ty === 'kibble' ? { chicken: 'basicc', fish: 'basicf', beef: 'basicb' }[FOODS[id].v] : id] = 1; };
-/* the bowl a cat goes to: its favourite first. A picky cat leaves cheap food until it is hungry */
-function bestBowl(c, k) { const picky = k === 'food' && c.traits.includes('picky') && c.food > 20; return holders(k).filter(h => h.load && h.load.n > (k === 'food' ? .08 : .05) && !(picky && FOODS[h.load.id].q < 3)).sort((a, b) => tasteOf(c, b.load.id) - tasteOf(c, a.load.id))[0] || null; }
+/* the bowl a cat goes to: its favourite food first, then the nicer bowl, though every cat has its own idea of nice. A picky cat leaves cheap food until it is hungry */
+const bowlScore = (c, h) => tasteOf(c, h.load.id) * 20 + (BOWLS[h.f.kind] ? levelIs(h.f.kind) : 0) + ((Math.imul(c.palate || 1, h.f.id * 2 + 1) >>> 8) % 100) / 45;
+function bestBowl(c, k, ok = () => 1) { const picky = k === 'food' && c.traits.includes('picky') && c.food > 20; return holders(k).filter(h => h.load && h.load.n > (k === 'food' ? .08 : .05) && !(picky && FOODS[h.load.id].q < 3) && ok(h)).sort((a, b) => bowlScore(c, b) - bowlScore(c, a))[0] || null; }
 const relish = (c, id) => { const t = tasteOf(c, id); c.love = Math.max(0, Math.min(100, c.love + (t > 0 ? 3 : t < 0 ? -1 : 0) + (JOY_FOOD[FOODS[id]?.q] || 0))); };
+const BOWL_JOY = [0, .2, .5, .9, 1.4], nicer = (c, h) => { if (BOWLS[h.f.kind]) c.love = Math.min(100, c.love + BOWL_JOY[levelIs(h.f.kind)]); }; // never shown either
 function eatOnce(c, when, at) { // one meal from any bowl that has enough. Hungry cats are not picky
-  const h = at?.load?.n > .05 ? at : bestBowl(c, 'food'); if (!h) return false; const id = h.load.id; relish(c, id);
-  const m = Math.min(mealOf(c), h.load.n), q = FOODS[h.load.id].q; h.load.n = Math.max(0, h.load.n - m); if (h.load.n < .05) h.load.n = 0;
+  const h = at?.load?.n > .05 ? at : bestBowl(c, 'food'); if (!h) return false; const id = h.load.id; relish(c, id); nicer(c, h);
+  const m = Math.min(h.slow ? Math.min(.75, mealOf(c)) : mealOf(c), h.load.n), q = FOODS[h.load.id].q; h.load.n = Math.max(0, h.load.n - m); if (h.load.n < .05) h.load.n = 0;
   c.food = Math.min(100, c.food + 60 * Math.min(1, m / Math.min(mealOf(c), .75))); c.keep = q; c.badF = 0; logIt('ate', c, when, { f: id }); mark(c, 'meals', when, 1); return true;
 }
-function drinkOnce(c, when, at) { const h = at?.load?.n > .05 ? at : bestBowl(c, 'water'); if (!h) return false; relish(c, h.load.id); const q = DRINKS[h.load.id].q; h.load.n = Math.max(0, h.load.n - 1); c.water = 100; c.sip = q; c.badW = 0; logIt('drank', c, when, { f: h.load.id }); mark(c, 'drinks', when, 1); return true; }
+function drinkOnce(c, when, at) { const h = at?.load?.n > .05 ? at : bestBowl(c, 'water'); if (!h) return false; relish(c, h.load.id); nicer(c, h); const q = Math.max(DRINKS[h.load.id].q, h.runs ? 2 : 1); h.load.n = Math.max(0, h.load.n - 1); c.water = 100; c.sip = q; c.badW = 0; logIt('drank', c, when, { f: h.load.id }); mark(c, 'drinks', when, 1); return true; }
 /* what the cat got today. Two meals, a drink and one kind of attention make a day of care */
 function mark(c, k, when, n = 1) {
   const d = dayKey(when); if (c.day !== d) { c.day = d; c.today = {}; } c.today[k] = (c.today[k] || 0) + n; const t = c.today; if (k === 'meals' || k === 'drinks') learn(c, .02); else if (['pet', 'play', 'brush', 'toy'].includes(k) && !(when - (c.knowT || 0) < 55e3)) { c.knowT = when; learn(c, 1 / CARE_MINUTES); }
