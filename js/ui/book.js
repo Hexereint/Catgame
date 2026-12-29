@@ -37,7 +37,7 @@ const BOOK = {
     ['shop', 'Pet shop', 'Food, toys and care. Ten cats are for sale each day, with new ones at midnight.'], ['adopt', 'Adoption center', 'Three cats every hour, for much less gold. Sometimes a kitten.'], ['cafe', 'Cat cafe', 'Cats that work there earn gold for eight hours, then wait for your visit.'],
     ['couch', 'Furniture', 'Try a piece in your room before you buy it.'], ['vet', 'Vet', 'Heals ill and hurt cats. You can pay later.'], ['groom', 'Groomer', 'A perfect coat for a week.'], ['capsule', 'Arcade', 'Capsules with prizes, and two breeds you find nowhere else.']],
   Hunt: () => [
-    ['moon', 'Start', 'Choose three cats and a stage. Drag to aim and let go to launch.'], ['hand', 'Flippers', 'Touch anywhere to flip both. Keep the cats from falling.'], ['slashy', 'Dash', 'Tap while a cat is in the air and it dashes at an enemy.'],
+    ['moon', 'Start', 'Choose three cats and a stage. Drag to aim and let go to launch.'], ['hand', 'Flippers', 'Touch anywhere to flip both. Close to the hinge a cat shoots across, close to the tip it goes straight up or back.'], ['slashy', 'Dash', 'Tap while a cat is in the air and it dashes at an enemy close by.'],
     ['star', 'Skills', 'When a cat is charged, swipe left, up or right: one way for each cat.'], ['coin', 'Double gold', 'The first three wins of a day pay twice.'], ['clock', 'Auto-hunt', 'Cats hunt a cleared stage by themselves for half the gold.']]
 };
 function catalogue(tab = 'Start') {
