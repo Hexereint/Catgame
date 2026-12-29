@@ -6,11 +6,15 @@ const UPRIGHT = { y: .34, x: 0, lean: 0, wide: .085, head: -.2, yaw: 0, tilt: 0,
 /* L and R are the two arms. A spec becomes numbers only, so that two of them can be mixed */
 const step2 = ({ L, R, ...o }) => ({ ...UPRIGHT, ...o, ...(L ? { l1: L[0], l2: L[1], l3: L[2] } : {}), ...(R ? { r1: R[0], r2: R[1], r3: R[2] } : {}) });
 const arms = (a, o = {}) => step2({ L: a, R: a, ...o });
+/* puts both front paws where the arms point, for a cat whose body already stands up */
+function pointArms(P, L, R = L) {
+  const cw = P.pitch + P.spine, up = P.hipY - .24 * Math.sin(P.pitch) - .02 * Math.cos(cw) - .2 * Math.sin(cw), out = P.hipZ + .24 * Math.cos(P.pitch) - .02 * Math.sin(cw) + .2 * Math.cos(cw), rad = Math.PI / 180;
+  for (const [n, e, r, s, k] of [['fl', ...L, 1], ['fr', ...R, -1]]) { const D = ARM_LONG * clamp(r, .2, .995); P[n + 'y'] = up - D * Math.cos(e * rad); P[n + 'z'] = out + D * Math.sin(e * rad); P[n + 'x'] = P.hipX + k * (.055 + D * Math.tan(clamp(s, -71, 71) * rad)); }
+  return P;
+}
 function standUp(q) {
   const P = pose({ hipY: q.y, hipX: q.x, hipZ: -.02, pitch: -1.42, spine: -.04, bend: q.lean, hock: -.3, hlx: q.wide, hrx: -q.wide, hlz: .03, hrz: .03, hly: .03 + Math.max(0, q.lift), hry: .03 + Math.max(0, -q.lift), neck: -.35, head: q.head, yaw: q.yaw, tilt: q.tilt, ear: q.ear, eye: q.eye, tail: q.tail, curl: .1, side: q.side });
-  const cw = P.pitch + P.spine, up = P.hipY - .24 * Math.sin(P.pitch) - .02 * Math.cos(cw) - .2 * Math.sin(cw), out = P.hipZ + .24 * Math.cos(P.pitch) - .02 * Math.sin(cw) + .2 * Math.cos(cw), rad = Math.PI / 180;
-  for (const [n, e, r, s, k] of [['fl', q.l1, q.l2, q.l3, 1], ['fr', q.r1, q.r2, q.r3, -1]]) { const D = ARM_LONG * clamp(r, .2, .995); P[n + 'y'] = up - D * Math.cos(e * rad); P[n + 'z'] = out + D * Math.sin(e * rad); P[n + 'x'] = P.hipX + k * (.055 + D * Math.tan(clamp(s, -71, 71) * rad)); }
-  return P;
+  return pointArms(P, [q.l1, q.l2, q.l3], [q.r1, q.r2, q.r3]);
 }
 /* key poses: [when, pose]. Each one is reached within "quick" seconds and then held */
 function dancePart(keys, t, len, quick) { let i = keys.length - 1; while (i > 0 && t < keys[i][0]) i--; const a = keys[(i + keys.length - 1) % keys.length][1], b = keys[i][1], end = i + 1 < keys.length ? keys[i + 1][0] : len, k = smooth(clamp((t - keys[i][0]) / Math.min(quick, end - keys[i][0]), 0, 1)), o = {}; for (const n in b) o[n] = lerp(a[n], b[n], k); return o; }

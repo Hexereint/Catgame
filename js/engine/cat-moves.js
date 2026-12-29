@@ -2,7 +2,7 @@
    A pose says where the hips and paws are; legs are solved with two-bone IK, so paws stay on the floor.
    Pitches are in world terms (0 = level, positive = nose down). */
 const STAND = {
-  hipY: .40, hipX: 0, hipZ: -.25, pitch: 0, spine: 0, bend: 0, roll: 0, hock: 0,
+  hipY: .40, hipX: 0, hipZ: -.25, pitch: 0, spine: 0, bend: 0, roll: 0, hock: 0, paw: 0,
   neck: 0, head: 0, yaw: 0, tilt: 0, ear: 0, eye: 1,
   flx: .05, fly: .05, flz: .19, frx: -.05, fry: .05, frz: .19,
   hlx: .055, hly: .03, hlz: -.26, hrx: -.055, hry: .03, hrz: -.26,
@@ -54,7 +54,7 @@ function applyPose(rig, P) {
     const t1 = th + Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)) * (front ? 1 : -1);
     const t2 = Math.atan2(D * Math.sin(th) - L1 * Math.sin(t1), D * Math.cos(th) - L1 * Math.cos(t1));
     B[n + 'U'].rotation.set(t1 - par, 0, clamp(Math.atan2(dx, D), -1.25, 1.25));
-    B[n + 'L'].rotation.x = t2 - t1; B[n + 'F'].rotation.x = foot - t2;
+    B[n + 'L'].rotation.x = t2 - t1; B[n + 'F'].rotation.x = front && P.paw ? lerp(foot - t2, 1.35, P.paw) : foot - t2; // paw: how far a front paw points along the arm
   };
   leg('fl', cy + sy, P.hipZ + cz + sz, cw, .055); leg('fr', cy + sy, P.hipZ + cz + sz, cw, -.055);
   leg('hl', hy, P.hipZ + hz, P.pitch, .055); leg('hr', hy, P.hipZ + hz, P.pitch, -.055);
