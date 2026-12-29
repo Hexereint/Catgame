@@ -33,6 +33,9 @@ function dyed3(B, kind, S) {
   Q.ball = (r, c, x, y, z, o) => B.ball(r, f(c), x, y, z, o); Q.cut = (p, e, c, x, y, z, o) => B.cut(p, e, f(c), x, y, z, o); return Q;
 }
 
+/* the row of colours to pick from, each shown on the piece itself. Used by both shops and by Rearrange */
+const skinRow = (kind, on = 0) => `<div class="roll skins" role="group" aria-label="Colours">${SKINS.map((s, i) => `<button type="button" class="skin" data-skin="${i}" aria-pressed="${i === on}" aria-label="${s.n}">${pic('thing', dyed(kind, i))}</button>`).join('')}</div>`;
+
 /* ---------- parts ---------- */
 const ropeUp = (B, x, z, y, h, r = .085) => { const n = Math.max(1, Math.round(h / .064)); for (let i = 0; i < n; i++) B.cyl(r, r, h / n, ROPE[i % 2], x, y + i * h / n, z, { seg: 10 }); };
 /* a wall that goes round. from and to are angles, 0 is the front */

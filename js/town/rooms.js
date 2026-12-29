@@ -38,7 +38,8 @@ const ROOM = (() => {
    for (const [o, q] of btns) if (!K.things.includes(o)) { q.b.remove(); btns.delete(o); } for (const o of K.things) if (o.tap && !btns.has(o)) add(o);
    const u = APP.scale, order = [...btns.keys()].sort((a, b) => a.z - b.z); for (const [o, q] of btns) { const off = !o.on || o.show === false, [x, y1] = view.project(V(o.x, o.y + (o.body && o.sit ? .9 : 0), o.z)), [, y0] = view.project(V(o.x, o.y + o.h, o.z)), w = Math.max(44, o.w * view.ppu * u), h = Math.max(44, (y1 - y0) * u); q.b.hidden = off; if (off) continue;
      q.b.style.cssText = `left:${Math.round(x * u - w / 2)}px;top:${Math.round(y1 * u - h)}px;width:${Math.round(w)}px;height:${Math.round(h)}px;z-index:${order.indexOf(o) + (o.isCat ? 40 : 1)}${o.drag ? ';touch-action:none' : ''}`;
-     const key = (o.bub || '') + (o.price || '') + (o.label || '') + (o.hot ? 1 : 0); if (key !== q.key) { q.key = key; q.b.setAttribute('aria-label', o.label || o.key); q.i.hidden = !o.bub; q.i.className = 'want' + (o.low ? ' low' : '') + (o.hot ? ' hot' : ''); if (o.bub) { q.i.innerHTML = art(o.bub, o.bub === 'coin' ? 'sm' : '') + (o.price || ''); dressArt(q.i); } } }
+     const key = (o.bub || '') + (o.price || '') + (o.label || '') + (o.hot ? 1 : 0) + (o.full != null ? 'm' : ''); if (key !== q.key) { q.key = key; q.b.setAttribute('aria-label', o.label || o.key); q.i.hidden = !o.bub; q.i.className = 'want' + (o.low ? ' low' : '') + (o.hot ? ' hot' : ''); if (o.bub) { q.i.innerHTML = art(o.bub, o.bub === 'coin' ? 'sm' : '') + (o.price || '') + (o.full != null ? '<s class="meter"><u></u></s>' : ''); dressArt(q.i); } }
+     if (o.full != null && o.bub) { const m = q.i.querySelector('.meter u'), f = clamp(o.full, 0, 1); if (m) { m.style.width = f * 100 + '%'; m.style.background = f < .45 ? '#5f9a55' : f < .75 ? '#e9b13c' : '#d9405a'; } } }
  }
  const said = new THREE.Vector3();
  function bubble() {

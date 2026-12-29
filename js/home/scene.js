@@ -93,7 +93,7 @@ const H = {
   oneRoom() {
     /* saves from before the wash area and the yard: the middle of the house was somewhere else */
     if (!G.house.v) { G.house.v = 1; const L = LAYOUT[G.house.size], M = HOUSE[G.house.size], dx = (M.w - L.w) / 2 * SQ, dz = (M.d - L.d) / 2 * SQ; for (const m of G.mess) m.set = 0; for (const g of G.gifts || []) { g.x += dx; g.z += dz; } }
-    for (const f of G.house.items.filter(f => f.room)) { G.house.items.splice(G.house.items.indexOf(f), 1); const p = findPlace(0, f.kind, f.x, f.z, f.turn); if (p) { Object.assign(f, { x: p.x, z: p.z, turn: p.turn, room: 0 }); G.house.items.push(f); plansChanged(); } else G.house.store.push(f.kind); }
+    for (const f of G.house.items.filter(f => f.room)) { G.house.items.splice(G.house.items.indexOf(f), 1); const p = findPlace(0, f.kind, f.x, f.z, f.turn); if (p) { Object.assign(f, { x: p.x, z: p.z, turn: p.turn, room: 0 }); G.house.items.push(f); plansChanged(); } else G.house.store.push(dyed(f.kind, f.skin)); }
     for (const m of G.mess) if (m.room) { m.room = 0; m.set = 0; } for (const s of G.spots) s.room = 0; for (const g of G.gifts || []) if (g.room) { Object.assign(g, freeSpot(0)); g.room = 0; }
   },
   /* the pieces of the room on show, what is in the bowls, and the loose things */

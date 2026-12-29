@@ -33,7 +33,7 @@ function taken(r, skip, flat) { const s = new Set(); for (const f of itemsIn(r))
 function fits(r, f, t = taken(r, f, FURN[f.kind].flat)) { return squares(f).map(c => [c, insideRoom(r, c) && !t.has(c[0] + ',' + c[1])]); }
 const fitsWell = (r, f, t) => fits(r, f, t).every(c => c[1]);
 /* the nearest free place for a new piece, or null when the room is full */
-function findPlace(r, kind, x, z, turn = 0) { const R = ROOMSIZE[r], f = { kind, x, z, turn, room: r }, l = [], full = taken(r, null, FURN[kind].flat); for (let i = 0; i <= R.w; i += .5) for (let j = 0; j <= R.d; j += .5) l.push([i, j]); l.sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z)); for (const t of [turn, (turn + 2) % 8]) for (const [i, j] of l) { f.turn = t; f.x = i; f.z = j; settle(f); if (fitsWell(r, f, full)) return f; } return null; }
+function findPlace(r, name, x, z, turn = 0) { const kind = baseOf(name), n = skinOf(name), R = ROOMSIZE[r], f = { kind, ...(n ? { skin: n } : {}), x, z, turn, room: r }, l = [], full = taken(r, null, FURN[kind].flat); for (let i = 0; i <= R.w; i += .5) for (let j = 0; j <= R.d; j += .5) l.push([i, j]); l.sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z)); for (const t of [turn, (turn + 2) % 8]) for (const [i, j] of l) { f.turn = t; f.x = i; f.z = j; settle(f); if (fitsWell(r, f, full)) return f; } return null; }
 
 /* ---------- walking ---------- */
 const WALK = {}; let walkV = 0;
