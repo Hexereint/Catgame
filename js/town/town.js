@@ -1,9 +1,9 @@
-/* town.js: walking along the main street, and the alley where a stray hides */
+/* town.js: walking along the main street, and the alley where strays eat from your hand */
 const TOWN_LIST = [['cafe', 'cafe'], ['shop', 'shop'], ['furn', 'couch'], ['vet', 'vet'], ['groom', 'groom'], ['adopt', 'adopt'], ['arcade', 'capsule'], ['stray', 'stray']];
 const STREETS = {}; // the street and the alley are drawn once and kept
 (() => {
  let x = 12, vx = 0, tags = [], ptr = null, town = null, sel = '';
- const need = () => G.cats.some(c => vetPrice(c) && !c.stay) ? { vet: 1 } : {}, marks = () => ({ ...need(), ...(G.tickets.length ? { shop: 1 } : {}), ...(G.cafe.bank >= cafeCap() * .95 && cafeCap() ? { cafe: 1 } : {}), ...(G.stray?.place === 'street' ? { stray: 1 } : {}) });
+ const need = () => G.cats.some(c => vetPrice(c) && !c.stay) ? { vet: 1 } : {}, marks = () => ({ ...need(), ...(G.tickets.length ? { shop: 1 } : {}), ...(G.cafe.bank >= cafeCap() * .95 && cafeCap() ? { cafe: 1 } : {}), ...(G.alley.some(a => a.fed && hungry(a, G.last)) ? { stray: 1 } : {}) });
  const lightScene = (L, night) => { for (const k of ['r', 'g', 'b']) view.tint[k] = Math.min(1.04, L.amb[k] * L.ambI + L.key[k] * L.keyI); };
  APP.screens.town = {
    load: () => town ? null : new Promise(r => setTimeout(r, 50)), loadText: () => 'Walking to town',
@@ -26,23 +26,59 @@ const STREETS = {}; // the street and the alley are drawn once and kept
  };
  function go(k) { sel = k; sound('door'); if (k === 'stray') return APP.go('alley'); if (k === 'cafe') return APP.go('room', { id: 'cafe' }); APP.go('room', { id: k }); }
 
- /* the alley. When a stray is about, it hides behind the bin or the pole and leans out now and then */
- let lane = null, hide = null;
- const strayHere = () => G.stray?.place === 'street';
+ /* the alley. Hold out some food and a stray may walk up. Then it is like fishing: tap to keep the hand in the zone (lureStep in core/sim.js) until the cat dares to eat */
+ let lane = null;
+ const minutes = ms => { const m = Math.max(1, Math.ceil(ms / 60e3)); return m > 1 ? `${m} minutes` : 'a minute'; }, buzz = n => { if (G.set.buzz) navigator.vibrate?.(n); };
+ /* an open hand with food on it, seen from behind, low in the picture */
+ function makeHand(s) {
+   const g = new THREE.Group(), B = builder(g, 14), skin = 0xf0c8a4, lo = 0xe0b08c; B.at(0, 0, .5);
+   B.put(new THREE.CylinderGeometry(.13, .19, 1.1, 14), 0x4c80a0, .1, -.62, .42, { rx: .5 }); B.put(new THREE.CylinderGeometry(.15, .15, .1, 14), 0xfbf2e4, .06, -.14, .17, { rx: .5 }); B.put(new THREE.SphereGeometry(.2, 14, 10).scale(1, .5, .9), skin, 0, 0, 0);
+   for (let i = 0; i < 4; i++) B.put(new THREE.CylinderGeometry(.045, .05, .22, 8), i % 2 ? skin : lo, -.13 + i * .087, .05, -.2 - (i === 1 || i === 2 ? .03 : 0), { rx: -1.1 }); B.put(new THREE.CylinderGeometry(.045, .055, .2, 8), skin, .21, .05, -.03, { rz: -.8 }); B.done();
+   const food = new THREE.Group(); g.add(food); s.add(g); g.visible = false; return { g, food, of: '' };
+ }
+ function fillHand(h, k) { if (h.of === k) return; h.of = k; h.food.traverse(m => m.geometry?.dispose()); h.food.clear(); if (!k) return; const B = builder(h.food, 0), c = FOODS[k]?.c || 0xb08a5c, d = mixCol(c, 0x3a2430, .25); B.at(0, 0, .55); for (let i = 0; i < 9; i++) B.ball(.05, i % 3 ? c : d, (i % 3 - 1) * .075 + (i > 5 ? .03 : 0), .1 + (i > 5 ? .05 : 0), (Math.floor(i / 3) % 2) * .08 - .05); B.done(); }
  APP.screens.alley = {
-   load: () => Promise.all([LANE.load(), strayHere() ? needCats([G.stray.cat]) : null]), loadText: () => 'Into the alley',
+   load: () => LANE.load(), loadText: () => 'Into the alley',
    enter() {
-     if (!lane) { const s = new THREE.Scene(), l = sunLight(s, 9, [5, 10, 7]); l.shadow.camera.far = 30; l.target.position.set(0, 3, -1); lane = STREETS.lane = { s, b: buildAlley(s) }; } hide = { spot: Math.random() < .5 ? 'bin' : 'pole', found: G.stray?.days > 0, t: 0, out: G.stray?.days > 0 ? 1 : 0 }; this.rig = null; if (strayHere()) { this.rig = rigFor(G.stray.cat); lane.s.add(this.rig.group); } LANE.enter(lane.s, lane.b.bin); this.ui(); this.light();
+     if (!lane) { const s = new THREE.Scene(), l = sunLight(s, 9, [5, 10, 7]); l.shadow.camera.far = 30; l.target.position.set(0, 3, -1); lane = STREETS.lane = { s, b: buildAlley(s), hand: makeHand(s) }; } this.f = null; this.say = ''; this.low = null; this.rise = this.near = 0; lane.hand.g.visible = false; LANE.enter(lane.s, lane.b.bin); saveGame(); this.ui(); this.light();
    },
-   ui() { const s = strayHere() && G.stray, c = s?.cat, fed = s && dayKey(s.last || 0) === dayKey(G.last), ready = s && strayReady(); APP.catOf = () => c; $('ui').innerHTML = `<div class="up"><div class="row1"><div class="pill box">${art('coin')}${money(G.gold)}</div><span></span><div class="pill box">${art('stray')}Cat alley</div></div></div><div class="down">${s && hide.found ? `<div class="call box">${pic('cat', 'stray')}<span>${lookName(c)}<small>${ready ? 'It trusts you now.' : fed ? 'It ate. Come back tomorrow.' : s.days ? `It knows you. ${3 - s.days} more ${3 - s.days === 1 ? 'day' : 'days'} of food.` : 'Shy, and hungry.'}</small></span>${ready ? '<button type="button" class="btn rose" id="lIn">Take in</button>' : fed ? '' : `<button type="button" class="btn rose" id="lFeed">Feed ${art('pack', 'sm')}</button>`}</div>` : `<p class="hint">${s ? 'Something moved. Is a new cat hiding here?' : 'Only the regulars today. A stray that wants a home comes by now and then.'}</p>`}<button type="button" class="btn alt" id="lOut">${art('town')}Back to the street</button></div>`; drawPics($('ui')); dressArt($('ui')); $('lOut').onclick = () => APP.go('town', 'stray'); if ($('lFeed')) $('lFeed').onclick = () => { if (!feedStray(G.last)) return toast('No food to give. The pet shop sells it.'); saveGame(); sound('crunch'); hide.eat = 4; this.ui(); }; if ($('lIn')) $('lIn').onclick = () => { const h = houseRoom() > 0, f = cafeRoom() > 0; if (!h && !f) return toast('The house and the cafe are full. It will wait for you.'); const go = w => { const q = takeStray(G.last, w); saveGame(); sound('happy'); toast(`${lookName(q)} moves in${w === 'cafe' ? ' at the cafe' : ''}.`); APP.go(w === 'home' ? 'home' : 'room', w === 'home' ? {} : { id: 'cafe' }); }; ask({ title: 'Take it in?', text: 'It may miss the litter box in its first week. Pee spray helps.', buttons: [...(h ? [['To the house', () => go('home'), 'rose']] : []), ...(f ? [['To the cafe', () => go('cafe'), h ? 'alt' : 'rose']] : []), ['Not yet', null, 'alt']] }); }; },
-   light() { const L = lightAt(hourOf(Date.now())); lightScene(L); view.back.set(0x9fd0f0); lane.b.setNight(L.night, view.tint); }, tick() { this.light(); },
-   leave() { view.keep.value = 0; LANE.leave(); if (this.rig) { this.rig.group.rotation.x = 0; this.rig.group.rotation.order = 'YXZ'; this.rig.group.scale.setScalar(this.rig.size); lane.s.remove(this.rig.group); for (const e of [...this.rig.eyes, this.rig.nose]) delete e.size; } }, escape: () => APP.go('town', 'stray'),
-   up(e, c) { if (c) return; const [a, b] = APP.low(e); if (!this.at || Math.hypot(a - this.at[0], b - this.at[1]) >= 26) { const t = LANE.tap(a, b); if (t) { const h = $('ui').querySelector('.hint'); h ? h.textContent = t : toast(t); } return; } if (Math.hypot(a - this.at[0], b - this.at[1]) < 26) { if (!hide.found) { hide.found = true; sound('meow', this.rig.b.voice); this.ui(); } else { sound('trill', this.rig.b.voice); FX.add('heart', V(...this.p).add(V(0, 1, .5)), {}); } } },
+   /* f is what happens at the hand: wait, come, play, eat. Without it the hand is empty */
+   ui() {
+     const f = this.f, now = Date.now(), k = cheapest(), a = f?.a, up = G.alley.filter(q => hungry(q, now)).length, next = Math.min(...G.alley.filter(q => !q.at).map(q => Math.max(q.last + FULL, q.scared || 0))) - now, known = G.alley.filter(q => q.fed), dots = q => `<span class="pips" role="img" aria-label="${q.fed} of ${FEEDS} meals">${[1, 2, 3].map(i => `<i class="${i <= q.fed ? 'on' : ''}"></i>`).join('')}</span>`;
+     APP.catOf = id => G.alley.find(q => 'a' + q.cat.id === id)?.cat;
+     const top = `<div class="up"><div class="row1"><div class="pill box">${art('coin')}${money(G.gold)}</div><span></span><div class="pill box">${art('stray')}Cat alley</div></div>${!f && known.length ? `<div class="known">${known.map(q => `<div class="box">${pic('cat', 'a' + q.cat.id)}${dots(q)}<small>${q.at ? 'On its way' : hungry(q, now) ? 'Hungry' : q.scared > now ? 'Scared' : 'Full'}</small></div>`).join('')}</div>` : ''}</div>`;
+     const low = f?.n === 'play' ? `<div class="lure box"><header><b>${lookName(a.cat)}</b><small>${WARY[a.wary].n}</small>${dots(a)}</header><div class="track"><i></i><b></b></div><div class="trust">${art('heart')}<span class="bar"><i></i></span></div><p>Tap to move right, wait to slip left. Stay in the zone!</p></div><button type="button" class="btn alt" id="lStop">Stop</button>`
+       : f ? `<p class="hint">${f.n === 'wait' ? 'You hold out some food and keep still…' : f.n === 'come' ? `${lookName(a.cat)} walks up. Get ready to tap!` : 'It eats from your hand!'}</p>${f.n === 'eat' ? '' : '<button type="button" class="btn alt" id="lStop">Stop</button>'}`
+       : `<p class="hint">${this.say || (up ? 'Hold out some food. A stray might walk up.' : '')} ${up ? '' : G.alley.every(q => q.at) ? 'All of them are on their way to you.' : `Nobody is hungry now. Come back in ${minutes(next)}.`}</p><button type="button" class="btn rose" id="lFeed"${up ? '' : ' disabled'}>${art(k ? FOODS[k]?.art || 'pack' : 'pack')}Offer food${k ? `<small>${G.food[k]} left</small>` : ''}</button><button type="button" class="btn alt" id="lOut">${art('town')}Back to the street</button>`;
+     $('ui').innerHTML = `${top}<div class="down">${low}</div>`; drawPics($('ui')); dressArt($('ui')); const on = (id, g) => { if ($(id)) $(id).onclick = g; };
+     on('lOut', () => APP.go('town', 'stray')); on('lFeed', () => this.offer()); on('lStop', () => this.stop('')); const p = $('ui').querySelector('.lure'); if (p) p.onpointerdown = e => { e.preventDefault(); this.push(); }; this.bars = p && { z: p.querySelector('.track i'), x: p.querySelector('.track b'), t: p.querySelector('.trust i') };
+   },
+   offer() { const k = cheapest(); if (!k) return toast('No food to give. The pet shop sells it.'); fillHand(lane.hand, k); LANE.room(true); this.f = { n: 'wait', t: 1.2 + Math.random() * 2.5, a: whoComes(Date.now()) }; sound('pour'); this.ui(); },
+   stop(say) { const f = this.f; if (!f) return; purr(false); if (f.a && (f.n === 'come' || f.n === 'play')) LANE.let(f.a); this.f = null; LANE.room(false); this.say = say; this.ui(); },
+   push() { const f = this.f; if (f?.n !== 'play') return; lureTap(f.L); sound('pat'); },
+   down() { this.push(); }, key(e, on) { if (!on || e.repeat || this.f?.n !== 'play' || e.target.closest?.('button')) return; if ([' ', 'Enter', 'ArrowRight', 'ArrowUp'].includes(e.key)) { e.preventDefault(); this.push(); } },
+   feed(dt) {
+     const f = this.f; if (!f || asked) return; const a = f.a; f.t -= dt;
+     if (f.n === 'wait' && f.t < 0) { if (!a) return this.stop('Nobody came this time. Try again.'); f.n = 'come'; sound('meow', BREEDS[a.cat.breed]?.voice); if (!LANE.call(a, () => { if (this.f !== f) return; f.n = 'play'; f.L = newLure(a.wary); sound('trill', BREEDS[a.cat.breed]?.voice); this.ui(); })) return this.stop('Nobody came this time. Try again.'); this.ui(); }
+     else if (f.n === 'play') {
+       const L = lureStep(f.L, dt), b = this.bars; LANE.trust(a, L.trust); purr(L.on && L.t > L.calm); if (b) { b.z.style.left = (L.z - L.w / 2) * 100 + '%'; b.z.style.width = L.w * 100 + '%'; b.z.className = L.on ? 'on' : ''; b.x.style.left = L.x * 100 + '%'; b.t.style.width = L.trust * 100 + '%'; b.t.className = L.trust < .25 ? 'low' : ''; }
+       if (L.end === 'fed') { purr(false); if (!ateFromHand(a, Date.now())) return this.stop(''); f.n = 'eat'; f.t = 3; LANE.eat(a, 3); sound('crunch'); buzz(30); saveGame(); this.ui(); }
+       else if (L.end === 'ran') { purr(false); ranOff(a, Date.now()); LANE.run(a); sound('hiss', BREEDS[a.cat.breed]?.voice); buzz(60); saveGame(); this.f = null; LANE.room(false); this.say = `${lookName(a.cat)} got scared and ran off. You still have the food.`; this.ui(); }
+     } else if (f.n === 'eat' && f.t < 0) {
+       this.f = null; LANE.room(false); const n = lookName(a.cat), left = FEEDS - a.fed; this.say = left > 0 ? `${n} liked that. ${left === 1 ? 'One more meal' : 'Two more meals'} and it trusts you.` : ''; sound(left > 0 ? 'coin' : 'win'); this.ui();
+       if (left <= 0) ask({ title: 'It trusts you!', html: `<div class="bigcat">${pic('big', 'a' + a.cat.id)}</div>`, text: `${n} ate from your hand three times. It will turn up at your door within three hours.${houseRoom() < 1 && cafeRoom() < 1 ? ' The house and the cafe are full, so make some room.' : ''}` });
+     }
+   },
+   light() { const L = lightAt(hourOf(Date.now())); lightScene(L); view.back.set(0x9fd0f0); lane.b.setNight(L.night, view.tint); }, tick() { this.light(); if (!this.f) this.ui(); },
+   leave() { purr(false); this.f = null; view.keep.value = 0; LANE.leave(); }, escape() { this.f ? this.stop('') : APP.go('town', 'stray'); },
+   up(e, c) { if (c || this.f) return; const t = LANE.tap(...APP.low(e)); if (t) { this.say = t; const h = $('ui').querySelector('.hint'); h ? h.textContent = t : toast(t); } },
    frame(dt) {
-     view.turn(0, 0); view.keep.value = 1; view.catScale = 1; const HH = stage.clientHeight, K = view.phone / (195 / ALLEY.PPU), bot = $('ui').querySelector('.down').offsetHeight + 10; view.aim(V(0, view.h / 2 / K - bot * view.h / HH / K * .72 - .45, 0), K, 0); let F = [];
-     if (this.rig) { const r = this.rig, q = ALLEY.spots[hide.spot]; hide.t += dt; if (hide.found) hide.out = calm ? 1 : Math.min(1, hide.out + dt * 1.5); const o = hide.out, going = o > 0 && o < 1, lean = calm || o ? 0 : Math.max(0, Math.sin(hide.t * .9)) ** 6 * .16, X = lerp(q.hide[0], q.out[0], o) + (hide.spot === 'bin' ? lean : -lean), z = lerp(q.hide[1], q.out[1], o), s = ALLEY.at(z), T = APP.T; const eat = (hide.eat = Math.max(0, (hide.eat || 0) - dt)) > 0, P = pose({ ...(o >= 1 ? eat ? POSE.eat || POSE.stand : POSE.sit : going ? POSE.stand : POSE.sit) }); P.tail += .22 + Math.sin(T * 1.6) * .1; P.side += Math.sin(T * 1.1) * .2; if (!o) { P.yaw = hide.spot === 'pole' ? .1 : -.1; P.side = hide.spot === 'pole' ? -1.1 : 1.1; }
-       const yaw = going ? Math.atan2(q.out[0] - q.hide[0], q.out[1] - q.hide[1]) : o ? .25 : q.yaw, p = alleyPoint(X, 0, z), k = lerp(1.8, 1.5, o) * s; p[2] += .22 * o; const g = r.group; g.visible = true; r.setDirt(.3); g.scale.setScalar(r.size * k); for (const e of [...r.eyes, r.nose]) { const n = view.ppu * k; e.size = !o || n < 50 ? 0 : n < 76 ? 1 : 2; } r.eyes.forEach(e => e.state = (T * .5) % 4 < .1 ? 'shut' : o ? 'open' : 'wide'); applyPose(r, P); g.position.set(...p); g.rotation.order = 'XYZ'; g.rotation.set(.42, yaw, 0); g.updateMatrixWorld(true); view.snap(g); this.p = p; this.at = view.project(V(p[0], p[1] + .5, p[2])); if (eat && Math.random() < .1) FX.add('crumb', V(p[0] + .2, p[1] + .2, p[2] + .3), { life: .45, vy: .7, g: 3 }); F = [...r.eyes, r.nose]; } else this.at = null;
-     view.faces([...F, ...LANE.frame(dt)]); view.draw(lane.s); FX.draw(dt);
+     this.feed(dt); view.turn(0, 0); view.keep.value = 1; view.catScale = 1; const HH = stage.clientHeight, k0 = view.phone / (195 / ALLEY.PPU), bot = $('ui').querySelector('.down').offsetHeight + 10; this.low = this.low == null || calm ? bot : this.low + (bot - this.low) * Math.min(1, dt * 6); this.near = calm ? +!!this.f : clamp((this.near || 0) + (this.f ? dt : -dt) * 1.6, 0, 1);
+     /* close to the ground while food is held out, so that the cat and the hand are easy to see */
+     const n = smooth(this.near), K = k0 * (1 + n * .9), low = this.low * view.h / HH / K, floor = lerp(-low * .72 - .45, -low - .62, n); view.aim(V(.16 * n, view.h / 2 / K + floor, 0), K, 0);
+     /* the hand comes up from below, and shakes a little when trust is low */
+     const h = lane.hand, f = this.f, up = f && !(f.n === 'eat' && f.t < .5); this.rise = calm ? +!!up : clamp(this.rise + (up ? dt : -dt) * 3, 0, 1); h.g.visible = this.rise > 0; if (h.g.visible) { const y = -.42, q = f?.L && !calm && f.n === 'play' && f.L.trust < .25 ? Math.sin(APP.T * 30) * .02 : 0; h.g.position.set(.2 + q, y - (1 - smooth(this.rise)) * 1.2, 1.6); h.food.visible = f?.n !== 'eat' || f.t > 1; }
+     view.faces(LANE.frame(dt)); view.draw(lane.s); FX.draw(dt);
    }
  };
 })();
