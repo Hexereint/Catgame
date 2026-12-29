@@ -25,7 +25,8 @@ const kittenAge = r => (2 + Math.floor(r() * 4)) / 12;
 const sexFor = (c, q) => ['calico', 'tortie'].includes(c.coat.pat) || q < .5 ? 'f' : 'm';
 
 /* ---------- getting to know a cat ----------
-   know goes from 0 to 1 in a day by itself. Every bit of care speeds it up, so an hour of real attention can do it too. The fourth trait shows at 1, and then the cat takes a name */
+   know goes from 0 to 1 in a day by itself. Thirty minutes with some care in them do it too, and they need not follow each other. The fourth trait shows at 1, and then the cat takes a name */
+const CARE_MINUTES = 30;
 const seeTraits = c => c.know >= 1 ? 4 : c.know >= .6 ? 3 : c.know >= .3 ? 2 : 1;
 function learn(c, n) { if (c.know >= 1) return; const was = seeTraits(c); c.know = Math.min(1, c.know + n); if (c.know > .9999) { c.know = 1; c.open = true; } const now = seeTraits(c); if (now > was) { const t = TRAIT_LIST[c.traits[now - 1]]; if (t) note(`${catName(c)}: ${t[0]}. ${t[1]}.`, { cat: c.id }); } }
 
@@ -89,7 +90,7 @@ function eatOnce(c, when) { // one meal from any bowl that has enough. Hungry ca
 function drinkOnce(c, when) { const h = holders('water').find(q => q.load && q.load.n > .05); if (!h) return false; const q = DRINKS[h.load.id].q; h.load.n = Math.max(0, h.load.n - 1); c.water = 100; c.sip = q; c.badW = 0; logIt('drank', c, when, { f: h.load.id }); mark(c, 'drinks', when, 1); return true; }
 /* what the cat got today. Two meals, a drink and one kind of attention make a day of care */
 function mark(c, k, when, n = 1) {
-  const d = dayKey(when); if (c.day !== d) { c.day = d; c.today = {}; } c.today[k] = (c.today[k] || 0) + n; const t = c.today; if (k === 'meals' || k === 'drinks') learn(c, .04); else if (['pet', 'play', 'brush', 'toy'].includes(k) && !(when - (c.knowT || 0) < 60e3)) { c.knowT = when; learn(c, .08); }
+  const d = dayKey(when); if (c.day !== d) { c.day = d; c.today = {}; } c.today[k] = (c.today[k] || 0) + n; const t = c.today; if (k === 'meals' || k === 'drinks') learn(c, .02); else if (['pet', 'play', 'brush', 'toy'].includes(k) && !(when - (c.knowT || 0) < 55e3)) { c.knowT = when; learn(c, 1 / CARE_MINUTES); }
   if (!t.done && (t.meals || 0) >= 2 && t.drinks && (t.brush || t.pet || t.play) && c.where === 'home') { t.done = 1; c.care++; c.bond++; } goodDay(c, when);
   return t;
 }
@@ -189,9 +190,11 @@ function moveCat(c, where) { if (c.where === where || onHunt(c) || c.stay) retur
 
 /* ---------- the adoption center: three cats, new ones every hour ---------- */
 const adoptPrice = c => ADOPT_PRICE[Math.min(3, BREED_LIST[c.breed].rare + (c.eye2 || c.coat.pat === 'point' && c.breed !== 'siamese' && c.breed !== 'ragdoll' ? 1 : 0))];
+/* about one in three cats at the center already has a name */
+const CAT_NAMES = 'Biscuit Pepper Miso Olive Pickle Mochi Ziggy Clover Noodle Waffle Juniper Bean Tofu Maple Pebble Figgy Sesame Dumpling Poppy Button Cricket Nutmeg Pumpkin Toast Sprout Marble Hazel Domino Acorn Peanut Truffle Willow Ginger Basil Muffin Cocoa Kiwi Pixel Taco Moss'.split(' ');
 function adoptStock(now) {
   const h = Math.floor(now / HR); if (G.stock.hour === h) return G.stock.cats; G.stock.hour = h; const r = seeded(h * 7919 + G.made % 100000), out = [];
-  while (out.length < 3) { const b = weighted(PEDIGREE, k => [6, 4, 1.6][BREED_LIST[k].rare], r); if (out.some(c => c.breed === b)) continue; const c = makeCat(b, { near: out, food: 80, know: .3, ...(r() < .12 ? { age: kittenAge(r) } : {}) }, r); c.price = adoptPrice(c); out.push(c); }
+  while (out.length < 3) { const b = weighted(PEDIGREE, k => [6, 4, 1.6][BREED_LIST[k].rare], r); if (out.some(c => c.breed === b)) continue; const c = makeCat(b, { near: out, food: 80, know: .3, ...(r() < .12 ? { age: kittenAge(r) } : {}) }, r); c.price = adoptPrice(c); if (r() < .35) { const n = oneOf(CAT_NAMES, r); if (![...G.cats, ...out].some(q => q.name === n)) c.name = n; } out.push(c); }
   return G.stock.cats = out;
 }
 /* the pet shop: ten cats a day, new at midnight, for three to five times what the center asks. Two of a breed never have the same known traits.
@@ -201,7 +204,7 @@ function saleCats(now) {
   while (out.length < 10) { const kit = r() < .15, c = makeCat(oneOf(PEDIGREE, r), { near: out, food: 85, know: .6, ...(kit ? { age: kittenAge(r) } : {}) }, r), [a, b, e, own] = c.traits; c.traits = [a, own, b, e]; if (out.some(q => key(q) === key(c))) continue; c.price = Math.round(adoptPrice(c) * (kit ? 4 + r() : 3 + r() * 2) / 50) * 50; out.push(c); }
   return G.sale.cats = out;
 }
-function adopt(c, where, now) { if (![...G.stock.cats, ...G.sale.cats].includes(c)) return false; if (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1) return false; if (!pay(c.price)) return false; G.stock.cats = G.stock.cats.filter(q => q !== c); G.sale.cats = G.sale.cats.filter(q => q !== c); delete c.price; c.since = now; c.where = where; c.moved = 1; G.cats.push(c); if (isLong(c) && !G.brushes.includes('wide') && G.cats.length <= 3) G.brushes.push('wide'); if (c.coat.pat === 'skin' && !G.brushes.includes('cloth')) G.brushes.push('cloth'); if (where === 'cafe') putToWork(c); return true; }
+function adopt(c, where, now) { if (![...G.stock.cats, ...G.sale.cats].includes(c)) return false; if (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1) return false; if (!pay(c.price)) return false; G.stock.cats = G.stock.cats.filter(q => q !== c); G.sale.cats = G.sale.cats.filter(q => q !== c); delete c.price; if (c.name && G.cats.some(q => q.name.toLowerCase() === c.name.toLowerCase())) c.name = ''; c.since = now; c.where = where; c.moved = 1; G.cats.push(c); if (isLong(c) && !G.brushes.includes('wide') && G.cats.length <= 3) G.brushes.push('wide'); if (c.coat.pat === 'skin' && !G.brushes.includes('cloth')) G.brushes.push('cloth'); if (where === 'cafe') putToWork(c); return true; }
 const canGive = c => G.cats.length < 2 ? 'This is your last cat.' : onHunt(c) ? 'Out on a hunt.' : c.stay ? 'Not at home right now.' : c.ill || c.hurt ? 'The vet has to see it first.' : '';
 function giveAway(c, now) { if (canGive(c)) return false; for (const i of [0, 1]) if (c.gear[i]) { const g = G.gear.find(q => q.id === c.gear[i]); if (g) g.on = 0; c.gear[i] = 0; } for (const k in c.wear) { const w = G.wears.find(q => q.id === c.wear[k]); if (w) w.on = 0; } c.wear = {}; const m = catBy(c.mate); if (m) m.mate = 0; c.mate = 0; G.cats = G.cats.filter(q => q !== c); G.cafe.work = G.cafe.work.filter(i => i !== c.id); G.groom = G.groom.filter(s => s.cat !== c.id); G.given.push({ cat: c, at: now }); return true; }
 const canReturn = (g, now) => now - g.at < 7 * DAY;

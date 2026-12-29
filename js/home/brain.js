@@ -3,7 +3,7 @@
 const pick = o => { let t = 0; for (const k in o) t += o[k]; let r = Math.random() * t; for (const k in o) if ((r -= o[k]) <= 0) return k; };
 const angle = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const NAPE = new THREE.Vector3(), YAW_TO_YOU = Math.PI / 4, some = l => l[Math.floor(Math.random() * l.length)];
-const STILL = ['sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face'];
+const STILL = ['watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face'];
 const BUSY = ['jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land'];
 
 class Cat {
@@ -201,7 +201,7 @@ class Cat {
       }
       case 'land': { if (!s.a) s.a = [this.x, this.y, this.z]; const k = clamp(this.t / .3, 0, 1); this.x = lerp(s.a[0], s.x, k); this.z = lerp(s.a[2], s.z, k); this.y = lerp(s.a[1], s.y, k * k); T = k < 1 ? POSE.hop : POSE.crouch; rate = 20; if (k === 1 && !this.fired) { this.fired = 1; if (s.f != null) this.spot = s.f; w.sound('pat'); w.fx('puff', this); } done = this.t > .55; break; }
       case 'stay': T = pose(POSE[s.p]); if (s.p === 'stand') { T.tail = 1.3; T.curl = .1; } if (s.touch) { this.touchT -= dt; T.eye = .2; if (s.rub) { T.tilt = wave(3) * .35; T.yaw = wave(2.1) * .4; } if (s.p === 'flop' || s.p === 'back') { T.fry += wave(4) * .05; T.frz += wave(3) * .05; } done = this.touchT < 0 || s.max && this.t > s.max; } rate = 6; break;
-      case 'watch': { const p = w.lure, a = p ? Math.atan2(p.x - this.x, p.z - this.z) : this.yaw, o = angle(this.yaw, a); if (this.spot == null) this.yaw += clamp(o, -dt * 2, dt * 2); T = pose(this.spot != null || this.has('lazy') ? POSE.loaf : POSE.crouch); T.yaw = clamp(o, -1, 1); T.side += wave(6) * .3; T.ear = 0; T.eye = 1; if (!p) done = true; rate = 9; break; }
+      case 'watch': { const p = w.lure, a = p ? Math.atan2(p.x - this.x, p.z - this.z) : this.yaw, o = angle(this.yaw, a); if (this.spot == null) this.yaw += clamp(o, -dt * 2, dt * 2); T = pose(this.spot != null || this.has('lazy') ? POSE.loaf : POSE.crouch); T.yaw = clamp(o, -1, 1); if (p) { const u = clamp((p.y || 0) - this.y - .1, -.5, 1) * .55; T.head -= u; T.neck -= u * .5; } T.side += wave(6) * .3; T.ear = 0; T.eye = 1; if (!p) done = true; rate = 9; break; }
       case 'chasemore': { const b = s.item; this.plan = b.r === this.r && !b.held ? this.chase(b) : [{ n: 'sit', d: 3 }]; done = true; break; }
       default: done = true;
     }

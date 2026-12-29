@@ -53,14 +53,14 @@ function rigFor(c) { let r = RIGS.get(c); if (!r) { r = buildCat(c, RIG_ID(rigN+
 const wearNow = (r, c) => { const k = wornKeys(c).join(); if (r.wornKey !== k && typeof dressRig === 'function') { r.wornKey = k; dressRig(r, c.breed, wornKeys(c)); } };
 const dropRig = c => { const r = RIGS.get(c); if (r) { r.group.parent?.remove(r.group); r.free(); RIGS.delete(c); } };
 /* a portrait. Big ones show the whole cat */
-function catPic(c, big) {
-  const key = (big ? 'B' : 'F') + lookKey(c) + wornKeys(c).join() + (coatOf(c) > 2); if (PIC[key]) return PIC[key]; const r = rigFor(c), g = r.group, up = g.parent, was = [g.position.clone(), g.rotation.y, g.visible]; r.setDirt(coatOf(c) > 2 ? .5 : 0);
-  const cv = studio(big ? 84 : 43, big ? 72 : 36, s => { s.add(g); g.visible = true; g.position.set(0, 0, 0); g.rotation.y = YAW - .39; applyPose(r, pose({ ...POSE.sit, ...(r.sit() || {}), head: -.3, neck: -.2 })); r.eyes.forEach(e => e.state = 'open'); r.mouth.visible = false; g.updateMatrixWorld(true); view.turn(TILT_HOME, YAW); view.back.set(0xbfe0f2); if (big) view.aim(V(0, .4, 0), 74, 0); else view.aim(r.bone.head.localToWorld(V(0, -.01, .04)), 88, .03); view.faces([...r.eyes, r.nose]); }); g.position.copy(was[0]); g.rotation.y = was[1]; g.visible = was[2]; if (up) up.add(g); else g.parent.remove(g); return PIC[key] = cv;
+function catPic(c, big, sq) {
+  const key = (big ? 'B' : sq ? 'S' : 'F') + lookKey(c) + wornKeys(c).join() + (coatOf(c) > 2); if (PIC[key]) return PIC[key]; const r = rigFor(c), g = r.group, up = g.parent, was = [g.position.clone(), g.rotation.y, g.visible]; r.setDirt(coatOf(c) > 2 ? .5 : 0);
+  const cv = studio(big ? 84 : sq ? 46 : 43, big ? 72 : sq ? 46 : 36, s => { s.add(g); g.visible = true; g.position.set(0, 0, 0); g.rotation.y = YAW - .39; applyPose(r, pose({ ...POSE.sit, ...(r.sit() || {}), head: -.3, neck: -.2 })); r.eyes.forEach(e => e.state = 'open'); r.mouth.visible = false; g.updateMatrixWorld(true); view.turn(TILT_HOME, YAW); view.back.set(0xbfe0f2); if (big) view.aim(V(0, .4, 0), 74, 0); else view.aim(r.bone.head.localToWorld(V(0, sq ? -.06 : -.01, .04)), sq ? 84 : 88, .03); view.faces([...r.eyes, r.nose]); }); g.position.copy(was[0]); g.rotation.y = was[1]; g.visible = was[2]; if (up) up.add(g); else g.parent.remove(g); return PIC[key] = cv;
 }
 /* furniture and themes: made the first time somebody looks at them */
 function thingPic(kind) { return PIC['T' + kind] ||= studio(40, 34, s => { const g = build(kind), F = FURN[kind]; s.add(g); view.turn(TILT_HOME, YAW); view.back.set(0xffffff); const r = (F.w + F.d) * SQ * .71, h = r * .5 + F.h * .87; view.aim(V(0, F.h * .5, 0), Math.min(37 / r, 31 / h), 0); view.faces([]); }); }
 const catFor = id => G && /^\d+$/.test(id) && catBy(+id) || APP.catOf?.(id);
-const PICS = { cat: id => catPic(catFor(id)), big: id => catPic(catFor(id), 1), thing: thingPic, wear: k => typeof wearPic === 'function' && wearPic(k), theme: i => themePic(+i) };
+const PICS = { cat: id => catPic(catFor(id)), big: id => catPic(catFor(id), 1), square: id => catPic(catFor(id), 0, 1), thing: thingPic, wear: k => typeof wearPic === 'function' && wearPic(k), theme: i => themePic(+i) };
 function drawPics(root = document) { root.querySelectorAll('canvas[data-pic]').forEach(c => { const [k, ...id] = c.dataset.pic.split(':'), f = PICS[k](id.join(':')); if (!f) return; c.width = f.width; c.height = f.height; c.getContext('2d').drawImage(f, 0, 0); c.removeAttribute('data-pic'); }); }
 const pic = (kind, id, cls = '') => `<canvas class="${cls} pic-${kind}" data-pic="${kind}:${id}"></canvas>`;
 

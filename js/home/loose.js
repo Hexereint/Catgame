@@ -85,7 +85,10 @@ function buildItems(scene) {
     deep[0].p.addScaledVector(deep[3], deep[2] * .3); deep[1].p.addScaledVector(deep[3], -deep[2] * .3);
   }
 
+  /* how high the ground is at a place: the floor, or the top of a piece of furniture */
+  const topAt = (x, z) => { let y = 0; for (const f of itemsIn(H.shown)) { const F = FURN[f.kind]; if (F.flat || f.kind === 'tunnel') continue; const p = placeOf3(f), a = f.turn * Math.PI / 4, dx = x - p.x, dz = z - p.z, lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(lx) > F.w * SQ / 2 || Math.abs(lz) > F.d * SQ / 2) continue; const U = USES[f.kind] || {}, seat = U.nap || U.perch || U.box; y = Math.max(y, f.kind === 'boxes' ? (lx > .3 ? .56 : 1.08) : seat ? seat[1] : TOPS[f.kind] || Math.min(F.h, 1.1)); } return y; };
   const api = {
+    topAt,
     root, list, wake, push, reset, add(kind, home, o) { const b = MAKE[kind](home); b.kind = kind; Object.assign(b, o); return b; }, remove(b) { root.remove(b.g); list.splice(list.indexOf(b), 1); }, get: name => list.find(b => b.name === name),
     onHit(f) { events = f; },
     moving: () => list.some(b => !b.asleep || b.held),

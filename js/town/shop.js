@@ -44,7 +44,7 @@ ROOMS.shop = {
     const untilNew = () => { const n = new Date(G.last), m = new Date(n); m.setHours(24, 0, 0, 0); const h = Math.ceil((m - n) / HR); return h > 1 ? `${h} hours` : 'less than an hour'; };
     function cats(list, foot) {
       foot.hidden = true; const l = saleCats(G.last); if (!ready) { list.replaceChildren(el('p', 'soft', 'The shopkeeper is fetching the cats.')); load().then(() => { if (kind === 'Cats' && list.isConnected) cats(list, foot); }); return; }
-      const g = el('div', 'goods forsale'); for (const c of l) { const b = el('button', 'good', `${pic('cat', 's' + c.id)}<span>${BREED_LIST[c.breed].n}</span><small>${HOME.ageText(c)}</small><b>${gold(c.price)}</b>`, () => meet(c)); g.append(b); }
+      const g = el('div', 'goods forsale'); for (const c of l) { const b = el('button', 'good', `${pic('square', 's' + c.id)}<span>${BREED_LIST[c.breed].n}</span><small>${HOME.ageText(c)}</small><b>${gold(c.price)}</b>`, () => meet(c)); g.append(b); }
       list.replaceChildren(el('p', 'soft fact', l.length ? `New cats in ${untilNew()}, at midnight.` : 'All sold! New cats come at midnight.'), g); list.scrollTop = 0; dressArt(list); drawPics(list);
     }
     function meet(c) {

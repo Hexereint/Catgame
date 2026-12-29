@@ -22,11 +22,11 @@ const BOOK = {
     ['play', 'Spend time', 'Play, brush or stroke every cat once a day.'], ['litter', 'Keep it clean', 'Rub spills away with the Hand. Fresh litter is in the Brush row.'],
     ['coin', 'Earn gold', 'Hunts and the cat cafe pay gold. Town is where you spend it.'], ['heart', 'A good day', 'Two meals, a drink and some attention. That is all a cat needs.']],
   Touch: () => [
-    ['hand', 'Tap', 'With the Hand: prods a cat.'], ['hand', 'Rub', 'Strokes the cat. With the Brush, it cleans the coat.'], ['hand', 'Hold, then move', 'Drags the cat over the floor. Hold the tail to pull the tail. Not every cat allows it.'],
-    ['hand', 'Hold the neck', 'After two seconds you lift the cat. Carry it anywhere and let go. This also ends a fight.'], ['hand', 'Hand on the floor', 'Wiggle a finger and cats chase it.'], ['play', 'Play', 'Drag the toy over the floor. The string comes for free.'],
+    ['point', 'Tap', 'With the Hand: prods a cat. The white hand shows what you are doing.'], ['palm', 'Rub', 'Strokes the cat. With the Brush, it cleans the coat.'], ['fist', 'Hold, then move', 'Drags the cat over the floor. Hold the tail to pull the tail. Not every cat allows it.'],
+    ['pinch', 'Hold the neck', 'After two seconds you lift the cat. Carry it anywhere and let go. This also ends a fight.'], ['hand', 'Hand on the floor', 'Wiggle a finger and cats chase it.'], ['play', 'Play', 'Drag the toy around, also up to a cat on a table or box. A rough cat may grab it: tap the toy to pick it up again.'],
     ['eye', 'Look around', 'One finger moves the room when no tool is chosen. Two fingers always move and zoom.'], ['paw', 'Up close', 'Tap a cat with no tool chosen, or its picture on the left.']],
   Cats: () => [
-    ['key', 'Four traits', 'Each cat shows its traits within a day. Lots of care shows them sooner, even the secret one.'], ['chatty', 'A name', 'A cat takes a name when you know all four traits.'],
+    ['key', 'Four traits', 'Each cat shows its traits within a day. About 30 minutes of care does it too, even for the secret one. They add up, so take breaks.'], ['chatty', 'A name', 'A cat takes a name when you know all four traits. Some cats from the center already have one, and you can change it then.'],
     ['smile', 'The smile', 'Next to the name of a cat that loves you completely. It takes seven good days, a name and all four traits.'], ['mood', 'Losing the smile', `Neglect costs love. Needy breeds lose the smile after one missed day: ${needy(2)}. Easy ones after three: ${needy(0)}. The others after two.`],
     ['clock', 'Growing older', 'A kitten grows up in about three days. Twenty years take about a month. Old cats sleep more, and never die.'], ['heart', 'Couples', 'A male and a female that get on well can become a couple. They stay close. There are no kittens from it.'],
     ['plaster', 'Ill or hurt', 'Two days without food, water or a brush make a cat ill. The vet in town helps.']],
