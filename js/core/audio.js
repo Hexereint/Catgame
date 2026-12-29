@@ -1,5 +1,45 @@
 /* Music and cat samples share the existing phone gesture and Sound setting. */
-let music = null, loadingMusic = false;
+let music = null, loadingMusic = null, theme = 'cafe';
+const enemyVoices = {
+  beetle: ['bug', 1], moth: ['bug', .76], roach: ['bug', 1.4],
+  burr: ['burr', 1], sparrow: ['sparrow', 1], frog: ['frog', 1],
+  rat: ['rat', 1], thief: ['rat', 1.2], ratking: ['rat', .72],
+  pigeon: ['pigeon', 1], bandit: ['raccoon', 1]
+};
+let nextCall = 0;
+function enemyCall(kind) {
+  if (!ac || !audioEnabled() || !enemyVoices[kind] || ac.currentTime < nextCall) return;
+  const [clip, rate] = enemyVoices[kind];
+  nextCall = ac.currentTime + .7;
+  playCall(clip, rate, .28);
+}
+function sample(name) {
+  if (!calls.has(name)) calls.set(name, loadClip(name).catch(() => null));
+  return calls.get(name);
+}
+function screenAudio(screen, arg) {
+  const hunt = screen === 'hunt';
+  const stage = hunt && (arg?.result?.stage || G.run?.stage);
+  theme = hunt ? ({ street: 'street', alley: 'bandit', sewers: 'sewers' }[stage] || 'street')
+    : screen === 'alley' ? 'alley'
+    : screen === 'town' || screen === 'huntmenu' || (screen === 'room' && arg?.id !== 'cafe') ? 'town' : 'cafe';
+  nextCall = 0;
+  syncAudio();
+}
+async function playCall(name, rate, volume) {
+  const screen = theme, buffer = await sample(name);
+  if (!buffer || screen !== theme || !audioEnabled() || ac.state !== 'running') return;
+  const source = ac.createBufferSource(), gain = ac.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  gain.gain.value = volume;
+  source.connect(gain).connect(ac.destination);
+  activeCalls.add(source);
+  source.onended = () => activeCalls.delete(source);
+  if (name === 'purr') gain.gain.setTargetAtTime(0, ac.currentTime + 1, .1);
+  source.start();
+  if (name === 'purr') source.stop(ac.currentTime + 1.6);
+}
 const calls = new Map(), activeCalls = new Set();
 const voices = {
   BritishShorthair: [450, 470, 480, 530, 580],
@@ -22,22 +62,31 @@ function syncAudio() {
     purr(false);
     return;
   }
-  if (music) music.gain.gain.setTargetAtTime(.17, ac.currentTime, .15);
-  if (loadingMusic || music) return;
-  loadingMusic = true;
-  for (const name of Object.keys(voices)) {
-    calls.set(name, loadClip(name).catch(() => null));
+  if (!calls.has('Ragdoll')) {
+    for (const name of [...Object.keys(voices), 'purr']) sample(name);
   }
-  loadClip('cafe').then(buffer => {
+  if (music?.name === theme) {
+    music.gain.gain.setTargetAtTime(.17, ac.currentTime, .15);
+    return;
+  }
+  if (loadingMusic === theme) return;
+  const name = loadingMusic = theme;
+  loadClip(name).then(buffer => {
+    if (name !== theme || music?.name === name || !audioEnabled()) return;
+    const t = ac.currentTime;
+    if (music) {
+      music.gain.gain.setTargetAtTime(0, t, .1);
+      music.source.stop(t + .6);
+    }
     const source = ac.createBufferSource(), gain = ac.createGain();
     source.buffer = buffer;
     source.loop = true;
     gain.gain.value = 0;
     source.connect(gain).connect(ac.destination);
-    music = { source, gain };
+    music = { name, source, gain };
     source.start();
-    syncAudio();
-  }).catch(() => { loadingMusic = false; });
+    gain.gain.setTargetAtTime(.17, t, .15);
+  }).catch(() => {}).finally(() => { if (loadingMusic === name) loadingMusic = null; });
 }
 document.addEventListener('visibilitychange', syncAudio);
 
@@ -79,13 +128,30 @@ function sound(kind, f = 1, base = f) {
     boing: () => tone(230 * f, .16, { to: 560 * f, v: .1, type: 'sine' }), tick: () => tone(1500, .03, { v: .02 }), chirp() { for (let i = 0; i < 3; i++) tone(2100, .07, { to: 2900, at: i * .1, v: .03, type: 'sine' }); }, creak: () => tone(150, .35, { to: 90, v: .05, type: 'sawtooth' }),
     tap: () => tone(700, .05, { v: .03 }), plop: () => tone(420, .1, { to: 640, v: .07 }), bell() { tone(1568, .5, { v: .05 }); tone(2093, .6, { at: .12, v: .04 }); }, coin() { tone(990, .08, { v: .05, type: 'square' }); tone(1320, .22, { at: .07, v: .05, type: 'square' }); }, happy() { [523, 659, 784].forEach((q, i) => tone(q, .2, { at: i * .08, v: .06 })); }, sad() { tone(392, .25, { v: .06 }); tone(311, .4, { at: .2, v: .06 }); }, win() { [523, 659, 784, 1047, 784, 1047].forEach((q, i) => tone(q, .24, { at: i * .12, v: .08, type: 'square' })); }, level() { [660, 880, 1100].forEach((q, i) => tone(q, .16, { at: i * .07, v: .06, type: 'square' })); }, hit: () => { noise(.1, 900, { v: .2 }); tone(220, .1, { to: 90, v: .12, type: 'square' }); }, bounce: () => tone(300, .08, { to: 500, v: .06, type: 'sine' }), flip: () => tone(240, .06, { to: 150, v: .08, type: 'square' }), power() { tone(300, .4, { to: 1200, v: .08, type: 'square' }); }, crank() { for (let i = 0; i < 7; i++) noise(.05, 1500, { at: i * .09, v: .12 }); }, pop() { tone(420, .12, { to: 900, v: .12, type: 'sine' }); }
   };
+  if (kind === 'purr') return playCall('purr', 1, .45);
   if ((kind === 'meow' || kind === 'trill') && (f > 300 || f === 1 || base > 300)) {
     return catCall(f === 1 ? 600 : f, base, kind === 'trill', S[kind]);
   }
   S[kind]?.();
 }
+let purrWanted = false, purrLoading = false;
 function purr(on) {
-  if (!ac || (typeof G !== 'undefined' && G && !G.set.sound)) on = false;
-  if (on && !purrG) { const o = ac.createOscillator(), b = ac.createBiquadFilter(); purrG = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 26; b.type = 'lowpass'; b.frequency.value = 260; purrG.gain.value = 0; o.connect(b).connect(purrG).connect(ac.destination); o.start(); }
-  if (purrG) purrG.gain.setTargetAtTime(on ? .22 : 0, ac.currentTime, .12);
+  purrWanted = !!(on && ac && audioEnabled());
+  if (purrG) {
+    purrG.gain.setTargetAtTime(purrWanted ? .45 : 0, ac.currentTime, .08);
+  } else if (purrWanted && !purrLoading) {
+    purrLoading = true;
+    sample('purr').then(buffer => {
+      purrLoading = false;
+      if (!buffer || !purrWanted || !audioEnabled()) return;
+      const source = ac.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      purrG = ac.createGain();
+      purrG.gain.value = 0;
+      source.connect(purrG).connect(ac.destination);
+      source.start();
+      purr(true);
+    });
+  }
 }

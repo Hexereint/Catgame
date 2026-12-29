@@ -13,7 +13,7 @@ const APP = {
   screens: {}, cur: null, name: '', T: 0, scale: 2,
   async go(name, arg) {
     const s = APP.screens[name]; if (APP.moving) return; APP.moving = true; const slow = s.load && s.load(arg); closeAsk(); if (slow) { $('load').hidden = false; $('loadText').textContent = s.loadText?.(arg) || 'One moment'; await Promise.all([slow, new Promise(r => setTimeout(r, 60))]); }
-    try { if (APP.cur) APP.cur.leave?.(); purr(false); $('ui').replaceChildren(); $('spots').replaceChildren(); stage.className = ''; fx2.clearRect(0, 0, view.w, view.h); APP.cur = s; APP.name = name; stage.dataset.screen = name; await s.enter(arg); saveGame(); } finally { APP.moving = false; $('load').hidden = true; }
+    try { if (APP.cur) APP.cur.leave?.(); purr(false); $('ui').replaceChildren(); $('spots').replaceChildren(); stage.className = ''; fx2.clearRect(0, 0, view.w, view.h); APP.cur = s; APP.name = name; stage.dataset.screen = name; await s.enter(arg); screenAudio(name, arg); saveGame(); } finally { APP.moving = false; $('load').hidden = true; }
   },
   resize() {
     const d = devicePixelRatio || 1, w = stage.clientWidth, h = stage.clientHeight, k = Math.max(1, Math.round(w * d / 200)), lw = Math.ceil(w * d / k), lh = Math.ceil(h * d / k); view.size(lw, lh); fxCv.width = lw; fxCv.height = lh; APP.scale = k / d; for (const c of [$('view'), fxCv]) { c.style.width = lw * k / d + 'px'; c.style.height = lh * k / d + 'px'; } APP.cur?.resize?.();
