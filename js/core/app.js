@@ -1,0 +1,86 @@
+/* app.js: the frame around every screen: one picture, one loop, the save, and small helpers.
+   A screen is an object with enter, leave, frame and, if it wants them, down, move and up for the finger. */
+const $ = i => document.getElementById(i), V = (x, y, z) => new THREE.Vector3(x, y, z), TILT_HOME = Math.PI / 6, YAW = Math.PI / 4;
+const stage = $('stage'), view = pixelRenderer($('view')), fxCv = $('fx'), fx2 = fxCv.getContext('2d');
+let calm = matchMedia('(prefers-reduced-motion: reduce)').matches; const money = n => Math.floor(n).toLocaleString('en-US');
+const clockText = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/, ' '), esc = s => String(s).replace(/[&<>"]/g, q => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[q]));
+const el = (tag, cls = '', html = '', on) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; if (tag === 'button') e.type = 'button'; if (on) e.onclick = on; return e; };
+const gold = n => art('coin', 'sm') + money(n);
+/* colours of flat things that change later. One row each, shared by all screens, because the picture holds 255 rows */
+const flat = (() => { const known = new Map(); return (c, id = ROOM_ID, own) => { const k = c + '/' + id; if (own || !known.has(k)) { const m = dataMaterial(own ? ownRow(c) : row(c), id, false); if (own) return m; known.set(k, m); } return known.get(k); }; })();
+
+const APP = {
+  screens: {}, cur: null, name: '', T: 0, scale: 2,
+  async go(name, arg) {
+    const s = APP.screens[name]; if (APP.moving) return; APP.moving = true; const slow = s.load && s.load(arg); closeAsk(); if (slow) { $('load').hidden = false; $('loadText').textContent = s.loadText?.(arg) || 'One moment'; await Promise.all([slow, new Promise(r => setTimeout(r, 60))]); }
+    try { if (APP.cur) APP.cur.leave?.(); purr(false); $('ui').replaceChildren(); $('spots').replaceChildren(); stage.className = ''; fx2.clearRect(0, 0, view.w, view.h); APP.cur = s; APP.name = name; stage.dataset.screen = name; await s.enter(arg); saveGame(); } finally { APP.moving = false; $('load').hidden = true; }
+  },
+  resize() {
+    const d = devicePixelRatio || 1, w = stage.clientWidth, h = stage.clientHeight, k = Math.max(1, Math.round(w * d / 200)), lw = Math.ceil(w * d / k), lh = Math.ceil(h * d / k); view.size(lw, lh); fxCv.width = lw; fxCv.height = lh; APP.scale = k / d; for (const c of [$('view'), fxCv]) { c.style.width = lw * k / d + 'px'; c.style.height = lh * k / d + 'px'; } APP.cur?.resize?.();
+  },
+  /* where a place in the picture is on the page, and the other way round */
+  px(p) { const q = view.project(p); return [q[0] * APP.scale, q[1] * APP.scale]; }, low(e) { const r = $('view').getBoundingClientRect(); return [(e.clientX - r.left) / APP.scale, (e.clientY - r.top) / APP.scale]; },
+  floor(e, y = 0) { const [x, z] = APP.low(e); return view.floorAt(x / view.w * 2 - 1, 1 - z / view.h * 2, y); }
+};
+
+/* ---------- small pixel effects ---------- */
+const parts = [];
+const FX = {
+  add(sprite, p, o) { if (parts.length < 160) parts.push(Object.assign({ sprite, p, t: 0, life: 1.2, vy: .3, vx: rnd(-.1, .1), g: 0 }, o)); },
+  draw(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; if (q.d > 0) { q.d -= dt; continue; } q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; } q.vy -= q.g * dt; q.p.y += q.vy * dt; q.p.addScaledVector(view.right, q.vx * dt); if (q.life - q.t < .25 && Math.floor(q.t * 24) % 2) continue; const p = view.project(q.p), a = ART[q.sprite], w = a[0].length, x = Math.round(p[0] - w / 2), y = Math.round(p[1] - a.length / 2); if (q.flip) { fx2.save(); fx2.translate(x + w, y); fx2.scale(-1, 1); paint(fx2, q.sprite, 0, 0, q.tint); fx2.restore(); } else paint(fx2, q.sprite, x, y, q.tint); }
+  }
+};
+
+/* ---------- messages ---------- */
+let toastT = 0; const toast = t => { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 1600 + t.length * 45); };
+/* a question or a piece of news in the middle of the screen. buttons: [text, what to do, look] */
+let asked = null;
+function ask({ title, html = '', text = '', buttons = [['OK']], shut = true, cls = '' }) {
+  closeAsk(); const back = $('ask'), b = el('section', 'box askbox ' + cls); b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.innerHTML = `${title ? `<h2>${title}</h2>` : ''}${text ? `<p>${text}</p>` : ''}${html}`; const r = el('div', 'askrow'); for (const [t, f, c = ''] of buttons) { const k = el('button', 'btn ' + c, t, () => { sound('tap'); closeAsk(); f && f(); }); r.append(k); } if (buttons.length) b.append(r); back.replaceChildren(b); back.hidden = false; dressArt(b); drawPics(b); asked = { shut }; b.querySelector('button')?.focus({ preventScroll: true }); return b;
+}
+const closeAsk = () => { $('ask').hidden = true; $('ask').replaceChildren(); asked = null; };
+$('ask').addEventListener('click', e => { if (e.target === $('ask') && asked?.shut) closeAsk(); });
+
+/* ---------- pictures of cats and things ---------- */
+const PIC = {};
+const sunLight = (s, size = 9, at = [3, 7, 1.4]) => { const l = new THREE.DirectionalLight(0xffffff, 1); l.position.set(...at); l.castShadow = true; l.shadow.mapSize.set(1536, 1536); l.shadow.bias = -.004; l.shadow.normalBias = .02; Object.assign(l.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: .5, far: 28 }); s.add(l, l.target); return l; };
+function studio(w, h, fn) { const s = new THREE.Scene(), l = new THREE.DirectionalLight(0xffffff, 1), W = view.w, H = view.h, K = view.catScale; l.position.set(3, 7, 1.4); s.add(l); view.size(w, h); view.catScale = 1; view.tint.set(0xfffaf4); fn(s); view.draw(s); const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').drawImage($('view'), 0, 0); view.size(W, H); view.catScale = K; APP.redraw = 1; return k; }
+const RIGS = new Map(); // one rig for each cat that has been seen, used by every screen
+const lookKey = c => c.breed + JSON.stringify(c.coat) + c.eye + c.eye2 + (c.age > 9);
+let rigN = 0; const RIG_ID = i => .56 + (i * 8 % 21) * .02;
+function rigFor(c) { let r = RIGS.get(c); if (!r) { r = buildCat(c, RIG_ID(rigN++)); RIGS.set(c, r); r.wornKey = ''; } wearNow(r, c); return r; }
+const wearNow = (r, c) => { const k = wornKeys(c).join(); if (r.wornKey !== k && typeof dressRig === 'function') { r.wornKey = k; dressRig(r, c.breed, wornKeys(c)); } };
+const dropRig = c => { const r = RIGS.get(c); if (r) { r.group.parent?.remove(r.group); r.free(); RIGS.delete(c); } };
+/* a portrait. Big ones show the whole cat */
+function catPic(c, big) {
+  const key = (big ? 'B' : 'F') + lookKey(c) + wornKeys(c).join() + (coatOf(c) > 2); if (PIC[key]) return PIC[key]; const r = rigFor(c), g = r.group, up = g.parent, was = [g.position.clone(), g.rotation.y, g.visible]; r.setDirt(coatOf(c) > 2 ? .5 : 0);
+  const cv = studio(big ? 84 : 43, big ? 72 : 36, s => { s.add(g); g.visible = true; g.position.set(0, 0, 0); g.rotation.y = YAW - .39; applyPose(r, pose({ ...POSE.sit, ...(r.sit() || {}), head: -.3, neck: -.2 })); r.eyes.forEach(e => e.state = 'open'); r.mouth.visible = false; g.updateMatrixWorld(true); view.turn(TILT_HOME, YAW); view.back.set(0xbfe0f2); if (big) view.aim(V(0, .4, 0), 74, 0); else view.aim(r.bone.head.localToWorld(V(0, -.01, .04)), 88, .03); view.faces([...r.eyes, r.nose]); }); g.position.copy(was[0]); g.rotation.y = was[1]; g.visible = was[2]; if (up) up.add(g); else g.parent.remove(g); return PIC[key] = cv;
+}
+/* furniture and themes: made the first time somebody looks at them */
+function thingPic(kind) { return PIC['T' + kind] ||= studio(40, 34, s => { const g = build(kind), F = FURN[kind]; s.add(g); view.turn(TILT_HOME, YAW); view.back.set(0xffffff); const r = (F.w + F.d) * SQ * .71, h = r * .5 + F.h * .87; view.aim(V(0, F.h * .5, 0), Math.min(37 / r, 31 / h), 0); view.faces([]); }); }
+const catFor = id => G && /^\d+$/.test(id) && catBy(+id) || APP.catOf?.(id);
+const PICS = { cat: id => catPic(catFor(id)), big: id => catPic(catFor(id), 1), thing: thingPic, wear: k => typeof wearPic === 'function' && wearPic(k), theme: i => themePic(+i) };
+function drawPics(root = document) { root.querySelectorAll('canvas[data-pic]').forEach(c => { const [k, ...id] = c.dataset.pic.split(':'), f = PICS[k](id.join(':')); if (!f) return; c.width = f.width; c.height = f.height; c.getContext('2d').drawImage(f, 0, 0); c.removeAttribute('data-pic'); }); }
+const pic = (kind, id, cls = '') => `<canvas class="${cls} pic-${kind}" data-pic="${kind}:${id}"></canvas>`;
+
+/* ---------- the save: kept in this browser, twice, so a half-written one can never lose a cat ---------- */
+const SAVE_KEY = 'catgame-save', savedText = k => { try { return localStorage.getItem(k); } catch { return null; } };
+let saveT = 0, saveOff = false;
+function saveGame() { if (!G || saveOff) return; try { const s = JSON.stringify(G), old = localStorage.getItem(SAVE_KEY); if (old && old !== s && Date.now() - (saveGame.kept || 0) > 60e3) { localStorage.setItem(SAVE_KEY + '-before', old); saveGame.kept = Date.now(); } localStorage.setItem(SAVE_KEY, s); } catch (e) { if (!saveGame.told) { saveGame.told = 1; toast('This browser won’t keep your save. Use Menu, then Save a copy.'); } } saveT = 0; }
+function loadGame() { for (const k of [SAVE_KEY, SAVE_KEY + '-before']) { try { const s = fixSave(JSON.parse(savedText(k))); if (s) return s; } catch { } } return null; }
+addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); purr(false); } else if (G) { const t = Date.now(), away = t - G.last; advanceTo(t); APP.cur?.back?.(away); } });
+
+/* ---------- finger ---------- */
+const fingers = new Map(); let spread = 0; const gap2 = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+$('view').addEventListener('pointerdown', e => { try { $('view').setPointerCapture(e.pointerId); } catch { } fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { spread = gap2(); APP.cur?.up?.(e, true); return; } if (fingers.size === 1) APP.cur?.down?.(e); });
+$('view').addEventListener('pointermove', e => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { const g = gap2(); APP.cur?.pinch?.(g / spread); spread = g; return; } APP.cur?.move?.(e); });
+for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, e => { const one = fingers.size === 1; fingers.delete(e.pointerId); if (one) APP.cur?.up?.(e, n === 'pointercancel'); });
+$('view').addEventListener('wheel', e => { e.preventDefault(); APP.cur?.pinch?.(Math.exp(-e.deltaY * .0015)); }, { passive: false });
+addEventListener('keydown', e => { if (e.key === 'Escape') { if (asked) { if (asked.shut) closeAsk(); } else APP.cur?.escape?.(); } else APP.cur?.key?.(e, 1); }); addEventListener('keyup', e => APP.cur?.key?.(e, 0));
+document.addEventListener('click', e => { if (e.target.closest('button')) sound('tap'); }, true);
+
+/* ---------- the loop ---------- */
+let last = 0, tickT = 0;
+function loopStep(dt) { APP.T += dt; if (!APP.cur || APP.moving) return; fx2.clearRect(0, 0, view.w, view.h); APP.cur.frame(dt); if ((tickT += dt) > 5) { tickT = 0; if (G && !APP.cur.still) { advanceTo(Date.now()); dailyXp(G.last); APP.cur.tick?.(); } if ((saveT += 5) >= 10) saveGame(); } }
+function loop(t) { requestAnimationFrame(loop); if (document.hidden || t - last < 31) return; const dt = Math.min(.1, (t - last) / 1000); last = t; loopStep(dt); }

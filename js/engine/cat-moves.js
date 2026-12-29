@@ -33,6 +33,7 @@ const mixPose = (a, b, t) => { const o = {}; for (const k in a) o[k] = lerp(a[k]
 
 /* write a pose onto the skeleton */
 function applyPose(rig, P) {
+  const K = rig.legs || 1; if (K < 1) { const u = clamp((P.hipY - .11) / .29, 0, 1.6); P = { ...P, hipY: P.hipY - (LEG_TOP + .06) * (1 - K) * u, pitch: P.pitch * (P.pitch < -.5 ? .8 : 1) }; for (const n of ['fl', 'fr', 'hl', 'hr']) { P[n + 'z'] = lerp(n[0] === 'f' ? P.hipZ + .44 : P.hipZ, P[n + 'z'], .75); if (P[n + 'y'] > .06) P[n + 'y'] = Math.max(.05, P[n + 'y'] - .16 * u); } }
   const B = rig.bone, R = (y, z, a) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
   B.pivot.position.y = P.hipY; B.pivot.rotation.z = P.roll;
   B.hips.position.set(P.hipX, 0, P.hipZ);
@@ -44,9 +45,9 @@ function applyPose(rig, P) {
   B.earL.rotation.set(-P.ear * .7, 0, -P.ear * .45); B.earR.rotation.set(-P.ear * .7, 0, P.ear * .45);
   const [cy, cz] = R(0, .24, P.pitch), [sy, sz] = R(-.02, .2, cw), [hy, hz] = R(-.015, 0, P.pitch);
   const leg = (n, y, z, par, x0) => {
-    const front = n[0] === 'f', L1 = front ? LEG.f1 : LEG.h1, L2 = front ? LEG.f2 : LEG.h2, py = P[n + 'y'], up = clamp((py - (front ? .05 : .035)) * 6, 0, 1);
+    const front = n[0] === 'f', L1 = (front ? LEG.f1 : LEG.h1) * K, L2 = (front ? LEG.f2 : LEG.h2) * K, py = P[n + 'y'], up = clamp((py - (front ? .05 : .035)) * 6, 0, 1);
     // hind legs aim for the hock, which stands above and behind the paw
-    const foot = front ? up * .7 : P.hock + up * .6 * (P.hock > -1 ? 1 : 0), [oy, oz] = front ? [0, 0] : R(-LEG.hockY, LEG.hockZ, foot);
+    const foot = front ? up * .7 : P.hock + up * .6 * (P.hock > -1 ? 1 : 0), [oy, oz] = front ? [0, 0] : R(-LEG.hockY * K, LEG.hockZ, foot);
     const dx = P[n + 'x'] - x0 - P.hipX, dy = py - oy - P.hipY - y, dz = P[n + 'z'] - oz - z;
     const D = clamp(Math.hypot(dy, dz), .04, L1 + L2 - .003), th = Math.atan2(-dz, -dy);
     const t1 = th + Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)) * (front ? 1 : -1);
@@ -95,3 +96,15 @@ function pouncePose(t) {
   if (t < 1.2) return mixPose(POSE.leap, POSE.pin, smooth((t - .85) / .1));
   return mixPose(POSE.pin, POSE.stand, smooth((t - 1.2) / .3));
 }
+
+/* ---------- more things cats do ---------- */
+Object.assign(POSE, {
+  back: pose({ hipY: .13, roll: 3.05, spine: .1, bend: .2, hock: .2, flx: .07, frx: -.07, fly: -.1, fry: -.13, flz: .2, frz: .24, hlx: .1, hrx: -.1, hly: -.12, hry: -.09, hlz: -.2, hrz: -.26, neck: -.25, head: -.35, yaw: .25, tail: .1, curl: .06, side: .2, eye: .45 }),
+  splat: pose({ hipY: .11, roll: 1.7, spine: .02, bend: .05, hock: .5, flx: .09, frx: -.05, fly: -.14, fry: -.1, flz: .42, frz: .36, hlx: .09, hrx: -.05, hly: -.14, hry: -.1, hlz: -.46, hrz: -.4, neck: .1, head: 0, yaw: .15, tail: 0, curl: .03, side: .1, eye: 0, ear: .2 }),
+  beg: pose({ hipY: .15, hipZ: -.1, pitch: -1.32, spine: -.02, hock: -1.35, fly: .5, fry: .5, flz: .2, frz: .2, flx: .05, frx: -.05, hlx: .085, hrx: -.085, hly: .035, hry: .035, hlz: .08, hrz: .08, neck: -.35, head: -.35, tail: -.2, curl: .05, side: .4 }),
+  low: pose({ hipY: .27, pitch: .05, hock: -.4, neck: .45, head: 0, tail: -.25, curl: .02, ear: .35 }),
+  itch: pose({ ...SIT, bend: .35, hrx: -.13, hry: .36, hrz: .2, neck: -.1, head: .1, tilt: -.5, yaw: -.2, eye: .15 }),
+  hop: pose({ hipY: .5, pitch: .1, spine: .7, fly: .2, fry: .22, hly: .18, hry: .16, flz: .2, frz: .14, hlz: -.2, hrz: -.26, neck: -.2, head: 0, tail: 1.5, curl: -.03, ear: .9 }),
+  scoot: pose({ hipY: .39, spine: .12, neck: .75, head: .55, tail: 1.2, curl: .08 }),
+  duck: pose({ hipY: .24, hock: -.5, pitch: -.05, neck: .2, head: .35, tail: -.5, curl: .05, ear: 1, side: .5 })
+});

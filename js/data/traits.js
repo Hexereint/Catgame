@@ -11,20 +11,20 @@ const OPPOSITE = { playful: 'lazy', cuddly: 'independent', feisty: 'gentle', bol
 for (const k of Object.keys(OPPOSITE)) OPPOSITE[OPPOSITE[k]] = k;
 const CLASH = [...Object.entries(OPPOSITE), ['lazy', 'climber'], ['lazy', 'hunter'], ['lazy', 'owl'], ['feisty', 'calm'], ['feisty', 'shy'], ['feisty', 'motherly'], ['territorial', 'gentle'], ['curious', 'shy'], ['independent', 'jealous']];
 const clashes = (a, b) => a === b || CLASH.some(([x, y]) => x === a && y === b || x === b && y === a);
-const fits = (t, l) => !l.some(q => clashes(t, q));
+const goesWith = (t, l) => !l.some(q => clashes(t, q));
 
 function rollTraits(cat, r = Math.random) {
   const all = Object.keys(TRAIT_LIST), orange = isOrange(cat); let own = BREED_LIST[cat.breed].traits;
   if (own) {
     own = [...own];
-    if (orange && own.includes('clever') && r() < .25) { own[own.indexOf('clever')] = 'silly'; if (!own.every((t, i) => fits(t, own.filter((_, j) => j !== i)))) own = [...BREED_LIST[cat.breed].traits]; }
+    if (orange && own.includes('clever') && r() < .25) { own[own.indexOf('clever')] = 'silly'; if (!own.every((t, i) => goesWith(t, own.filter((_, j) => j !== i)))) own = [...BREED_LIST[cat.breed].traits]; }
     if (r() < .05) { // 1 in 20 is not like its breed
       const i = Math.floor(r() * 3), rest = own.filter((_, j) => j !== i), flip = OPPOSITE[own[i]];
-      const next = flip && fits(flip, rest) ? flip : oneOf(all.filter(t => t !== own[i] && fits(t, rest)), r); own[i] = next;
+      const next = flip && goesWith(flip, rest) ? flip : oneOf(all.filter(t => t !== own[i] && goesWith(t, rest)), r); own[i] = next;
     }
-  } else { own = []; while (own.length < 3) own.push(oneOf(all.filter(t => fits(t, own)), r)); } // mixed cats have no breed to follow
+  } else { own = []; while (own.length < 3) own.push(oneOf(all.filter(t => goesWith(t, own)), r)); } // mixed cats have no breed to follow
   const w = t => orange ? t === 'silly' ? 6 : t === 'clever' ? .5 : 1 : 1;
-  return [...own, weighted(all.filter(t => fits(t, own)), w, r)];
+  return [...own, weighted(all.filter(t => goesWith(t, own)), w, r)];
 }
 /* days of care before a cat opens up and can be named */
 const openDays = cat => { let d = 2; for (const t of cat.traits) d += { gentle: -1, cuddly: -1, shy: 2, independent: 2, mischievous: 2, feisty: 2 }[t] || 0; return Math.max(1, Math.min(5, d)); };

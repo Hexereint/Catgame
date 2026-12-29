@@ -18,9 +18,12 @@ function shades(hexc) { // shadows lean violet, lights lean warm, as a pixel art
 function setRow(i, cols) { cols.forEach((c, k) => PALETTE.data.set([...['r', 'g', 'b'].map(q => clamp(c[q], 0, 1) * 255), 255], (i * 8 + k) * 4)); PALETTE.tex.needsUpdate = true; }
 function row(hexc) { // same colour, same row
   if (PALETTE.rows.has(hexc)) return PALETTE.rows.get(hexc);
+  if (PALETTE.n > 235) { // nearly full: borrow the closest colour there is
+    let best = 1, bd = 1e9; const R = v => [v >> 16, v >> 8 & 255, v & 255], a = R(new THREE.Color(hexc).getHex()); for (const [h, i] of PALETTE.rows) { const b = R(new THREE.Color(h).getHex()), d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < bd) { bd = d; best = i; } } return best;
+  }
   const i = PALETTE.n++; PALETTE.rows.set(hexc, i); PALETTE.hex[i] = hexc; setRow(i, shades(hexc)); return i;
 }
-const ownRow = c => { const i = PALETTE.n++; setRow(i, Array(5).fill(new THREE.Color(c))); return i; }; // one flat colour that can change later
+const ownRow = c => { const i = PALETTE.n < 255 ? PALETTE.n++ : 254; setRow(i, Array(5).fill(new THREE.Color(c))); return i; }; // one flat colour that can change later
 
 /* ---------- materials write data, not colour ---------- */
 const RAMP = (() => { // plain light level, 0 to 1

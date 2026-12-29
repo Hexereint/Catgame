@@ -44,6 +44,7 @@ const BONES = {
   t3: [0, .435, -.645, 't2'], t4: [0, .435, -.745, 't3'], t5: [0, .435, -.845, 't4']
 };
 const BONE_NAMES = Object.keys(BONES);
+const PINK = 0xd98f8f;
 const HEAD = [0, .575, .375], HEAD_SCALE = 1.85; // coat patterns are written for a larger head
 
 function shapes(b) {

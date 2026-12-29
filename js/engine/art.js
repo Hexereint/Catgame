@@ -35,7 +35,7 @@ const ART = {
   dirt: ['.o..o', 'o.oo.', '..o.o']
 };
 const artWide = n => Math.max(...ART[n].map(r => r.length));
-const paint = (c, name, x = 0, y = 0) => ART[name].forEach((row, j) => [...row].forEach((q, i) => { if (q !== '.') { c.fillStyle = INK[q]; c.fillRect(x + i, y + j, 1, 1); } }));
+const paint = (c, name, x = 0, y = 0, tint) => ART[name].forEach((row, j) => [...row].forEach((q, i) => { if (q !== '.') { c.fillStyle = tint && q === 'w' ? tint : INK[q]; c.fillRect(x + i, y + j, 1, 1); } }));
 const icon = (cv, name) => { cv.style.setProperty('--cols', artWide(name)); cv.width = artWide(name); cv.height = ART[name].length; paint(cv.getContext('2d'), name); };
 const art = (n, cls = '') => `<canvas data-art="${n}" class="${cls}" aria-hidden="true"></canvas>`;
 const dressArt = el => el.querySelectorAll('canvas[data-art]').forEach(c => icon(c, c.dataset.art));

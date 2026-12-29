@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2b2b48">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Catgame</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="frame">
+  <div id="stage">
+    <canvas id="view" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
+    <div id="spots"></div>
+    <div id="ui"></div>
+    <span id="tag" hidden></span>
+    <div id="ghost" hidden></div>
+    <p id="toast" role="status" hidden></p>
+    <div id="ask" hidden></div>
+    <div id="load"><span id="loadText">Waking up the cats</span></div>
+  </div>
+</main>
+<script src="vendor/three-0.128.0.min.js"></script>
+<script src="js/data/breeds.js"></script><script src="js/data/traits.js"></script><script src="js/data/goods.js"></script>
+<script src="js/engine/pixel-art.js"></script><script src="js/engine/light.js"></script><script src="js/engine/cat-model.js"></script><script src="js/engine/cat-rig.js"></script><script src="js/engine/cat-moves.js"></script><script src="js/engine/art.js"></script><script src="js/engine/icons.js"></script><script src="js/engine/builder.js"></script><script src="js/engine/wear.js"></script>
+<script src="js/core/sim.js"></script><script src="js/core/audio.js"></script><script src="js/core/app.js"></script>
+<script src="js/home/furniture.js"></script><script src="js/home/plan.js"></script><script src="js/home/loose.js"></script><script src="js/home/brain.js"></script><script src="js/home/scene.js"></script><script src="js/home/home.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
