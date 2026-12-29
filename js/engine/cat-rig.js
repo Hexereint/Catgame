@@ -78,7 +78,7 @@ function dressBody(key, c) {
 
 /* returns {group, bone, eyes, nose, mouth, setDirt, setRough, sway}. c is a cat from the save, or the name of a built-in shape */
 function buildCat(c, id) {
-  const str = typeof c === 'string', key = str ? c : c.breed, b = BREEDS[key], D = bodyNow(key), k = D.legs || 1, uDirt = { value: 0 }, uSway = { value: new THREE.Vector3() }, mat = coatMaterial(id, uDirt, uSway), bone = {}, list = [], G = dressBody(key, c);
+  const str = typeof c === 'string', key = str ? c : c.breed, b = BREEDS[key], D = bodyNow(key), k = D.legs || 1, uDirt = { value: 0 }, uWet = { value: 0 }, uSway = { value: new THREE.Vector3() }, mat = coatMaterial(id, uDirt, uSway, uWet), bone = {}, list = [], G = dressBody(key, c);
   for (const n of BONE_NAMES) {
     const [x, y0, z, par] = BONES[n], y = k === 1 || n === 'pivot' ? y0 : legY(y0, k), o = bone[n] = new THREE.Bone(); list.push(o);
     if (par) { const q = BONES[par], qy = k === 1 || par === 'pivot' ? q[1] : legY(q[1], k); o.position.set(x - q[0], y - qy, z - q[2]); bone[par].add(o); } else o.position.set(x, y, z);
@@ -93,7 +93,7 @@ function buildCat(c, id) {
   const group = new THREE.Group(); group.add(mesh); 
   const rig = { group, bone, eyes, nose, mouth, mesh, b, legs: k, 
     /* kittens: small all over, with a big head. They reach full size at one year */
-    get size() { return b.size * (str ? 1 : c.age < 1 ? .56 + .44 * c.age : c.age >= 20 ? .97 : 1); }, get headK() { return !str && c.age < 1 ? 1.26 - .26 * c.age : 1; }, fit(k = 1) { group.scale.setScalar(rig.size * k); bone.head.scale.setScalar(rig.headK); }, sway: uSway.value, setDirt: v => { uDirt.value = v; }, rough: 0, sit: () => b.long ? PROPER_SIT : null,
+    get size() { return b.size * (str ? 1 : c.age < 1 ? .56 + .44 * c.age : c.age >= 20 ? .97 : 1); }, get headK() { return !str && c.age < 1 ? 1.26 - .26 * c.age : 1; }, fit(k = 1) { group.scale.setScalar(rig.size * k); bone.head.scale.setScalar(rig.headK); }, sway: uSway.value, setDirt: v => { uDirt.value = v; }, setWet: v => { uWet.value = v; }, get wet() { return uWet.value; }, rough: 0, sit: () => b.long ? PROPER_SIT : null,
     setRough(on) { if (str || !b.long || on === rig.rough) return; rig.rough = on; const old = rig.other; rig.other = mesh.geometry; mesh.geometry = old || dressBody(on ? key + '.rough' : key, c); },
     repaint(n) { c = n; mesh.geometry = dressBody(key, c); rig.other = null; rig.rough = 0; },
     free() { mat.dispose(); mesh.skeleton.dispose?.(); group.parent?.remove(group); } };

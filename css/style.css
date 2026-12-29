@@ -49,7 +49,7 @@ h2{font-size:34px;line-height:1;font-weight:400;margin:0}h3{font-size:21px;font-
 .up{top:calc(10px + env(safe-area-inset-top))}.down{bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none}.down>*{pointer-events:auto}.down>.hint{pointer-events:none}
 .btn{display:inline-flex;gap:7px;align-items:center;justify-content:center;line-height:1}.btn:active{transform:translateY(2px)}.main .night{background:#4c4279}.main .town{background:var(--rose)}
 canvas.pic-cat{background:var(--sky)}.card canvas.pic-thing,.card canvas.pic-wear{width:60px;height:51px}.card canvas.pic-theme{width:96px;height:90px;margin:0}.call canvas.pic-cat{width:52px;height:44px}
-.dock button{position:relative}.dock em{position:absolute;right:14px;top:7px;width:11px;height:11px;background:var(--rose);box-shadow:0 0 0 2px var(--ink)}
+.dock button{position:relative}.dock .drop{background:#d7ecc9}.toypic{display:grid;place-items:center;width:52px;height:44px}.dock em{position:absolute;right:14px;top:7px;width:11px;height:11px;background:var(--rose);box-shadow:0 0 0 2px var(--ink)}
 .side.under{top:126px}
 .midhint{position:absolute;left:50%;top:66px;transform:translateX(-50%);margin:0;max-width:90%;width:max-content}
 #ghost{position:absolute;z-index:9;transform:translate(-50%,-50%);pointer-events:none;background:var(--paper);box-shadow:0 0 0 2px var(--ink),0 5px 0 2px #1d182c55;padding:7px}

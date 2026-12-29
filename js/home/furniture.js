@@ -78,10 +78,12 @@ const SEAT = { y: .46, z: .06 }, USES = {
   sofa: { nap: [0, .47, .06] }, couchg: { nap: [0, .47, .06] }, couchb: { nap: [0, .47, .06] }, chair: { nap: [0, .45, .06] }, chairr: { nap: [0, .47, .06] }, beanbag: { nap: [0, .44, .08], knead: 1 }, beanr: { nap: [0, .44, .08], knead: 1 }, beany: { nap: [0, .44, .08], knead: 1 }, tub: { nap: [0, .45, .04] }, ottor: { nap: [0, .4, 0], knead: 1 }, ottos: { nap: [0, .42, 0], knead: 1 },
   bed: { nap: [0, .07, 0], best: 1 }, boxbed: { nap: [0, .08, 0], best: 1 }, hammock: { nap: [0, .34, 0], best: 1 }, sheet: { nap: [0, .02, 0], floor: 1 }, carton: { box: [0, .03, 0] }, boxes: { perch: [.62, .56, .02] },
   tree: { perch: [0, 1.02, 0], scratch: 1 }, tower: { perch: [0, 1.67, 0], scratch: 1 }, post: { scratch: 1 }, tunnel: { tunnel: 1 },
-  tv: { watch: 1 }, tvbig: { watch: 1 }, fishbowl: { dip: 1 }, tank: { dip: 1, fall: 1 }, plant: { dig: 1 }, cactus: { dig: 1 }, lampo: { bask: 1 }, lamps: { bask: 1 }, rugo: { rug: 1 }, rugs: { rug: 1 }, rugr: { rug: 1 }, rugpaw: { rug: 1 }, feeder: {}, bowls: {}, litter: {}, litter2: {}, bath: {}
+  tv: { watch: 1 }, tvbig: { watch: 1 }, fishbowl: { dip: 1 }, tank: { dip: 1, fall: 1 }, plant: { dig: 1 }, cactus: { dig: 1 }, lampo: { bask: 1 }, lamps: { bask: 1 }, rugo: { rug: 1 }, rugs: { rug: 1 }, rugr: { rug: 1 }, rugpaw: { rug: 1 }, feeder: {}, bowls: {}, litter: {}, litter2: {}, bath: {}, sill: { perch: [0, 1.15, .0], sun: 1 }
 };
 const USE_TEXT = { nap: 'Cats nap on it.', perch: 'Cats climb it.', box: 'Cats sit in it.', scratch: 'Cats scratch it.', tunnel: 'Cats run through it.', watch: 'Cats sit and stare at it.', dip: 'Cats dip their paws in. It can get messy.', dig: 'Cats dig in the pot. It can get messy.', bask: 'Cats bask in its light. It never falls over.' };
 const usedByCats = k => { const u = USES[k]; if (!u || u.rug) return ''; for (const q of ['dip', 'dig', 'watch', 'bask', 'tunnel', 'perch', 'box', 'nap', 'scratch']) if (u[q]) return USE_TEXT[q]; return PIECES_FOR_CATS[k]?.[1] || ''; };
+
+FURN.sill = { n: 'Windowsill', w: .84, d: 3.5, h: 1.15, draw() { } }; // part of the wall: scene.js draws it, and it is never for sale
 
 let LAMP = null;
 function build(kind, id = ROOM_ID) { LAMP = LAMP || flat(0xf7dfae); const g = new THREE.Group(), B = builder(g, 8); B.at(0, 0, id); FURN[kind].draw(B); B.done(); return g; }

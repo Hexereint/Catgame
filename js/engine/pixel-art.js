@@ -40,12 +40,12 @@ function dataMaterial(index, id, lit = true) {
   };
   m.customProgramCacheKey = () => 'data' + lit; return m;
 }
-function coatMaterial(id, uDirt, uSway) {
+function coatMaterial(id, uDirt, uSway, uWet = { value: 0 }) { // uWet: 0 dry to 1 soaked. A wet coat lies flat, so the cat turns out to be very thin, and it goes dark in streaks
   const m = new THREE.MeshToonMaterial({ gradientMap: RAMP, skinning: true, opacity: id }), mud = row(0x86684c);
   m.onBeforeCompile = s => {
-    s.uniforms.uDirt = uDirt; s.uniforms.uSway = uSway; s.uniforms.uFar = FAR_VIEW; s.uniforms.uMud = { value: mud / 255 };
-    s.vertexShader = 'attribute vec2 aRow; attribute float aDirt, aTip; uniform vec3 uSway; uniform float uFar; flat varying float vRow; varying float vDirt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += uSway * aTip; vDirt = aDirt; vRow = uFar > .5 ? aRow.y : aRow.x;');
-    s.fragmentShader = 'uniform float uDirt, uMud; flat varying float vRow; varying float vDirt;\n' + s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4(vDirt < uDirt ? uMud : vRow / 255., outgoingLight.g, 0., opacity);');
+    s.uniforms.uWet = uWet; s.uniforms.uDirt = uDirt; s.uniforms.uSway = uSway; s.uniforms.uFar = FAR_VIEW; s.uniforms.uMud = { value: mud / 255 };
+    s.vertexShader = 'attribute vec2 aRow; attribute float aDirt, aTip; uniform vec3 uSway; uniform float uFar, uWet; flat varying float vRow; varying float vDirt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += uSway * aTip - objectNormal * uWet * (.022 + .05 * aTip); vDirt = aDirt; vRow = uFar > .5 ? aRow.y : aRow.x;');
+    s.fragmentShader = 'uniform float uDirt, uMud, uWet; flat varying float vRow; varying float vDirt;\n' + s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4(vDirt < uDirt ? uMud : vRow / 255., outgoingLight.g * (1. - uWet * (fract(vDirt * 5.) < .4 ? .75 : .3)), 0., opacity);');
   };
   m.customProgramCacheKey = () => 'coat'; return m;
 }
@@ -130,9 +130,9 @@ function pixelRenderer(canvas) {
       if(fold>.5)s=room?max(1.,s-1.):1.;
       else if(room&&turn>.5&&ridge>.05&&s>1.5)s=min(4.,s+1.);
       gl_FragColor=vec4(t.r,s/8.,0.,t.a);}`);
-  const tint = { value: new THREE.Color(1, 1, 1) }, back = { value: new THREE.Color() };
-  const clean = pass({ a: { value: B.texture }, d: { value: A.depthTexture }, pal: { value: PALETTE.tex }, st: { value: STAMP_TEX }, keep, r: res, span, tint, back }, `
-    precision highp float;uniform sampler2D a,pal,st;uniform highp vec2 r;uniform float span,keep;uniform vec3 tint,back;
+  const see = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, back = { value: new THREE.Color() };
+  const clean = pass({ a: { value: B.texture }, d: { value: A.depthTexture }, pal: { value: PALETTE.tex }, st: { value: STAMP_TEX }, keep, r: res, span, tint, back, see }, `
+    precision highp float;uniform sampler2D a,pal,st;uniform highp vec2 r;uniform float span,keep,see;uniform vec3 tint,back;
     vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
     bool eq(vec4 x,vec4 y){return abs(x.r-y.r)<.002&&abs(x.g-y.g)<.02;}
     void main(){
@@ -140,14 +140,14 @@ function pixelRenderer(canvas) {
       // a pixel that matches nothing around it joins its neighbours
       if((t.g>.06||t.a<.02)&&!(keep>.5&&t.b>.5)){float c=0.;for(int i=0;i<4;i++)if(eq(n[i],t))c++;
         if(c<.5){float best=0.;vec4 pick=t;for(int i=0;i<4;i++){if(n[i].g<.06||abs(n[i].a-t.a)>.02)continue;float m=1.;for(int j=0;j<4;j++)if(i!=j&&eq(n[i],n[j]))m++;if(m>best){best=m;pick=n[i];}}t=pick;}}
-      if(t.a<.02){gl_FragColor=vec4(back,1.);return;}
+      if(t.a<.02){gl_FragColor=vec4(back,see);return;}
       vec3 k=texture2D(pal,vec2((floor(t.g*8.+.5)+.5)/8.,(floor(t.r*255.+.5)+.5)/256.)).rgb;
       if(t.b<.5)k*=tint;
-      gl_FragColor=vec4(k,1.);}`);
+      gl_FragColor=vec4(k,see);}`); clean.transparent = true;
   /* faces are drawn last, as 8 by 8 squares, so any number of cats can have one */
   const SG = new THREE.BufferGeometry(), SA = {}; for (const [n, k] of [['position', 3], ['cell', 3], ['col', 3], ['lid', 3]]) SG.setAttribute(n, SA[n] = new THREE.BufferAttribute(new Float32Array(MAX_STAMPS * k), k).setUsage(THREE.DynamicDrawUsage));
-  const face = new THREE.ShaderMaterial({ uniforms: { d: { value: A.depthTexture }, st: { value: STAMP_TEX }, r: res, span, tint }, depthTest: false, depthWrite: false, vertexShader: 'attribute vec3 cell,col,lid;uniform vec2 r;varying vec3 vC,vI,vL;varying vec3 vP;void main(){vC=cell;vI=col;vL=lid;vP=position;gl_Position=vec4(position.xy/r*2.-1.,0.,1.);gl_PointSize=8.;}',
-    fragmentShader: `precision highp float;uniform highp sampler2D d;uniform sampler2D st;uniform highp vec2 r;uniform highp float span;uniform vec3 tint;varying vec3 vC,vI,vL,vP;
+  const face = new THREE.ShaderMaterial({ uniforms: { d: { value: A.depthTexture }, st: { value: STAMP_TEX }, r: res, span, tint, see }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'attribute vec3 cell,col,lid;uniform vec2 r;varying vec3 vC,vI,vL;varying vec3 vP;void main(){vC=cell;vI=col;vL=lid;vP=position;gl_Position=vec4(position.xy/r*2.-1.,0.,1.);gl_PointSize=8.;}',
+    fragmentShader: `precision highp float;uniform highp sampler2D d;uniform sampler2D st;uniform highp vec2 r;uniform highp float span;uniform float see;uniform vec3 tint;varying vec3 vC,vI,vL,vP;
     void main(){
       vec2 p=floor(gl_FragCoord.xy)-floor(vP.xy+.5)+4.;if(p.x<0.||p.y<0.||p.x>7.||p.y>7.)discard;
       if(abs(texture2D(d,gl_FragCoord.xy/r).x*span-vP.z)>.12)discard;
@@ -155,7 +155,7 @@ function pixelRenderer(canvas) {
       float v=floor(texture2D(st,vec2((floor(vC.x+.5)*8.+p.x+.5)/${EYE_STATES.length * 8}.,(floor(vC.y+.5)*8.+p.y+.5)/${STAMPS.length * 8}.)).r*255./20.+.5);if(v<.5)discard;
       vec3 iris=vI,pupil=vL*.6,shine=vec3(1.,.98,.94);
       vec3 e=v<1.5?vL:v<2.5?iris:v<3.5?pupil:v<4.5?iris:v<5.5?iris*vec3(.8,.72,.7):v<6.5?(flip?iris:shine):v<7.5?(flip?shine:iris):v<8.5?(flip?pupil:shine):v<9.5?(flip?shine:pupil):v<10.5?mix(vL,vec3(.86,.68,.52),.5):iris*vec3(.6,.62,.72);
-      gl_FragColor=vec4(e*mix(vec3(1.),tint,.6),1.);}` });
+      gl_FragColor=vec4(e*mix(vec3(1.),tint,.6),see);}` });
   const points = new THREE.Points(SG, face), ps = new THREE.Scene(); points.frustumCulled = false; ps.add(points); let shown = 0;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), clean), qs = new THREE.Scene(); quad.frustumCulled = false; qs.add(quad);
   // 30 degrees up and 45 round: floor and wall edges run exactly two pixels across for one down
@@ -175,7 +175,7 @@ function pixelRenderer(canvas) {
     /* move an object by less than a pixel so that it stands on the grid */
     snap(o) { const px = 1 / self.ppu, a = o.position.dot(right), b = o.position.dot(up); o.position.addScaledVector(right, Math.round(a / px) * px - a).addScaledVector(up, Math.round(b / px) * px - b); },
     /* faces: list of {node, breed, left, state, color, lid} */
-    faces(list) { list = list.filter(f => !f.off);
+    faces(list) { self.last = list; list = list.filter(f => !f.off);
       const seen = self.ppu * self.catScale, size = seen < 60 ? 0 : seen < 88 ? 1 : 2;
       shown = 0;
       for (const f of list) {
@@ -188,11 +188,16 @@ function pixelRenderer(canvas) {
       }
       for (const n in SA) SA[n].needsUpdate = true; SG.setDrawRange(0, shown);
     },
-    draw(scene) {
+    /* ghosts: things to see through. The picture is drawn without them, and then once more with them, half over it */
+    draw(scene, ghosts) {
+      if (ghosts?.length) { const all = self.last; ghosts.forEach(g => g.visible = false); self.faces(all.filter(f => { for (let o = f.node; o; o = o.parent) if (ghosts.includes(o)) return false; return true; })); self.draw(scene); ghosts.forEach(g => g.visible = true); self.faces(all); see.value = .45; gl.autoClear = false; self.paint(scene); gl.autoClear = true; see.value = 1; return; }
+      self.paint(scene);
+    },
+    paint(scene) {
       FAR_VIEW.value = self.ppu * self.catScale < 60 ? 1 : 0;
       gl.setRenderTarget(A); gl.clear(); gl.render(scene, cam);
-      quad.material = ink; gl.setRenderTarget(B); gl.render(qs, cam);
-      quad.material = clean; gl.setRenderTarget(null); gl.render(qs, cam); if (shown) { gl.autoClear = false; gl.render(ps, cam); gl.autoClear = true; }
+      quad.material = ink; gl.setRenderTarget(B); gl.clear(); gl.render(qs, cam);
+      quad.material = clean; gl.setRenderTarget(null); gl.render(qs, cam); if (shown) { const c = gl.autoClear; gl.autoClear = false; gl.render(ps, cam); gl.autoClear = c; }
     },
     project(v) { const p = v.clone().project(cam); return [(p.x + 1) / 2 * self.w, (1 - p.y) / 2 * self.h]; },
     ray(x, y) { return [new THREE.Vector3(x / self.w * 2 - 1, 1 - y / self.h * 2, -1).unproject(cam), dir.clone().negate()]; },

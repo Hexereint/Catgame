@@ -103,6 +103,8 @@ Object.assign(POSE, {
   back: pose({ hipY: .13, roll: 3.05, spine: .1, bend: .2, hock: .2, flx: .07, frx: -.07, fly: -.1, fry: -.13, flz: .2, frz: .24, hlx: .1, hrx: -.1, hly: -.12, hry: -.09, hlz: -.2, hrz: -.26, neck: -.25, head: -.35, yaw: .25, tail: .1, curl: .06, side: .2, eye: .45 }),
   splat: pose({ hipY: .11, roll: 1.7, spine: .02, bend: .05, hock: .5, flx: .09, frx: -.05, fly: -.14, fry: -.1, flz: .42, frz: .36, hlx: .09, hrx: -.05, hly: -.14, hry: -.1, hlz: -.46, hrz: -.4, neck: .1, head: 0, yaw: .15, tail: 0, curl: .03, side: .1, eye: 0, ear: .2 }),
   beg: pose({ hipY: .15, hipZ: -.1, pitch: -1.32, spine: -.02, hock: -1.35, fly: .5, fry: .5, flz: .2, frz: .2, flx: .05, frx: -.05, hlx: .085, hrx: -.085, hly: .035, hry: .035, hlz: .08, hrz: .08, neck: -.35, head: -.35, tail: -.2, curl: .05, side: .4 }),
+  joy: pose({ hipY: .32, hipZ: -.02, pitch: -1.42, spine: -.04, hock: -.3, flx: .04, frx: -.04, fly: .6, fry: .6, flz: .26, frz: .26, hlx: .075, hrx: -.075, hlz: .03, hrz: .03, neck: -.35, head: -.22, tail: -.5, curl: .1, side: .1 }),
+  sun: pose({ hipY: .11, roll: 1.62, spine: .02, bend: -.15, hock: .5, flx: .09, frx: -.05, fly: -.13, fry: -.08, flz: .44, frz: .34, hlx: .09, hrx: -.05, hly: -.14, hry: -.1, hlz: -.44, hrz: -.36, neck: -.05, head: -.2, yaw: .3, tail: 0, curl: .05, side: .16, eye: .1 }),
   low: pose({ hipY: .27, pitch: .05, hock: -.4, neck: .45, head: 0, tail: -.25, curl: .02, ear: .35 }),
   itch: pose({ ...SIT, bend: .35, hrx: -.13, hry: .36, hrz: .2, neck: -.1, head: .1, tilt: -.5, yaw: -.2, eye: .15 }),
   hop: pose({ hipY: .5, pitch: .1, spine: .7, fly: .2, fry: .22, hly: .18, hry: .16, flz: .2, frz: .14, hlz: -.2, hrz: -.26, neck: -.2, head: 0, tail: 1.5, curl: -.03, ear: .9 }),

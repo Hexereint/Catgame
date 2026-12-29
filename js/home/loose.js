@@ -1,10 +1,13 @@
 /* loose.js: things that roll, tip and fall, and how paws and the player's hand move them.
    Small rigid bodies against the room's furniture; an item at rest sleeps until something disturbs it. */
 const PHYS = { g: 7, bounce: .28, grip: .5, steps: 4, lift: .16, throwCap: 3.4 };
+const PTOYS = ['ball', 'yarn', 'mouse', 'feather', 'spring']; // toys that lie on the floor and roll
 let solids = [], RX = 2.2, RZ = 2.2; // the furniture and walls of the room on show, as boxes: [x0, y0, z0, x1, y1, z1]
 const TOPS = { table: .625, coffee: .415, tsquare: .625, toval: .45, tside: .555, dresser: .965, books: 1.62, boxes: 1.08, lamps: .53 };
 function solidsOf(r) {
-  RX = ROOMSIZE[r].w * SQ / 2; RZ = ROOMSIZE[r].d * SQ / 2; solids = itemsIn(r).filter(f => !FURN[f.kind].flat && f.kind !== 'tunnel').map(f => { const p = placeOf3(f), F = FURN[f.kind], a = f.turn * Math.PI / 4, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), k = f.turn % 2 ? .75 : 1, w = (F.w * SQ / 2 - .05) * k, d = (F.d * SQ / 2 - .05) * k, x = w * c + d * s, z = w * s + d * c; return [p.x - x, -.1, p.z - z, p.x + x, TOPS[f.kind] || Math.min(F.h, 1.1), p.z + z]; });
+  RX = ROOMSIZE[r].w * SQ / 2; RZ = ROOMSIZE[r].d * SQ / 2; solids = spotsIn(r).filter(f => !FURN[f.kind].flat && f.kind !== 'tunnel').map(f => { const p = placeOf3(f), F = FURN[f.kind], a = f.turn * Math.PI / 4, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), k = f.turn % 2 ? .75 : 1, w = (F.w * SQ / 2 - .05) * k, d = (F.d * SQ / 2 - .05) * k, x = w * c + d * s, z = w * s + d * c; return [p.x - x, -.1, p.z - z, p.x + x, f.kind === 'sill' ? F.h : TOPS[f.kind] || Math.min(F.h, 1.1), p.z + z]; }); const L = houseNow(), box = ([x, z, w, d], y) => [toX(r, x), -.1, toZ(r, z), toX(r, x + w), y, toZ(r, z + d)];
+  for (const s of solids) if (s[4] === FURN.sill.h) s[1] = 1.08; for (const b of L.bushes || []) solids.push(box(b, .6)); L.map.forEach((l, j) => l.forEach((c, i) => { if (c !== '#' || L.map[j - 1]?.[i] === '#') return; let n = 1; while (L.map[j + n]?.[i] === '#') n++; const s = box([i, j, 1, n], .95); s[0] += .17; s[3] -= .17; solids.push(s); }));
+  for (const e of L.empty) solids.push(Object.assign(box(e, 9), { none: 1 })); // outside: nothing can roll there, but a finger may pass over it
 }
 function buildItems(scene) {
   const root = new THREE.Group(); scene.add(root);
@@ -86,7 +89,7 @@ function buildItems(scene) {
   }
 
   /* how high the ground is at a place: the floor, or the top of a piece of furniture */
-  const topAt = (x, z) => { let y = 0; for (const f of itemsIn(H.shown)) { const F = FURN[f.kind]; if (F.flat || f.kind === 'tunnel') continue; const p = placeOf3(f), a = f.turn * Math.PI / 4, dx = x - p.x, dz = z - p.z, lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(lx) > F.w * SQ / 2 || Math.abs(lz) > F.d * SQ / 2) continue; const U = USES[f.kind] || {}, seat = U.nap || U.perch || U.box; y = Math.max(y, f.kind === 'boxes' ? (lx > .3 ? .56 : 1.08) : seat ? seat[1] : TOPS[f.kind] || Math.min(F.h, 1.1)); } return y; };
+  const topAt = (x, z) => { let y = 0; for (const f of spotsIn(H.shown)) { const F = FURN[f.kind]; if (F.flat || f.kind === 'tunnel') continue; const p = placeOf3(f), a = f.turn * Math.PI / 4, dx = x - p.x, dz = z - p.z, lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(lx) > F.w * SQ / 2 || Math.abs(lz) > F.d * SQ / 2) continue; const U = USES[f.kind] || {}, seat = U.nap || U.perch || U.box; y = Math.max(y, f.kind === 'boxes' ? (lx > .3 ? .56 : 1.08) : seat ? seat[1] : TOPS[f.kind] || Math.min(F.h, 1.1)); } return y; };
   const api = {
     topAt,
     root, list, wake, push, reset, add(kind, home, o) { const b = MAKE[kind](home); b.kind = kind; Object.assign(b, o); return b; }, remove(b) { root.remove(b.g); list.splice(list.indexOf(b), 1); }, get: name => list.find(b => b.name === name),
@@ -120,7 +123,7 @@ function buildItems(scene) {
     under(a, d) {
       let best = 99, y = 0; const hit = (t, up) => { if (t > 0 && t < best) { best = t; y = up; } };
       hit(-a.y / d.y, 1); for (const k of ['x', 'z']) hit((-(k === 'x' ? RX : RZ) - a[k]) / d[k], 0);
-      for (const s of solids) { let lo = -99, hi = 99, ax = 0; ['x', 'y', 'z'].forEach((k, i) => { let p = (s[i] - a[k]) / d[k], q = (s[i + 3] - a[k]) / d[k]; if (p > q) [p, q] = [q, p]; if (p > lo) { lo = p; ax = i; } hi = Math.min(hi, q); }); if (lo < hi) hit(lo, ax === 1); }
+      for (const s of solids) { if (s.none) continue; let lo = -99, hi = 99, ax = 0; ['x', 'y', 'z'].forEach((k, i) => { let p = (s[i] - a[k]) / d[k], q = (s[i + 3] - a[k]) / d[k]; if (p > q) [p, q] = [q, p]; if (p > lo) { lo = p; ax = i; } hi = Math.min(hi, q); }); if (lo < hi) hit(lo, ax === 1); }
       const p = a.clone().addScaledVector(d, best); return { p, top: !!y };
     }
   };
