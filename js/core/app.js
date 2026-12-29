@@ -73,10 +73,32 @@ addEventListener('pagehide', saveGame); document.addEventListener('visibilitycha
 
 /* ---------- finger ---------- */
 const fingers = new Map(); let spread = 0, mid2 = null; const mid = () => { const [a, b] = [...fingers.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }, gap2 = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-$('view').addEventListener('pointerdown', e => { try { $('view').setPointerCapture(e.pointerId); } catch { } fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { spread = gap2(); mid2 = mid(); APP.cur?.up?.(e, true); return; } if (fingers.size === 1) APP.cur?.down?.(e); });
+$('view').addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; try { $('view').setPointerCapture(e.pointerId); } catch { } fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { spread = gap2(); mid2 = mid(); APP.cur?.up?.(e, true); return; } if (fingers.size === 1) APP.cur?.down?.(e); });
 $('view').addEventListener('pointermove', e => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { const g = gap2(); const m = mid(); APP.cur?.pinch?.(g / spread, m[0] - mid2[0], m[1] - mid2[1]); spread = g; mid2 = m; return; } APP.cur?.move?.(e); });
 for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, e => { const one = fingers.size === 1; fingers.delete(e.pointerId); if (one) APP.cur?.up?.(e, n === 'pointercancel'); });
-$('view').addEventListener('wheel', e => { e.preventDefault(); APP.cur?.pinch?.(Math.exp(-e.deltaY * .0015)); }, { passive: false });
+
+/* ---------- the mouse: it drags like a finger, and its wheel zooms like a pinch ---------- */
+/* the closest list around an element that can still scroll sideways (x) or up and down (y) */
+function rollOf(t, x) { for (; t && t !== document.body; t = t.parentElement) { const s = getComputedStyle(t), o = x ? s.overflowX : s.overflowY; if ((o === 'auto' || o === 'scroll') && (x ? t.scrollWidth > t.clientWidth + 1 : t.scrollHeight > t.clientHeight + 1)) return t; } return null; }
+/* over a list the wheel scrolls it, anywhere else it zooms. Never the page itself */
+stage.addEventListener('wheel', e => {
+  const d = [1, 20, 400][e.deltaMode] || 1, u = e.deltaX * d, v = e.deltaY * d; if (!e.ctrlKey) { const side = Math.abs(u) > Math.abs(v); if (rollOf(e.target, side)) return; const l = !side && rollOf(e.target, true); if (l) { e.preventDefault(); l.scrollLeft += v; return; } } e.preventDefault(); if (!asked) APP.cur?.pinch?.(Math.exp(-clamp(v, -240, 240) * (e.ctrlKey ? .01 : .0015)));
+}, { passive: false });
+/* dragging a list with the left button. What is under the mouse is let go first, just like a phone does */
+let slide = null, slid = false; const STEADY = 'input,textarea,select,[contenteditable]';
+addEventListener('pointerdown', e => { slid = false; cancelAnimationFrame(slide?.glide); slide = null; if (e.pointerType === 'mouse' && !e.button && stage.contains(e.target) && !e.target.closest(STEADY)) slide = { t: e.target, id: e.pointerId, x: e.clientX, y: e.clientY, v: 0 }; }, true);
+addEventListener('pointermove', e => {
+  const s = slide; if (!s || s.id !== e.pointerId || s.done) return; if (!(e.buttons & 1)) { slide = null; return; } if (!s.l) { const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if (Math.max(dx, dy) < 6) return; s.side = dx > dy; s.l = rollOf(s.t, s.side); if (!s.l) { slide = null; return; } document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, pointerType: 'mouse', bubbles: true })); slid = true; s.snap = s.l.style.scrollSnapType; s.l.style.scrollSnapType = 'none'; s.at = performance.now(); }
+  if (!s.l.isConnected) s.l = rollOf(document.elementFromPoint(e.clientX, e.clientY), s.side) || s.l; // the screen was drawn again meanwhile
+  const d = s.side ? s.x - e.clientX : s.y - e.clientY, now = performance.now(); s.x = e.clientX; s.y = e.clientY; s.v = s.v * .5 + d / Math.max(4, now - s.at) * .5; s.at = now; s.l[s.side ? 'scrollLeft' : 'scrollTop'] += d; e.stopPropagation();
+}, true);
+addEventListener('pointerup', e => { const s = slide; if (!s?.l || s.id !== e.pointerId) { slide = null; return; } s.done = 1; setTimeout(() => slid = false, 60); let t = performance.now(), v = calm || t - s.at > 80 ? 0 : s.v; const go = () => { const n = performance.now(), dt = Math.min(40, n - t); t = n; if (Math.abs(v) < .03 || !s.l.isConnected) { s.l.style.scrollSnapType = s.snap; return; } s.l[s.side ? 'scrollLeft' : 'scrollTop'] += v * dt; v *= Math.exp(-dt * .005); s.glide = requestAnimationFrame(go); }; go(); }, true);
+addEventListener('click', e => { if (slid) { slid = false; e.stopPropagation(); e.preventDefault(); } }, true); addEventListener('dragstart', e => e.preventDefault());
+/* the right or middle button moves the room, whatever tool is chosen: two fingers do that on a phone */
+let shove = null; $('view').addEventListener('mousedown', e => { if (e.button) { e.preventDefault(); shove = [e.clientX, e.clientY]; } }); addEventListener('mousemove', e => { if (!shove) return; if (!(e.buttons & 6)) { shove = null; return; } APP.cur?.pinch?.(1, e.clientX - shove[0], e.clientY - shove[1]); shove = [e.clientX, e.clientY]; }); $('view').addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- a double tap or a pinch never zooms the page itself. touch-action in the css does most of it, this is for older iPhones ---------- */
+for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false }); let tapT = 0; document.addEventListener('touchend', e => { const t = e.timeStamp, twice = t - tapT < 350; tapT = t; if (twice && e.cancelable && !e.target.closest?.('button,a,label,' + STEADY)) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (asked) { if (asked.shut) closeAsk(); } else APP.cur?.escape?.(); } else APP.cur?.key?.(e, 1); }); addEventListener('keyup', e => APP.cur?.key?.(e, 0));
 document.addEventListener('click', e => { if (e.target.closest('button')) sound('tap'); }, true);
 

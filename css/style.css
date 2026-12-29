@@ -1,9 +1,9 @@
 /* The look of every button and panel. */
 @font-face{font-family:"Jersey 10";src:url(../vendor/jersey-10-latin-400-normal.woff2) format("woff2");font-display:block}
 :root{color-scheme:light;--ink:#3a2430;--soft:#7a5a5c;--paper:#fff3e2;--line:#e3c9b0;--rose:#d9405a;--blue:#3f6f8c;--sky:#bfe0f2;--gold:#f0c25a}
-*{box-sizing:border-box;min-width:0;font-synthesis:none}[hidden]{display:none!important}html,body{height:100%;margin:0}
+*{touch-action:pan-x pan-y;box-sizing:border-box;min-width:0;font-synthesis:none}[hidden]{display:none!important}html,body{height:100%;margin:0}
 body{background:#2b2b48;color:var(--ink);font:400 21px/1.15 "Jersey 10","Trebuchet MS",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center}
-button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 canvas{image-rendering:pixelated;display:block}canvas[data-art]{width:calc(var(--cols)*2px)}canvas[data-art].sm{width:calc(var(--cols)*1.5px)}canvas[data-art].big{width:calc(var(--cols)*3px)}
 #frame{position:relative;width:100%;height:100%;max-width:520px}
 @media(min-width:560px){#frame{width:430px;height:min(100% - 24px,900px);box-shadow:0 0 0 4px var(--sky),0 0 0 10px var(--ink)}}
