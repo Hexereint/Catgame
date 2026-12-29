@@ -100,7 +100,7 @@ function suit(rig, breed, key) {
 }
 /* takes off what the cat wears and puts these on */
 function dressRig(rig, breed, keys) {
-  for (const g of rig.pieces || []) { g.parent.remove(g); g.traverse(m => m.geometry?.dispose()); } rig.pieces = []; const b = BREEDS[breed]; rig.shades = keys.includes('shades');
+  for (const g of rig.pieces || []) { g.parent.remove(g); g.traverse(m => m.geometry?.dispose()); } rig.pieces = []; const b = BREEDS[breed]; for (const e of rig.eyes) e.off = keys.includes('shades');
   for (const k of keys) if (WEAR_LOOK[k]) { for (const [bone, g] of piece(k, b)) { rig.bone[bone].add(g); rig.pieces.push(g); } if (kindOf(k) === 'onesie') rig.pieces.push(suit(rig, breed, k)); } rig.live = rig.pieces.some(g => g.stars || g.hang || g.wings);
 }
 /* a picture of one piece on its own */

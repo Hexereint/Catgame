@@ -174,7 +174,7 @@ function pixelRenderer(canvas) {
     /* move an object by less than a pixel so that it stands on the grid */
     snap(o) { const px = 1 / self.ppu, a = o.position.dot(right), b = o.position.dot(up); o.position.addScaledVector(right, Math.round(a / px) * px - a).addScaledVector(up, Math.round(b / px) * px - b); },
     /* faces: list of {node, breed, left, state, color, lid} */
-    faces(list) {
+    faces(list) { list = list.filter(f => !f.off);
       const seen = self.ppu * self.catScale, size = seen < 60 ? 0 : seen < 88 ? 1 : 2;
       shown = 0;
       for (const f of list) {

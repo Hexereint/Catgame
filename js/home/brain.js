@@ -32,6 +32,7 @@ class Cat {
   /* needs first, then temperament */
   decide() {
     const w = this.world, c = this.save, L = this.mood.like, h = w.hour(); this.goal = null; let q = null;
+    if (w.posing === c) return this.spot != null ? { n: 'loaf', d: rnd(5, 9) } : some([{ n: 'sit', d: 7, look: 1 }, { n: 'sit', d: 5, look: 1 }, { n: 'groom', d: 4 }, { n: 'yawn' }, { n: 'stretch', d: 3 }]);
     const visit = k => {
       const hs = holders(k), full = hs.find(b => b.load && b.load.n > .08 && (k === 'water' || !this.has('picky') || c.food < 20 || FOODS[b.load.id].q > 1)), b = full || hs[0]; if (!b) return null; const r = b.f.room || 0, key = 'bowl' + b.f.id + b.i;
       if (r !== this.r) return full ? this.toRoom(r) : null; if (!this.free(key)) return null; const p = bowlAt(b), s = beside(r, p.x, p.z, this); if (!s) return null; this.goal = key;
@@ -171,7 +172,7 @@ class Cat {
   }
   /* one sprite frame: pose and place held until the next, turned in 16 directions, standing on whole pixels */
   frame() {
-    const g = this.rig.group; applyPose(this.rig, this.shown); g.position.set(this.x, this.y, this.z); const turn = Math.PI / 8; if (this.dirYaw == null || Math.abs(angle(this.dirYaw, this.yaw)) > turn * .62) this.dirYaw = Math.round(this.yaw / turn) * turn; g.rotation.y = this.dirYaw;
+    const g = this.rig.group; applyPose(this.rig, this.shown); if (this.rig.live) live(this.rig, this.world.time); g.position.set(this.x, this.y, this.z); const turn = Math.PI / 8; if (this.dirYaw == null || Math.abs(angle(this.dirYaw, this.yaw)) > turn * .62) this.dirYaw = Math.round(this.yaw / turn) * turn; g.rotation.y = this.dirYaw;
     const w = this.rig.sway, o = this.was || g.position, s = Math.sin(this.dirYaw), k = Math.cos(this.dirYaw), dx = o.x - this.x, dz = o.z - this.z, lim = v => clamp(v, -.03, .03); w.lerp({ x: lim((dx * k - dz * s) * .6), y: lim((o.y - this.y) * .5), z: lim((dx * s + dz * k) * .6) }, .6); w.x += Math.sin(this.world.time * 1.7 + this.x * 3) > .8 ? .004 : 0; this.was = { x: this.x, y: this.y, z: this.z };
     const f = 1 + this.puff * .75; this.rig.bone.t1.scale.set(f, f, 1); this.world.snap(g);
   }
