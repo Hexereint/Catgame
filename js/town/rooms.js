@@ -1,0 +1,54 @@
+/* rooms.js: the frame around every shop and the cafe. A room draws itself with kit.js and asks this file for the camera, the menus and the taps. */
+const ROOM = (() => {
+ let now = '', R = null, K = null, focus = null, btns = new Map(), closing = null; const eye = V(0, 0, 0), aim = { ppu: 40, shift: 0 }, snap = o => view.snap(o);
+ const card = () => $('rcard'), W = () => stage.clientWidth;
+ const game = {
+   say(s) { const b = $('bar'); if (!b) return; $('rhint').textContent = s; b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); },
+   pay(n) { if (!pay(n)) { sound('growl'); game.say('Not enough gold.'); return false; } sound('coin'); game.gold(); return true; }, gold() { $('coins') && ($('coins').textContent = money(G.gold)); }, coins: () => G.gold,
+   fx(kind, c) { FX.add(kind, V(c.x + (Math.random() - .5) * .8, c.y + (c.h || 1) * .8, c.z + .3), { life: 1.5, vy: .5, vx: (Math.random() - .5) * .5, d: Math.random() * .4 }); },
+   coin(c) { sound('coin'); for (let i = 0; i < 3; i++) FX.add('coin', V(c.x + (i - 1) * .3, c.y + c.h, c.z + .3), { life: 1, vy: .8, vx: 0, d: i * .12 }); },
+   carry(icon) { $('carry').innerHTML = icon ? art(icon) : ''; $('carry').hidden = !icon; dressArt($('carry')); },
+   mode(m) { $('mode').hidden = !m; if (!m) return; $('modeText').textContent = m.text || ''; $('modeText').hidden = !m.text; $('mode').className = m.wide ? 'wide' : ''; $('modeBtn').innerHTML = m.button; $('modeBtn').onclick = m.go; dressArt($('mode')); },
+   look(o, c) { game.menu(o, el0 => { const h = el('header'); h.append(el('h2', '', esc(c.title)), el('span', 'soft', esc(c.sub || '')), el('button', 'close', 'Close', game.unlook)); el0.append(h); if (c.pic) el0.insertAdjacentHTML('beforeend', `<div class="bigcat">${c.pic}</div>`); if (c.text) el0.append(el('p', '', c.text)); for (const b of c.buttons || (c.button ? [c.button] : [])) { const e = el('button', 'btn wide ' + (b.cls ?? 'rose'), b.text + (b.price ? gold(b.price) : ''), b.go); e.disabled = !!b.off; el0.append(e); } if (c.note) el0.append(el('p', 'soft note', c.note)); }, 'small'); },
+   /* a menu over the lower part of the room. The room fills it in itself */
+   menu(o, fill, cls = '') { focus = o; const e = card(); e.className = 'box rmenu ' + cls; e.replaceChildren(); fill(e); dressArt(e); drawPics(e); e.hidden = false; $('foot').hidden = true; stage.classList.add('near'); if (calm) camera(1e3); },
+   unlook() { if (!card() || card().hidden) return; focus = null; card().hidden = true; $('foot').hidden = false; stage.classList.remove('near'); if (calm) camera(1e3); const f = closing; closing = null; f?.(); },
+   onClose(f) { closing = f; }, leave: () => APP.go('town'), kit: () => K, relay: () => { lay(); place(); }
+ };
+ function goal() {
+   const HH = stage.clientHeight, px = view.h / HH, sn = Math.sin(TILT), cs = Math.cos(TILT);
+   if (focus) { const bot = card().offsetHeight + 14, top = 62, free = Math.max(140, HH - top - bot), h = focus.h || 1, w = focus.w || 1, ppu = Math.min(view.w / (w + 1.15), free * px / (h * cs + .75), focus.max || (focus.isCat ? 64 : 100)); return { p: V(focus.x, focus.y + h * .5, focus.z), ppu, shift: (bot - top) / 2 / HH }; }
+   const bot = ($('foot').offsetHeight + 20) * px, ppu = view.w / (2 * SIDE + .3), low = -FRONT * sn - .3, need = (R.wall || 3.3) * cs - BACK * sn - low, pu = clamp((view.h - bot - 62 * px) / need, ppu * .7, ppu), mid = low + (view.h / 2 - bot) / pu; return { p: V(0, 0, 0).addScaledVector(view.up, mid), ppu: pu, shift: 0 };
+ }
+ function camera(dt) { view.turn(TILT, 0); view.catScale = ROOM_CAT * (R.catK || 1); view.keep.value = R.keep ? 1 : 0; const g = goal(), q = dt > 100 || calm ? 1 : 1 - Math.exp(-dt * 7); eye.lerp(g.p, q); aim.ppu = Math.abs(g.ppu - aim.ppu) < .3 ? g.ppu : lerp(aim.ppu, g.ppu, q); aim.shift = lerp(aim.shift, g.shift, q); view.aim(eye, aim.ppu, aim.shift); }
+ const draw = () => { view.faces(K.faces()); view.draw(K.scene); };
+ /* the things you can tap are real buttons laid over the picture */
+ function lay() { $('spots').replaceChildren(); btns = new Map(); for (const o of K.things) add(o); }
+ function add(o) { if (!o.tap || btns.has(o)) return; const b = el('button', 'spot', '<i class="want"></i>'); b.onpointerdown = e => grab(e, o); b.onclick = () => { if (dragged) return; if (focus) { if (focus === o) return game.unlook(); if (!card().classList.contains('small')) return; game.unlook(); } o.hop = calm ? 0 : 1; o.tap(); }; $('spots').append(b); btns.set(o, { b, i: b.firstChild, key: '' }); }
+ function place() {
+   for (const [o, q] of btns) if (!K.things.includes(o)) { q.b.remove(); btns.delete(o); } for (const o of K.things) if (o.tap && !btns.has(o)) add(o);
+   const u = APP.scale, order = [...btns.keys()].sort((a, b) => a.z - b.z); for (const [o, q] of btns) { const off = !o.on || o.show === false, [x, y1] = view.project(V(o.x, o.y + (o.body && o.sit ? .9 : 0), o.z)), [, y0] = view.project(V(o.x, o.y + o.h, o.z)), w = Math.max(44, o.w * view.ppu * u), h = Math.max(44, (y1 - y0) * u); q.b.hidden = off; if (off) continue;
+     q.b.style.cssText = `left:${Math.round(x * u - w / 2)}px;top:${Math.round(y1 * u - h)}px;width:${Math.round(w)}px;height:${Math.round(h)}px;z-index:${order.indexOf(o) + (o.isCat ? 40 : 1)}${o.drag ? ';touch-action:none' : ''}`;
+     const key = (o.bub || '') + (o.price || '') + (o.label || ''); if (key !== q.key) { q.key = key; q.b.setAttribute('aria-label', o.label || o.key); q.i.hidden = !o.bub; q.i.className = 'want' + (o.low ? ' low' : '') + (o.hot ? ' hot' : ''); if (o.bub) { q.i.innerHTML = art(o.bub, o.bub === 'coin' ? 'sm' : '') + (o.price || ''); dressArt(q.i); } } }
+ }
+ /* dragging: pick a thing up and let go over whoever it is for. Tapping one and then the other works too */
+ let drag = null, dragged = false; const ghost = $('ghost');
+ function grab(e, o) { if (!o.drag || focus || drag) return; dragged = false; drag = { o, id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; }
+ const under = (e, from) => { let best = null, bd = 46; for (const [t, q] of btns) { if (!t.accept || t === from || q.b.hidden) continue; const r = q.b.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - 26 - e.clientY, 0, e.clientY - r.bottom), d = Math.hypot(dx, dy) + Math.hypot(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2) * .1; if (d < bd) { bd = d; best = t; } } return best; };
+ addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; const pic0 = drag.o.drag(); if (!pic0) { drag = null; dragged = true; setTimeout(() => dragged = false, 300); return; } drag.on = dragged = true; ghost.innerHTML = pic0[0] === '<' ? pic0 : art(pic0, 'big'); dressArt(ghost); drawPics(ghost); ghost.hidden = false; } const r = stage.getBoundingClientRect(); ghost.style.left = e.clientX - r.left + 'px'; ghost.style.top = e.clientY - r.top - 24 + 'px'; const t = under(e, drag.o); for (const [o, q] of btns) q.b.classList.toggle('over', o === t); });
+ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; ghost.hidden = true; for (const [, q] of btns) q.b.classList.remove('over'); if (d.on) d.o.dropOn(n === 'pointerup' ? under(e, d.o) : null); setTimeout(() => dragged = false, 30); });
+ APP.screens.room = {
+   load: a => { const l = ROOMS[a.id].cats?.() || []; return l.length && !l.flatMap(bodiesFor).every(k => BODY[k]) ? needCats(l) : null; }, loadText: a => `Stepping into the ${ROOMS[a.id].name.toLowerCase()}`,
+   enter(a) {
+     now = a.id; R = ROOMS[now]; fitRoom(R.size || {}); parts.length = 0; focus = null; closing = null; stage.classList.remove('near');
+     $('ui').innerHTML = `<div class="rtop"><div class="pill box">${art('coin')}<span id="coins"></span></div><span class="grow"></span><div class="pill box">${art(R.icon)}${R.short || R.name}</div></div><div id="foot"><div id="mode" hidden><span id="modeText"></span><button id="modeBtn" class="btn" type="button"></button></div><div id="bar" class="box"><span id="carry" hidden></span><span id="rhint" role="status"></span><button id="bOut" type="button">To the street</button></div></div><section id="rcard" class="box" hidden></section>`; dressArt($('ui')); $('bOut').onclick = () => R.out ? R.out() : game.leave(); game.gold();
+     K = makeKit(game); R.build(K, a); K.T.done(); lay(); if (!$('rhint').textContent) game.say(typeof R.hint === 'function' ? R.hint() : R.hint); R.enter?.(a); view.tint.set(0xfffaf4); view.back.set(R.back ?? 0x40406e); H.sky(); view.back.set(R.back ?? 0x40406e); K.step(.03, APP.T, snap); camera(1e3); draw(); place();
+   },
+   leave() { R.leave?.(); K.free(); K = null; view.keep.value = 0; stage.classList.remove('near'); ghost.hidden = true; }, resize() { if (K) { camera(1e3); } }, down() { }, up(e) { if (!R.stay && !card().hidden) game.unlook(); }, escape() { if (!card().hidden) game.unlook(); }, tick() { game.gold(); R.tick?.(); },
+   frame(dt) { camera(dt); K.step(dt, calm ? 1.2 : APP.T, snap); view.tint.set(0xfffaf4); view.back.set(R.back ?? 0x40406e); draw(); FX.draw(dt); place(); }
+ };
+ return { game, get kit() { return K; } };
+})();
+/* a cat in a menu: a tile with its picture */
+const catTile = (c, on, sub, tap) => { const b = el('button', 'cattile', `${pic('cat', c.id)}<span>${esc(numbered(c))}</span>${sub ? `<small>${sub}</small>` : ''}`, tap); b.setAttribute('aria-pressed', !!on); return b; };
+const until = t => { const m = Math.max(1, Math.round((t - G.last) / 60e3)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
