@@ -57,8 +57,8 @@ const rollGear = (key, r = Math.random) => { const boss = GEARS[key].boss, n = b
 
 /* the house and the cafe */
 /* the house is one room. Each size is about twice as big as the one before; w and d count squares */
-const HOUSE = [ { cats: 3, p: 0, n: 'Starting house', w: 8, d: 8 }, { cats: 6, p: 1000, n: 'Small house', w: 12, d: 11, feeder: 12 }, { cats: 10, p: 5000, n: 'Family house', w: 16, d: 16, feeder: 20 }, { cats: 16, p: 15000, n: 'Large house', w: 24, d: 21, feeder: 32 }, { cats: 21, p: 35000, n: 'Huge house', w: 32, d: 32, feeder: 42 } ];
+const HOUSE = [ { cats: 3, p: 0, n: 'Starting house', w: 8, d: 8 }, { cats: 6, p: 500, n: 'Small house', w: 12, d: 11, feeder: 12 }, { cats: 10, p: 5000, n: 'Family house', w: 16, d: 16, feeder: 20 }, { cats: 16, p: 15000, n: 'Large house', w: 24, d: 21, feeder: 32 }, { cats: 21, p: 35000, n: 'Huge house', w: 32, d: 32, feeder: 42 } ];
 const CAFE = [{ cats: 5, work: 3, p: 0, g: 100 }, { cats: 10, work: 4, p: 2000, g: 115 }, { cats: 15, work: 5, p: 5000, g: 130 }, { cats: 20, work: 6, p: 10000, g: 145 }, { cats: 25, work: 7, p: 20000, g: 160 }];
 const MENU_UP = [{ n: 'Coffee and tea', p: 0, g: 0 }, { n: 'Cakes', p: 1500, g: 5 }, { n: 'Lunches', p: 4000, g: 10 }, { n: 'Chef’s menu', p: 9000, g: 15 }];
-const START_GOLD = 100, GROOM = 450, GROOM_SUB = 540, VET_ILL = 300, VET_HURT = 100, DRAW = 300, DRAW5 = 1500, SURE = 50;
+const START_GOLD = 1000, GROOM = 450, GROOM_SUB = 540, VET_ILL = 300, VET_HURT = 100, DRAW = 300, DRAW5 = 1500, SURE = 50;
 const MACHINES = [{ id: 'a', n: 'Moonlit machine', cat: 'khao', wear: 'nightcape', c: 0x5a4f9a }, { id: 'b', n: 'Sunset machine', cat: 'toyger', wear: 'firefly', c: 0xe08a3c }];
