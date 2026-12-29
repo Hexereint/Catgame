@@ -95,3 +95,13 @@ Object.assign(ART, {
   pause: ['kk.kk', 'kk.kk', 'kk.kk', 'kk.kk', 'kk.kk', 'kk.kk'],
   book: ['kkkkk.kkkkk', 'kwwwwkwwwwk', 'kwbbwkwbbwk', 'kwwwwkwwwwk', 'kwbbwkwbbwk', 'kwwwwkwwwwk', 'kkkkkkkkkkk']
 });
+Object.assign(ART, {
+  drumstick: ['......kkkk..', '....kkooook.', '...koooyook.', '..koooyoook.', '..kooooooRk.', '..koooooRk..', '..kooooRk...', '..kkRRkk....', '.kwkkk......', 'kwwk........', 'kwwwk.......', '.kkk........'],
+  shrimp: ['..k.....k..', '...k...k...', '..kkkkkkk..', '.kpppkpppk.', 'kpkppkpprpk', 'kppppkpprpk', '.kkkkkkprpk', '....kprppk.', '...krppkk..', '..kppkk....', '..kpkpk....', '...k.k.....'],
+  puree: ['..ww..', '..ww..', '.krrk.', '.kssk.', 'krrrrk', 'kwwwwk', 'kwrrwk', 'kwrrwk', 'kwwwwk', 'krrrrk', 'krrrrk', 'kkkkkk']
+});
+/* the same picture in another colour: one for each flavour */
+const recolour = (n, k, m) => { ART[`${n}_${k}`] = ART[n].map(r => [...r].map(q => m[q] || q).join('')); };
+recolour('pack', 'y', { o: 'y', r: 'R' }); recolour('pack', 'b', { o: 'b', r: 'b' }); recolour('pack', 'r', { o: 'r' }); recolour('food', 'y', { r: 'y', R: 'Y' }); recolour('food', 'b', { r: 'b', R: 'k' });
+recolour('treat', 'y', { o: 'y', R: 'Y' }); recolour('treat', 'b', { o: 's', R: 'b' }); recolour('tuna', 'y', { b: 'y', y: 'r' }); recolour('tuna', 'r', { b: 'r' }); recolour('milk', 'g', { b: 'g' }); recolour('milk', 'y', { b: 'y' });
+recolour('soup', 'b', { r: 'b' }); recolour('soup', 'y', { r: 'y', y: 'w' }); recolour('puree', 'y', { r: 'y' }); recolour('puree', 'b', { r: 'b' }); recolour('puree', 'p', { r: 'p' });

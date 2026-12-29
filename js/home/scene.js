@@ -31,7 +31,7 @@ const H = {
   front(c) { const R = ROOMSIZE[c.r], p = HOME.pan || { x: 0, z: 0 }; return freeSpot(c.r, { x: clamp(p.x + rnd(.3, 1.2), -R.w * SQ / 2, R.w * SQ / 2), z: clamp(p.z + rnd(.5, 1.3), -R.d * SQ / 2, R.d * SQ / 2) }, .5); },
   /* a loud thing wakes light sleepers nearby */
   noise(from, loud) { for (const c of H.cats) if (c !== from && c.r === from.r && Math.hypot(c.x - from.x, c.z - from.z) < 1 + loud * 3) c.rouse(loud, from); },
-  purring(c, d) { if (c.r === H.shown) { H.purrT = d; sound('pat'); } }, fed() { HOME.refresh(); G.stats.fed++; H.looks(); }, moved() { HOME.refresh(); }, jolt(f) { const g = H.models.get(f.id); if (g) g.userData.jolt = .4; },
+  purring(c, d) { if (c.r === H.shown) { H.purrT = d; sound('pat'); } }, fed(a, k) { HOME.refresh(); if (k) G.stats.fed++; H.looks(); }, moved() { HOME.refresh(); }, jolt(f) { const g = H.models.get(f.id); if (g) g.userData.jolt = .4; },
   ambush(c, o) { o.flinch = .25; const fun = palOf(c.save, o.save) > 0 || Math.random() > o.mood.stands * .6; if (fun) { befriend(c.save, o.save, 1); if (!o.busy) o.start([{ n: 'startle' }, { n: 'go', ...freeSpot(o.r), r: .3, run: 1 }], 'play'); H.told(`${c.name} ambushed ${o.name}`, 50); } else if (!H.spats.now) { befriend(c.save, o.save, -2); H.spats.begin(o, c); } },
 
   /* ---------- little effects ---------- */
@@ -88,7 +88,7 @@ const H = {
   furnish() {
     for (const [id, g] of H.models) { const f = G.house.items.find(q => q.id === id); if (!f || (f.room || 0) !== H.shown) { H.things.remove(g); g.traverse(m => m.geometry?.dispose()); H.models.delete(id); } } for (const f of itemsIn(H.shown)) H.place(f); H.looks(); if (!H.items) return; solidsOf(H.shown); const L = H.items.list;
     for (const t of ['ball', 'yarn', 'mouse', 'feather', 'spring']) { const b = L.find(q => q.kind === t); if (G.toys.includes(t) && !b) { const p = freeSpot(0); H.items.add(t, [p.x, .1, p.z], { r: 0 }); } }
-    for (const f of G.house.items) { const k = { table: 'mug', coffee: 'mug', dresser: 'book' }[f.kind]; if (k && !L.some(b => b.on === f.id)) { const p = useAt(f, [f.kind === 'coffee' ? .1 : -.2, 0, .02]); H.items.add(k, [p.x, TOPS[f.kind] + (k === 'mug' ? .07 : .032), p.z], { r: f.room || 0, on: f.id }); } } for (const b of [...L]) { const f = b.on && G.house.items.find(q => q.id === b.on); if (b.on && !f) H.items.remove(b); else if (b.toy && !G.toys.includes(b.kind)) H.items.remove(b); else b.g.visible = b.r === H.shown; }
+    for (const f of G.house.items) { const k = { table: 'mug', coffee: 'mug', tsquare: 'mug', toval: 'mug', dresser: 'book' }[f.kind]; if (k && !L.some(b => b.on === f.id)) { const p = useAt(f, [f.kind === 'coffee' ? .1 : -.2, 0, .02]); H.items.add(k, [p.x, TOPS[f.kind] + (k === 'mug' ? .07 : .032), p.z], { r: f.room || 0, on: f.id }); } } for (const b of [...L]) { const f = b.on && G.house.items.find(q => q.id === b.on); if (b.on && !f) H.items.remove(b); else if (b.toy && !G.toys.includes(b.kind)) H.items.remove(b); else b.g.visible = b.r === H.shown; }
   },
   place(f, lifted) { let g = H.models.get(f.id); if (!g) { g = build(f.kind); H.models.set(f.id, g); H.things.add(g); f.fills = null; } const p = placeOf3(f); g.position.set(p.x, lifted ? .16 : 0, p.z); g.rotation.y = f.turn * Math.PI / 4; return g; },
   looks() {

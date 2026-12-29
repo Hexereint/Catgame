@@ -18,7 +18,7 @@ function catLog(kind = 'all') {
 const BOOK = {
   Start: () => [
     ['food', 'Feed them', 'Tap Food and drag a pack onto the bowl. Cats eat about twice a day.'], ['water', 'Give water', 'Tap Water and drag it onto the water bowl. Water is free.'],
-    ['play', 'Spend time', 'Play, brush or stroke every cat once a day.'], ['litter', 'Keep it clean', 'Rub spills away with the Hand. Fresh litter is in the Brush row.'],
+    ['puree', 'Treats', 'On a cat’s page, tap Treat and hold puree or a biscuit up to the cat. Others try to steal it: lift it high to save it.'], ['play', 'Spend time', 'Play, brush or stroke every cat once a day.'], ['litter', 'Keep it clean', 'Rub spills away with the Hand. Fresh litter is in the Brush row.'],
     ['coin', 'Earn gold', 'Hunts and the cat cafe pay gold. Town is where you spend it.'], ['heart', 'A good day', 'Two meals, a drink and some attention. That is all a cat needs.']],
   Touch: () => [
     ['point', 'Tap', 'With the Hand: prods a cat. The white hand shows what you are doing.'], ['palm', 'Rub', 'Strokes the cat. With the Brush, it cleans the coat.'], ['fist', 'Hold, then move', 'Drags the cat over the floor. Hold the tail to pull the tail. Not every cat allows it.'],
@@ -26,13 +26,13 @@ const BOOK = {
     ['eye', 'Look around', 'One finger moves the room when no tool is chosen. Two fingers always move and zoom.'], ['paw', 'Up close', 'Tap a cat with no tool chosen, or its picture on the left.']],
   Cats: () => [
     ['key', 'Four traits', 'Each cat shows its traits within a day. About 30 minutes of care does it too, even for the secret one. They add up, so take breaks.'], ['chatty', 'A name', 'A cat takes a name when you know all four traits. Some cats from the center already have one, and you can change it then.'],
-    ['clock', 'Growing older', 'A kitten grows up in about three days. Twenty years take about a month. Old cats sleep more, and never die.'], ['heart', 'Couples', 'A male and a female that get on well can become a couple. They stay close. There are no kittens from it.'],
+    ['fish', 'Taste', 'Every cat has a favourite flavour of each food, and often one it can’t stand. Watch how it eats: its page remembers what you saw.'], ['clock', 'Growing older', 'A kitten grows up in about three days. Twenty years take about a month. Old cats sleep more, and never die.'], ['heart', 'Couples', 'A male and a female that get on well can become a couple. They stay close. There are no kittens from it.'],
     ['plaster', 'Ill or hurt', 'Two days without food, water or a brush make a cat ill. The vet in town helps.']],
   House: () => [
     ['clock', 'Cat log', 'Tap the time to see who ate, made a mess or fought.'], ['sofa', 'Rearrange', 'Tap House, then Rearrange. Tap a piece, drag it, and place it.'], ['expand', 'Expand', 'Makes the one room bigger, with space for more cats.'],
     ['roller', 'Themes', 'New walls and floors.'], ['chest', 'Boxes', 'What you buy waits at the door. Open the box to place it.'], ['paw', 'At the door', 'Feed a stray on three days and it moves in, if you have room.']],
   Town: () => [
-    ['shop', 'Pet shop', 'Food, toys and care. Ten cats are for sale each day, with new ones at midnight.'], ['adopt', 'Adoption center', 'Three cats every hour, for much less gold. Sometimes a kitten.'], ['cafe', 'Cat cafe', 'Cats that work there earn gold for eight hours, then wait for your visit.'],
+    ['shop', 'Pet shop', 'Food, toys and care. Ten cats are for sale each day, with new ones at midnight.'], ['adopt', 'Adoption center', 'Three cats every hour, for much less gold. Sometimes a kitten.'], ['cafe', 'Cat cafe', 'Cats that work there earn gold for eight hours, then wait for your visit.'], ['latte', 'A shift at the cafe', 'One minute to serve as many visitors as you can. Some order more than once, some only want to play with a cat. Tap a wild kid five times to stop it. Points turn into gold.'],
     ['couch', 'Furniture', 'Try a piece in your room before you buy it.'], ['vet', 'Vet', 'Heals ill and hurt cats. You can pay later.'], ['groom', 'Groomer', 'A perfect coat for a week.'], ['capsule', 'Arcade', 'Capsules with prizes, and two breeds you find nowhere else.']],
   Hunt: () => [
     ['moon', 'Start', 'Choose three cats and a stage. Drag to aim and let go to launch.'], ['hand', 'Flippers', 'Touch anywhere to flip both. Close to the hinge a cat shoots across, close to the tip it goes straight up or back.'], ['slashy', 'Dash', 'Tap while a cat is in the air and it dashes at an enemy close by.'],

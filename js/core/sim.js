@@ -46,7 +46,7 @@ function logIt(k, c, t, o = {}) { const L = G.log; L.push({ k, c: c ? c.id : 0, 
 function makeCat(breed, o = {}, r = Math.random) {
   const c = { id: G ? G.nextCat++ : 1, breed, ...randomCoat(breed, r), name: '', open: false, care: 0, bond: 0, where: 'home', food: 82, water: 85, dirt: 1, love: 60, badH: 0, ill: 0, hurt: 0, today: {}, day: 0, xp: 0, lean: [Math.floor(r() * 4), 0], gear: [0, 0], wear: {}, show: 'acc', born: 0, since: 0, know: 0, heart: 0, glow: 0, mate: 0, ...o };
   if (G) for (let i = 0; i < 12 && [...G.cats, ...(o.near || [])].some(q => alike(q, c)); i++) Object.assign(c, randomCoat(breed, r)); delete c.near;
-  c.traits = rollTraits(c, r); c.sex = o.sex || sexFor(c, r()); c.age = o.age ?? (r() < .1 ? 14 + Math.floor(r() * 4) : 1 + Math.floor(r() * 11)); c.lean[1] = (c.lean[0] + 1 + Math.floor(r() * 3)) % 4;
+  c.traits = rollTraits(c, r); c.sex = o.sex || sexFor(c, r()); c.age = o.age ?? (r() < .1 ? 14 + Math.floor(r() * 4) : 1 + Math.floor(r() * 11)); c.lean[1] = (c.lean[0] + 1 + Math.floor(r() * 3)) % 4; c.palate = 1 + Math.floor(r() * 1e6);
   if (o.moved == null && !BREED_LIST[breed].stray) c.moved = 1; return c;
 }
 const homeCats = () => G.cats.filter(c => c.where === 'home'), cafeCats = () => G.cats.filter(c => c.where === 'cafe'), catBy = id => G.cats.find(c => c.id === id);
@@ -55,7 +55,7 @@ const houseRoom = () => HOUSE[G.house.size].cats - homeCats().length, cafeRoom =
 const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
-  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, toys: [], brushes: ['basic'], litter: 0, spray: 0,
+  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], brushes: ['basic'], litter: 0, spray: 0,
     cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0 }, groom: [], stray: null, strayAt: now + 2.5 * DAY, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {} }, run: null, seen: {}, tut: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
@@ -82,12 +82,22 @@ function pourIn(h, id) {
   if (left > .05 && L.id !== id) return 'other'; if (left > h.max - (water || h.feeder ? .5 : .95) && left > .05) return 'full'; if (!free && !(bag[id] > 0)) return 'none';
   let n = water ? h.max : 1; if (h.feeder) n = Math.min(Math.ceil(h.max - left), bag[id]); if (!free) bag[id] -= water ? 1 : n; h.f.load[h.i] = { id, n: Math.min(h.max, left + n) }; return n;
 }
-function eatOnce(c, when) { // one meal from any bowl that has enough. Hungry cats are not picky
-  const hs = holders('food').filter(h => h.load && h.load.n > .08), picky = c.traits.includes('picky') && c.food > 20; let h = hs.find(q => !picky || FOODS[q.load.id].q > 1); if (!h) return false;
-  const m = Math.min(mealOf(c), h.load.n), q = FOODS[h.load.id].q; h.load.n = Math.max(0, h.load.n - m); if (h.load.n < .05) h.load.n = 0;
-  c.food = Math.min(100, c.food + 60 * Math.min(1, m / Math.min(mealOf(c), .75))); c.keep = q; c.badF = 0; logIt('ate', c, when, { f: h.load.id }); mark(c, 'meals', when, 1); return true;
+/* taste: a cat loves one flavour of each type of food, and often can't stand another. It is born with that, whatever its breed */
+function tasteOf(c, id) {
+  const o = FOODS[id] || DRINKS[id] || TREATS[id], l = o && FLAVOURS[o.ty]; if (!l) return 0; let h = c.palate || 1; for (const q of o.ty) h = Math.imul(h ^ q.charCodeAt(0), 0x5bd1e995) ^ (h >>> 13); h = (h ^ (h >>> 15)) >>> 0;
+  const love = h % 3, hate = (h >>> 8) % 10 < 7 ? (love + 1 + ((h >>> 16) & 1)) % 3 : -1, i = l.indexOf(o.v); return i === love ? 1 : i === hate ? -1 : 0;
 }
-function drinkOnce(c, when) { const h = holders('water').find(q => q.load && q.load.n > .05); if (!h) return false; const q = DRINKS[h.load.id].q; h.load.n = Math.max(0, h.load.n - 1); c.water = 100; c.sip = q; c.badW = 0; logIt('drank', c, when, { f: h.load.id }); mark(c, 'drinks', when, 1); return true; }
+/* the player saw this cat eat it, so the cat's page can remember */
+const seenEating = (c, id) => { if (FOODS[id]?.ty || DRINKS[id]?.ty || TREATS[id]) (c.ate ||= {})[FOODS[id]?.ty === 'kibble' ? { chicken: 'basic', fish: 'basicf', beef: 'basicb' }[FOODS[id].v] : id] = 1; };
+/* the bowl a cat goes to: its favourite first. A picky cat leaves cheap food until it is hungry */
+function bestBowl(c, k) { const picky = k === 'food' && c.traits.includes('picky') && c.food > 20; return holders(k).filter(h => h.load && h.load.n > (k === 'food' ? .08 : .05) && !(picky && FOODS[h.load.id].q < 2)).sort((a, b) => tasteOf(c, b.load.id) - tasteOf(c, a.load.id))[0] || null; }
+const relish = (c, id) => { const t = tasteOf(c, id); c.love = Math.max(0, Math.min(100, c.love + (t > 0 ? 3 : t < 0 ? -1 : 0))); };
+function eatOnce(c, when, at) { // one meal from any bowl that has enough. Hungry cats are not picky
+  const h = at?.load?.n > .05 ? at : bestBowl(c, 'food'); if (!h) return false; const id = h.load.id; relish(c, id);
+  const m = Math.min(mealOf(c), h.load.n), q = FOODS[h.load.id].q; h.load.n = Math.max(0, h.load.n - m); if (h.load.n < .05) h.load.n = 0;
+  c.food = Math.min(100, c.food + 60 * Math.min(1, m / Math.min(mealOf(c), .75))); c.keep = q; c.badF = 0; logIt('ate', c, when, { f: id }); mark(c, 'meals', when, 1); return true;
+}
+function drinkOnce(c, when, at) { const h = at?.load?.n > .05 ? at : bestBowl(c, 'water'); if (!h) return false; relish(c, h.load.id); const q = DRINKS[h.load.id].q; h.load.n = Math.max(0, h.load.n - 1); c.water = 100; c.sip = q; c.badW = 0; logIt('drank', c, when, { f: h.load.id }); mark(c, 'drinks', when, 1); return true; }
 /* what the cat got today. Two meals, a drink and one kind of attention make a day of care */
 function mark(c, k, when, n = 1) {
   const d = dayKey(when); if (c.day !== d) { c.day = d; c.today = {}; } c.today[k] = (c.today[k] || 0) + n; const t = c.today; if (k === 'meals' || k === 'drinks') learn(c, .02); else if (['pet', 'play', 'brush', 'toy'].includes(k) && !(when - (c.knowT || 0) < 55e3)) { c.knowT = when; learn(c, 1 / CARE_MINUTES); }
@@ -211,7 +221,7 @@ const canReturn = (g, now) => now - g.at < 7 * DAY;
 function takeBack(g, where, now) { if (!canReturn(g, now) || (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1)) return false; G.given = G.given.filter(q => q !== g); g.cat.where = where; g.cat.food = g.cat.water = 80; G.cats.push(g.cat); if (where === 'cafe') putToWork(g.cat); return true; }
 
 /* ---------- the capsule arcade ---------- */
-const JUNK = [{ n: 'Three food packs and a bottle of milk', art: 'pack', give() { G.food.basic = (G.food.basic || 0) + 3; G.drink.milk = (G.drink.milk || 0) + 1; } }, { n: 'Two packs of rich kibble', art: 'food', give() { G.food.rich = (G.food.rich || 0) + 2; } }, { n: 'Tuna', art: 'tuna', give() { G.food.tuna = (G.food.tuna || 0) + 2; } }, { n: 'Two bottles of cat milk', art: 'milk', give() { G.drink.milk = (G.drink.milk || 0) + 2; } }, { n: 'Two bags of litter', art: 'litter', give() { G.litter += 2; } }];
+const JUNK = [{ n: 'Three food packs and a bottle of milk', art: 'pack', give() { G.food.basic = (G.food.basic || 0) + 3; G.drink.milk = (G.drink.milk || 0) + 1; } }, { n: 'Two packs of rich chicken kibble', art: 'food', give() { G.food.rich = (G.food.rich || 0) + 2; } }, { n: 'Tuna', art: 'tuna', give() { G.food.tuna = (G.food.tuna || 0) + 2; } }, { n: 'Two bottles of cat milk', art: 'milk', give() { G.drink.milk = (G.drink.milk || 0) + 2; } }, { n: 'Two bags of litter', art: 'litter', give() { G.litter += 2; } }];
 const wearIds = t => Object.keys(WEARS).filter(k => WEARS[k].tier === t);
 /* one draw. After 50 without a big prize, the next one is a ticket to choose with */
 function draw(m, r = Math.random) {
@@ -278,7 +288,7 @@ function fixSave(s) {
   const fill = (a, b) => { for (const k in b) { if (a[k] === undefined) a[k] = b[k]; else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) fill(a[k], b[k]); } return a; };
   fill(s, base); s.cats = s.cats.filter(c => c && BREED_LIST[c.breed] && c.coat && Array.isArray(c.traits)); for (const c of s.cats) { fill(c, { name: '', where: 'home', food: 60, water: 60, dirt: 1.5, love: 50, badH: 0, today: {}, xp: 0, lean: [0, 1], gear: [0, 0], wear: {}, show: 'acc', care: 0, bond: 0 }); for (const k of ['food', 'water', 'dirt', 'love', 'xp']) if (!Number.isFinite(c[k])) c[k] = 50 * (k !== 'dirt' && k !== 'xp'); }
   /* cats from before gender, ages that move and slow love. The coat decides the gender, so it is the same every time */
-  for (const c of [...s.cats, ...(s.stock.cats || []), ...(s.sale.cats || []), ...(s.stray ? [s.stray.cat] : []), ...(s.given || []).map(g => g.cat)]) { c.sex ||= sexFor(c, (c.coat.seed % 1000) / 1000); if (!Number.isFinite(c.age)) c.age = 3; c.since ||= s.made || s.last || Date.now(); c.know ??= c.open ? 1 : Math.min(.9, .3 * (c.care || 0)); if (c.know >= 1) c.open = true; c.heart ??= Math.min(6, Math.floor(c.care || 0)); c.glow ||= 0; c.mate ||= 0; }
+  for (const c of [...s.cats, ...(s.stock.cats || []), ...(s.sale.cats || []), ...(s.stray ? [s.stray.cat] : []), ...(s.given || []).map(g => g.cat)]) { c.sex ||= sexFor(c, (c.coat.seed % 1000) / 1000); if (!Number.isFinite(c.age)) c.age = 3; c.since ||= s.made || s.last || Date.now(); c.know ??= c.open ? 1 : Math.min(.9, .3 * (c.care || 0)); if (c.know >= 1) c.open = true; c.heart ??= Math.min(6, Math.floor(c.care || 0)); c.glow ||= 0; c.mate ||= 0; c.palate ||= 1 + ((c.coat.seed || 0) * 31 + c.id * 7919) % 1e6; }
   for (const c of s.cats) if (c.mate && !s.cats.some(q => q.id === c.mate && q.mate === c.id)) c.mate = 0; if (!Array.isArray(s.log)) s.log = [];
   if (!Number.isFinite(s.gold) || s.gold < 0) s.gold = 0; s.v = SAVE_V; return s;
 }

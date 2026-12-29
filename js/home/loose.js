@@ -2,7 +2,7 @@
    Small rigid bodies against the room's furniture; an item at rest sleeps until something disturbs it. */
 const PHYS = { g: 7, bounce: .28, grip: .5, steps: 4, lift: .16, throwCap: 3.4 };
 let solids = [], RX = 2.2, RZ = 2.2; // the furniture and walls of the room on show, as boxes: [x0, y0, z0, x1, y1, z1]
-const TOPS = { table: .625, coffee: .415, dresser: .965, books: 1.62, boxes: 1.08, lamps: .53 };
+const TOPS = { table: .625, coffee: .415, tsquare: .625, toval: .45, tside: .555, dresser: .965, books: 1.62, boxes: 1.08, lamps: .53 };
 function solidsOf(r) {
   RX = ROOMSIZE[r].w * SQ / 2; RZ = ROOMSIZE[r].d * SQ / 2; solids = itemsIn(r).filter(f => !FURN[f.kind].flat && f.kind !== 'tunnel').map(f => { const p = placeOf3(f), F = FURN[f.kind], a = f.turn * Math.PI / 4, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), k = f.turn % 2 ? .75 : 1, w = (F.w * SQ / 2 - .05) * k, d = (F.d * SQ / 2 - .05) * k, x = w * c + d * s, z = w * s + d * c; return [p.x - x, -.1, p.z - z, p.x + x, TOPS[f.kind] || Math.min(F.h, 1.1), p.z + z]; });
 }

@@ -17,7 +17,7 @@ ROOMS.adopt = {
 
     /* the desk, and the person who knows the cats */
     k.thing('desk', { x: 0, z: -2.75, w: 1.6, h: 1, label: 'Desk', tap: () => k.game.say('Adoption papers. One page, signed with a paw.') }, B => { B.box(1.7, .92, .6, sage, 0, 0, 0); B.box(1.5, .6, .04, 0x93a47e, 0, .14, .3, NC); B.box(1.84, .1, .74, oak, 0, .92, 0); B.box(.4, .03, .3, 0xffffff, -.5, 1.02, .08, NC); B.box(.26, .03, .02, STEEL, -.5, 1.04, .1, NC); B.cyl(.1, .14, .1, GOLD, .62, 1.02, .1); B.ball(.04, INKY, .62, 1.14, .1); B.cut(heart(.2), .05, RED, 0, .46, .31, NC); });
-    k.person('helper', { x: .02, z: -3.3, top: coral, apron: WHITE, hair: 0xc99a50, style: 'bob', skin: 0xf0c8a4, label: 'Helper', reach: [-.7, -.7], bend: [-.7, -.7], tap: () => k.game.say('“Take your time. They will tell you who they like.”') });
+    k.person('helper', { x: .02, z: -3.3, top: coral, apron: WHITE, hair: 0xc99a50, style: 'bob', skin: 0xf0c8a4, label: 'Helper', reach: [-.7, -.7], bend: [-.7, -.7], tap: () => k.game.say('“Three cats every hour, for less gold than a shop. Tap one and I tell you what I know. You can bring a cat here, too.”') });
 
     /* three pens behind white fences */
     const PENS = [[-1.13, -1.15, .12], [1.13, -1.15, -.12], [-1.13, 2.4, .15]];

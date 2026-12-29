@@ -1,11 +1,21 @@
 /* goods.js: everything that has a price. A new item is one more line. Prices are in gold (g). */
-/* food: q = quality 1 to 3. Better food keeps a cat full for longer. c = its colour in the bowl */
+/* food: q = quality 1 to 3. Better food keeps a cat full for longer. c = its colour in the bowl.
+   ty = the type of food and v = its flavour: every cat has a favourite flavour of each type (tasteOf in core/sim.js) */
 const FOODS = {
-  basic: { n: 'Basic food', p: 10, q: 1, art: 'pack', c: 0xa8683a }, rich: { n: 'Rich kibble', p: 20, q: 2, art: 'food', c: 0x8a4a34 }, tuna: { n: 'Tuna', p: 30, q: 2, art: 'tuna', c: 0xe0a08c }, biscuit: { n: 'Fish biscuits', p: 25, q: 2, art: 'treat', c: 0xd9a85f }, fish: { n: 'Fresh fish', p: 50, q: 3, art: 'fish', c: 0x8fb4cc }
+  basic: { n: 'Chicken kibble', p: 10, q: 1, art: 'pack_y', c: 0xa8683a, ty: 'kibble', v: 'chicken' }, basicf: { n: 'Fish kibble', p: 10, q: 1, art: 'pack_b', c: 0x8d7a6a, ty: 'kibble', v: 'fish' }, basicb: { n: 'Beef kibble', p: 10, q: 1, art: 'pack_r', c: 0x7a4030, ty: 'kibble', v: 'beef' },
+  rich: { n: 'Rich chicken kibble', p: 20, q: 2, art: 'food_y', c: 0xb0713a, ty: 'kibble', v: 'chicken' }, richf: { n: 'Rich fish kibble', p: 20, q: 2, art: 'food_b', c: 0x94806a, ty: 'kibble', v: 'fish' }, richb: { n: 'Rich beef kibble', p: 20, q: 2, art: 'food', c: 0x8a4a34, ty: 'kibble', v: 'beef' },
+  biscuit: { n: 'Fish biscuits', p: 25, q: 2, art: 'treat_b', c: 0xb9a88f, ty: 'biscuit', v: 'fish' }, biscuitc: { n: 'Chicken biscuits', p: 25, q: 2, art: 'treat', c: 0xd9a85f, ty: 'biscuit', v: 'chicken' }, biscuitk: { n: 'Cheese biscuits', p: 25, q: 2, art: 'treat_y', c: 0xf0c25a, ty: 'biscuit', v: 'cheese' },
+  tuna: { n: 'Tuna', p: 30, q: 2, art: 'tuna', c: 0xe0a08c, ty: 'can', v: 'fish' }, canc: { n: 'Chicken in jelly', p: 30, q: 2, art: 'tuna_y', c: 0xe8c890, ty: 'can', v: 'chicken' }, canb: { n: 'Beef in gravy', p: 30, q: 2, art: 'tuna_r', c: 0x9a5240, ty: 'can', v: 'beef' },
+  fish: { n: 'Fresh fish', p: 50, q: 3, art: 'fish', c: 0x8fb4cc, ty: 'fresh', v: 'fish' }, roast: { n: 'Roast chicken', p: 50, q: 3, art: 'drumstick', c: 0xd99a56, ty: 'fresh', v: 'chicken' }, shrimp: { n: 'Fresh shrimp', p: 50, q: 3, art: 'shrimp', c: 0xf7a8b4, ty: 'fresh', v: 'shrimp' }
 };
 const DRINKS = {
-  water: { n: 'Fresh water', p: 0, q: 1, art: 'water', c: 0x9fdcf2 }, milk: { n: 'Cat milk', p: 20, q: 2, art: 'milk', c: 0xf4efe6 }, cream: { n: 'Creamy milk', p: 35, q: 2, art: 'milk', c: 0xfbeecb }, soup: { n: 'Cat soup', p: 50, q: 3, art: 'soup', c: 0xe7a24e }
+  water: { n: 'Fresh water', p: 0, q: 1, art: 'water', c: 0x9fdcf2 }, milk: { n: 'Cat milk', p: 20, q: 2, art: 'milk', c: 0xf4efe6, ty: 'milk', v: 'plain' }, goat: { n: 'Goat’s milk', p: 25, q: 2, art: 'milk_g', c: 0xf2f0dc, ty: 'milk', v: 'goat' }, cream: { n: 'Creamy milk', p: 35, q: 2, art: 'milk_y', c: 0xfbeecb, ty: 'milk', v: 'cream' },
+  soup: { n: 'Fish soup', p: 50, q: 3, art: 'soup_b', c: 0xe7a24e, ty: 'soup', v: 'fish' }, soupc: { n: 'Chicken soup', p: 50, q: 3, art: 'soup_y', c: 0xf0d28a, ty: 'soup', v: 'chicken' }, soupb: { n: 'Beef soup', p: 50, q: 3, art: 'soup', c: 0xa8603c, ty: 'soup', v: 'beef' }
 };
+/* treats are fed by hand, on a cat's own page */
+const TREATS = { pureec: { n: 'Chicken puree', p: 15, art: 'puree_y', c: 0xf0c890, ty: 'puree', v: 'chicken' }, pureet: { n: 'Tuna puree', p: 15, art: 'puree_b', c: 0xe0a08c, ty: 'puree', v: 'tuna' }, purees: { n: 'Shrimp puree', p: 15, art: 'puree_p', c: 0xf7a8b4, ty: 'puree', v: 'shrimp' } };
+const FLAVOURS = { kibble: ['chicken', 'fish', 'beef'], biscuit: ['fish', 'chicken', 'cheese'], can: ['fish', 'chicken', 'beef'], fresh: ['fish', 'chicken', 'shrimp'], milk: ['plain', 'goat', 'cream'], soup: ['fish', 'chicken', 'beef'], puree: ['chicken', 'tuna', 'shrimp'] };
+const FOOD_TYPES = { kibble: 'Dry food', biscuit: 'Dry food', can: 'Wet food', fresh: 'Wet food', milk: 'Wet food', soup: 'Wet food', puree: 'Wet food' };
 const EXTRAS = { // supplements: one cat, one day, one at a time
   oil: { n: 'Coat oil', p: 40, art: 'oil', t: 'Gets dirty half as fast today.' }, calm: { n: 'Calming treat', p: 40, art: 'treat', t: 'Starts fewer fights today.' }, vita: { n: 'Vitamins', p: 40, art: 'medicine', t: 'A filthy cat can’t make it dirty today.' }
 };
@@ -20,8 +30,8 @@ const PIECES_FOR_CATS = {
   post: [200, 'Cats scratch it.'], bed: [250, 'Cats sleep in it.'], tunnel: [400, 'Cats run through it.'], tree: [600, 'Cats climb it and nap on top.'], hammock: [450, 'Cats nap in it.'], tower: [1500, 'The highest spot in the room.'], litter2: [150, 'A second litter box, in wood.'], bath: [900, 'Drag a cat in. It comes out clean.'], feeder: [350, 'Holds food for the whole house for a day.']
 };
 const PIECES_FOR_HOME = {
-  sofa: [900, 'Seats'], couchg: [900, 'Seats'], couchb: [1300, 'Seats'], chair: [520, 'Seats'], chairr: [520, 'Seats'], beanbag: [380, 'Seats'], rugo: [450, 'Rugs'], rugs: [400, 'Rugs'], tv: [1100, 'TV and music'], tvbig: [2000, 'TV and music'], player: [850, 'TV and music'], fishbowl: [300, 'Fish'], tank: [950, 'Fish'],
-  table: [480, 'Tables'], coffee: [420, 'Tables'], lampo: [340, 'Lights'], lamps: [360, 'Lights'], plant: [320, 'Plants'], cactus: [300, 'Plants'], books: [650, 'Storage'], dresser: [780, 'Storage']
+  sofa: [900, 'Seats'], couchg: [900, 'Seats'], couchb: [1300, 'Seats'], chair: [520, 'Seats'], chairr: [520, 'Seats'], beanbag: [380, 'Seats'], beanr: [380, 'Seats'], beany: [420, 'Seats'], tub: [460, 'Seats'], ottor: [260, 'Seats'], ottos: [280, 'Seats'], rugo: [450, 'Rugs'], rugs: [400, 'Rugs'], rugr: [300, 'Rugs'], rugpaw: [500, 'Rugs'], tv: [1100, 'TV and music'], tvbig: [2000, 'TV and music'], player: [850, 'TV and music'], fishbowl: [300, 'Fish'], tank: [950, 'Fish'],
+  table: [480, 'Tables'], coffee: [420, 'Tables'], tsquare: [460, 'Tables'], toval: [440, 'Tables'], tside: [240, 'Tables'], lampo: [340, 'Lights'], lamps: [360, 'Lights'], plant: [320, 'Plants'], cactus: [300, 'Plants'], books: [650, 'Storage'], dresser: [780, 'Storage']
 };
 
 /* wearables: 12 plain, 8 cuter, 3 onesies, 3 rare, and two that only the arcade has. place = where on the cat */

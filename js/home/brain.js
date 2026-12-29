@@ -3,7 +3,7 @@
 const pick = o => { let t = 0; for (const k in o) t += o[k]; let r = Math.random() * t; for (const k in o) if ((r -= o[k]) <= 0) return k; };
 const angle = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const NAPE = new THREE.Vector3(), YAW_TO_YOU = Math.PI / 4, some = l => l[Math.floor(Math.random() * l.length)];
-const STILL = ['watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face'];
+const STILL = ['nibble', 'watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face'];
 const BUSY = ['jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land'];
 
 class Cat {
@@ -33,9 +33,9 @@ class Cat {
     const w = this.world, c = this.save, L = this.mood.like, h = w.hour(); this.goal = null; let q = null;
     if (w.posing === c) return this.spot != null ? { n: 'loaf', d: rnd(5, 9) } : some([{ n: 'sit', d: 7, look: 1 }, { n: 'sit', d: 5, look: 1 }, { n: 'groom', d: 4 }, { n: 'yawn' }, { n: 'stretch', d: 3 }]);
     const visit = k => {
-      const hs = holders(k), full = hs.find(b => b.load && b.load.n > .08 && (k === 'water' || !this.has('picky') || c.food < 20 || FOODS[b.load.id].q > 1)), b = full || hs[0]; if (!b) return null; const r = this.r, key = 'bowl' + b.f.id + b.i;
+      const hs = holders(k), full = bestBowl(c, k), b = full || hs[0]; if (!b) return null; const r = this.r, key = 'bowl' + b.f.id + b.i;
       if (!this.free(key)) return null; const p = bowlAt(b), s = beside(r, p.x, p.z, this); if (!s) return null; this.goal = key;
-      if (full) return [{ n: 'go', x: s.x, z: s.z, r: .1, goal: key, run: c.food < 20 && !this.sad }, { n: 'face', at: p }, { n: 'eat', k, d: k === 'food' ? 4.5 : 3.2, at: p }, ...(Math.random() < .4 ? [{ n: 'groom', d: rnd(3, 5) }] : [])];
+      if (full) return this.meal(b, p, s, { goal: key });
       if (Math.random() < .45) return [{ n: 'go', x: s.x, z: s.z, r: .12, goal: key }, { n: 'face', yaw: YAW_TO_YOU }, { n: 'meow', d: 2.4 }, { n: 'sit', d: 3 }]; return null;
     };
     if (c.water < 42 && c.water <= c.food + 5) q = visit('water') || (c.food < 42 ? visit('food') : null); else if (c.food < 42) q = visit('food') || (c.water < 42 ? visit('water') : null);
@@ -50,6 +50,13 @@ class Cat {
       q ||= [{ n: 'sit', d: rnd(3, 6) }];
     }
     if (this.spot && !STILL.includes(q[0].n) && !BUSY.includes(q[0].n)) q.unshift({ n: 'down' }); this.plan = q; return this.plan.shift();
+  }
+  /* a meal shows what the cat thinks of it. A favourite: it runs, eats fast and purrs. Something it can't stand: it sniffs, looks away, and only eats because it has to */
+  meal(h, p, s, o = {}) {
+    const c = this.save, k = h.k, id = h.load?.id, like = id ? tasteOf(c, id) : 0, need = k === 'food' ? c.food : c.water, go = { n: 'go', x: s.x, z: s.z, r: .1, goal: o.goal, run: !this.sad && (o.run && like >= 0 || like > 0 || need < 20) }, look = { n: 'face', at: p }, eat = { n: 'eat', k, h, like, at: p, d: (k === 'food' ? 4.5 : 3.2) * (like < 0 ? 1.7 : like > 0 ? .85 : 1) };
+    if (like > 0) return [go, look, eat, { n: 'groom', d: 2 }, { n: 'purr', d: 4, p: 'loaf' }];
+    if (like < 0) { const off = { n: 'face', yaw: Math.atan2(p.x - s.x, p.z - s.z) + 2.3 }, no = [go, look, { n: 'peer', d: 1.8, nose: id }, off, { n: 'sit', d: 2.5, turned: 1 }]; return need > 28 && Math.random() < .45 ? [...no, ...this.away(p), { n: 'sit', d: 9 }] : [...no, look, ...(k === 'food' && Math.random() < .5 ? [{ n: 'dig', d: 1.6 }] : []), eat]; }
+    return [go, look, eat, ...(Math.random() < .4 ? [{ n: 'groom', d: rnd(3, 5) }] : [])];
   }
   chase(item) { const b = item.p, a = Math.atan2(b.x - this.x, b.z - this.z); return [{ n: 'go', x: b.x - Math.sin(a) * .5, z: b.z - Math.cos(a) * .5, r: .14, run: 1 }, { n: 'face', at: b }, this.attack({ style: Math.random() < .4 ? 'pounce' : 'swipe', at: { x: b.x, z: b.z }, onHit: () => this.world.kick(this, item) })]; }
   attack({ style = 'swipe', at = null, onHit = null } = {}) { return { n: style === 'pounce' ? 'pounce' : 'attack', at, onHit }; }
@@ -153,12 +160,12 @@ class Cat {
       case 'dig': T = pose({ ...POSE.bow, pitch: .3, neck: .7, head: .5 }); { const q = Math.sin(this.t * 13); T.fly = .3 + q * .1; T.fry = .3 - q * .1; T.flz = .5; T.frz = .5; if (Math.floor(this.t * 5) !== this.fired) { this.fired = Math.floor(this.t * 5); w.fx('soil', this); if (here && this.fired % 2) w.sound('scratch'); } } rate = 22; break;
       case 'dip': T = pose(POSE.rear); T.neck = .1; T.head = .5; { const q = Math.max(0, Math.sin(this.t * 4)); T.fry = .72 - q * .12; T.frz = .34 + q * .14; if (Math.floor(this.t * 4 / 6.28 + .7) !== this.fired) { this.fired++; w.fx('drip', this); if (here) w.sound('lap'); } } rate = 12; break;
       case 'swat': { const b = s.item || { p: s.at }, a = Math.atan2(b.p.x - this.x, b.p.z - this.z), k = [.9, 1.6, 2.3], far = Math.hypot(b.p.x - this.x, b.p.z - this.z) > 1; T = pose(POSE.swat); if (this.t < .5) { T.fry = .05; T.frz = .2; } if (k.find(q => Math.abs(this.t - q) < .16)) { T.frz = .72; T.fry = .16; } if (!far) this.yaw += clamp(angle(this.yaw, a), -dt * 3, dt * 3); k.forEach((q, i) => { if (this.t >= q && this.fired <= i) { this.fired = i + 1; if (!far && !b.held) { s.onHit ? s.onHit(i) : w.kick(this, s.item, [.35, .6, 1.5][i]); w.sound('swish'); } } }); if (far && this.t > .6) done = true; rate = 18; break; }
-      case 'peer': T = pose({ ...POSE.sit, neck: .55, head: .6 }); T.tilt = wave(1.2) * .2; rate = 6; break;
+      case 'peer': T = pose({ ...POSE.sit, neck: .55, head: .6 }); T.tilt = wave(1.2) * .2; rate = 6; if (s.nose && !this.fired && this.t > 1.2) { this.fired = 1; if (here) { seenEating(c, s.nose); w.fx('puff', this); w.told(`${this.name} sniffs at the ${(FOODS[s.nose] || DRINKS[s.nose]).n.toLowerCase()} and looks away`, 30); w.fed(this); } } break;
       case 'stare': T = sitting(); T.head = -.12; T.eye = 1; T.ear = Math.sin(this.t * 1.7) > .8 ? .5 : 0; rate = 5; break;
       case 'watch2': { T = this.spot ? pose(POSE.loaf) : sitting(); T.yaw = wave(.9) * .35; T.side += wave(5) * .22; T.eye = 1; if (s.chat && Math.random() < dt * .5) { this.mouthT = .12; w.sound('trill', this.voice * 1.3); } rate = 7; break; }
       case 'duck': T = pose(POSE.duck); T.yaw = wave(1.3) * .4; T.hipX = Math.sin(this.t * 28) * .004; rate = 10; break;
       case 'glare': { const o = angle(this.yaw, Math.atan2(s.at.x - this.x, s.at.z - this.z)); this.yaw += clamp(o, -dt * 6, dt * 6); T = pose(s.calm ? POSE.sit : POSE.hiss); if (!s.calm) { T.hipX = Math.sin(this.t * 31) * .008; T.side += wave(5) * .25; } rate = 9; break; }
-      case 'eat': { const D = Math.atan2(s.at.x - this.x, s.at.z - this.z), e = 1 - Math.exp(-dt * 5), gap = .5; this.yaw += angle(this.yaw, D) * e; this.x += (s.at.x - Math.sin(D) * gap - this.x) * e; this.z += (s.at.z - Math.cos(D) * gap - this.z) * e; T = pose(POSE.eat); T.head += Math.sin(this.t * (s.k === 'food' ? 13 : 17)) * .09; if (!this.fired) { this.fired = 1; if (!(s.k === 'food' ? eatOnce(c, w.now()) : drinkOnce(c, w.now()))) { this.next(); return; } if (here) w.sound(s.k === 'food' ? 'crunch' : 'lap'); w.fed(this, s.k); } if (this.t % .5 < dt) w.fx(s.k === 'food' ? 'crumb' : 'drip', this); rate = 8; break; }
+      case 'eat': { const D = Math.atan2(s.at.x - this.x, s.at.z - this.z), e = 1 - Math.exp(-dt * 5), gap = .5; this.yaw += angle(this.yaw, D) * e; this.x += (s.at.x - Math.sin(D) * gap - this.x) * e; this.z += (s.at.z - Math.cos(D) * gap - this.z) * e; T = pose(POSE.eat); { const slow = s.like < 0, fast = s.like > 0; T.head += Math.sin(this.t * (s.k === 'food' ? 13 : 17) * (slow ? .4 : fast ? 1.3 : 1)) * .09; if (slow) { T.ear = .8; T.tail = -.5; if (this.t % 2.4 > 1.5) { T.neck -= .5; T.yaw = .5; } } if (fast) { T.tail = .9; T.side += wave(6) * .15; } } if (!this.fired) { this.fired = 1; const id = s.h?.load?.id; if (!(s.k === 'food' ? eatOnce(c, w.now(), s.h) : drinkOnce(c, w.now(), s.h))) { this.next(); return; } if (here) { w.sound(s.k === 'food' ? 'crunch' : 'lap'); if (id) seenEating(c, id); if (s.like > 0) { for (let i = 0; i < 3; i++) w.fx('heart', this); w.told(`${this.name} loves this. It is gone in no time`, 30); } } w.fed(this, s.k); } if (this.t % (s.like < 0 ? 1.2 : .5) < dt) w.fx(s.k === 'food' ? 'crumb' : 'drip', this); rate = 8; break; }
       case 'circles': case 'tail': { // round and round the rug, or round itself after its own tail
         const tail = s.n === 'tail', R = tail ? .16 : s.R || .72; if (!s.o) { s.o = [this.x - Math.cos(this.yaw) * R * s.dir, this.z + Math.sin(this.yaw) * R * s.dir]; s.a = this.yaw; } const v = tail ? 5.2 : 1.9 / R; s.a += dt * v * s.dir; this.yaw = s.a; const nx = s.o[0] + Math.cos(s.a) * R * s.dir, nz = s.o[1] - Math.sin(s.a) * R * s.dir; this.moveTo(nx, nz); if (Math.hypot(this.x - nx, this.z - nz) > .25 && !tail) done = true; this.ph += dt * (tail ? 2.4 : 2.2); T = gait(this.ph, true, false); if (tail) { T.bend = s.dir * 1.15; T.yaw = s.dir * .9; T.side = s.dir * .5; T.tail = .1; } rate = 24; break;
       }
@@ -202,6 +209,10 @@ class Cat {
       case 'land': { if (!s.a) s.a = [this.x, this.y, this.z]; const k = clamp(this.t / .3, 0, 1); this.x = lerp(s.a[0], s.x, k); this.z = lerp(s.a[2], s.z, k); this.y = lerp(s.a[1], s.y, k * k); T = k < 1 ? POSE.hop : POSE.crouch; rate = 20; if (k === 1 && !this.fired) { this.fired = 1; if (s.f != null) this.spot = s.f; w.sound('pat'); w.fx('puff', this); } done = this.t > .55; break; }
       case 'stay': T = pose(POSE[s.p]); if (s.p === 'stand') { T.tail = 1.3; T.curl = .1; } if (s.touch) { this.touchT -= dt; T.eye = .2; if (s.rub) { T.tilt = wave(3) * .35; T.yaw = wave(2.1) * .4; } if (s.p === 'flop' || s.p === 'back') { T.fry += wave(4) * .05; T.frz += wave(3) * .05; } done = this.touchT < 0 || s.max && this.t > s.max; } rate = 6; break;
       case 'watch': { const p = w.lure, a = p ? Math.atan2(p.x - this.x, p.z - this.z) : this.yaw, o = angle(this.yaw, a); if (this.spot == null) this.yaw += clamp(o, -dt * 2, dt * 2); T = pose(this.spot != null || this.has('lazy') ? POSE.loaf : POSE.crouch); T.yaw = clamp(o, -1, 1); if (p) { const u = clamp((p.y || 0) - this.y - .1, -.5, 1) * .55; T.head -= u; T.neck -= u * .5; } T.side += wave(6) * .3; T.ear = 0; T.eye = 1; if (!p) done = true; rate = 9; break; }
+      case 'crouch': T = pose(POSE.crouch); T.side += wave(12) * .3; T.hipX = Math.sin(this.t * 22) * .012; rate = 14; break;
+      case 'nibble': { // a treat held up by the player: s.lick is set while the tongue reaches it (home.js)
+        const p = w.treat; if (!p) { done = true; break; } const h = p.y - this.y, o = angle(this.yaw, Math.atan2(p.x - this.x, p.z - this.z)); if (this.spot == null) this.yaw += clamp(o, -dt * 3, dt * 3); T = pose(h > .72 && this.spot == null ? POSE.beg : POSE.sit); T.yaw = clamp(angle(this.yaw, Math.atan2(p.x - this.x, p.z - this.z)), -.8, .8);
+        if (h > .72) { T.head = -.25; if (!s.lick) { T.fly += wave(8) * .06; T.fry -= wave(8) * .06; } } else { const u = clamp((.55 - h) * 1.5, -.5, .9); T.neck += u * .6; T.head += u * .5; } if (s.nope) { T.yaw = T.yaw > 0 ? -.9 : .9; T.ear = .9; T.eye = .4; T.tail = -.4; } else { T.eye = s.lick ? .35 : 1; T.side += wave(s.lick ? 3 : 7) * .2; if (s.lick) { T.head += Math.sin(this.t * 15) * .13; this.mouthT = Math.sin(this.t * 15) > 0 ? .05 : 0; } } rate = 11; break; }
       case 'chasemore': { const b = s.item; this.plan = b.r === this.r && !b.held ? this.chase(b) : [{ n: 'sit', d: 3 }]; done = true; break; }
       default: done = true;
     }

@@ -24,17 +24,21 @@ const ROOM = (() => {
  const draw = () => { view.faces(K.faces()); view.draw(K.scene); };
  /* the things you can tap are real buttons laid over the picture */
  function lay() { $('spots').replaceChildren(); btns = new Map(); for (const o of K.things) add(o); }
- function add(o) { if (!o.tap || btns.has(o)) return; const b = el('button', 'spot', '<i class="want"></i>'); b.onpointerdown = e => grab(e, o); b.onclick = () => { if (dragged) return; if (focus) { if (focus === o) return game.unlook(); if (!card().classList.contains('small')) return; game.unlook(); } o.hop = calm ? 0 : 1; o.tap(); }; $('spots').append(b); btns.set(o, { b, i: b.firstChild, key: '' }); }
+ function add(own) { let o = own; if (!o.tap || btns.has(o)) return; const b = el('button', 'spot', '<i class="want"></i>'); b.onpointerdown = e => grab(e, aimed(e, o)); b.onclick = e => { if (dragged) return; if (e.detail) o = aimed(e, own); else o = own; if (focus) { if (focus === o) return game.unlook(); if (!card().classList.contains('small')) return; game.unlook(); } o.hop = calm ? 0 : 1; o.tap(); }; $('spots').append(b); btns.set(own, { b, i: b.firstChild, key: '' }); }
+ /* buttons and their bubbles overlap. A finger means the closest one that wants something, not the one that happens to lie on top */
+ const gap = (r, e) => Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)), mid = (r, e) => Math.hypot((r.left + r.right) / 2 - e.clientX, (r.top + r.bottom) / 2 - e.clientY);
+ const reachTo = (q, e) => { const r = q.b.getBoundingClientRect(), l = [gap(r, e) + mid(r, e) * .3]; if (!q.i.hidden) { const w = q.i.getBoundingClientRect(); l.push(gap(w, e) + mid(w, e) * .3); } return Math.min(...l); };
+ function aimed(e, o) { if (focus || !btns.has(o) || !R.crowded?.()) return o; let best = o, bd = reachTo(btns.get(o), e) - (o.bub ? 24 : 0); for (const [t, q] of btns) { if (t === o || q.b.hidden) continue; const d = reachTo(q, e) - (t.bub ? 24 : 0); if (d < bd && reachTo(q, e) < 34) { bd = d; best = t; } } return best; }
  function place() {
    for (const [o, q] of btns) if (!K.things.includes(o)) { q.b.remove(); btns.delete(o); } for (const o of K.things) if (o.tap && !btns.has(o)) add(o);
    const u = APP.scale, order = [...btns.keys()].sort((a, b) => a.z - b.z); for (const [o, q] of btns) { const off = !o.on || o.show === false, [x, y1] = view.project(V(o.x, o.y + (o.body && o.sit ? .9 : 0), o.z)), [, y0] = view.project(V(o.x, o.y + o.h, o.z)), w = Math.max(44, o.w * view.ppu * u), h = Math.max(44, (y1 - y0) * u); q.b.hidden = off; if (off) continue;
      q.b.style.cssText = `left:${Math.round(x * u - w / 2)}px;top:${Math.round(y1 * u - h)}px;width:${Math.round(w)}px;height:${Math.round(h)}px;z-index:${order.indexOf(o) + (o.isCat ? 40 : 1)}${o.drag ? ';touch-action:none' : ''}`;
-     const key = (o.bub || '') + (o.price || '') + (o.label || ''); if (key !== q.key) { q.key = key; q.b.setAttribute('aria-label', o.label || o.key); q.i.hidden = !o.bub; q.i.className = 'want' + (o.low ? ' low' : '') + (o.hot ? ' hot' : ''); if (o.bub) { q.i.innerHTML = art(o.bub, o.bub === 'coin' ? 'sm' : '') + (o.price || ''); dressArt(q.i); } } }
+     const key = (o.bub || '') + (o.price || '') + (o.label || '') + (o.hot ? 1 : 0); if (key !== q.key) { q.key = key; q.b.setAttribute('aria-label', o.label || o.key); q.i.hidden = !o.bub; q.i.className = 'want' + (o.low ? ' low' : '') + (o.hot ? ' hot' : ''); if (o.bub) { q.i.innerHTML = art(o.bub, o.bub === 'coin' ? 'sm' : '') + (o.price || ''); dressArt(q.i); } } }
  }
  /* dragging: pick a thing up and let go over whoever it is for. Tapping one and then the other works too */
  let drag = null, dragged = false; const ghost = $('ghost');
  function grab(e, o) { if (!o.drag || focus || drag) return; dragged = false; drag = { o, id: e.pointerId, x: e.clientX, y: e.clientY, on: false }; }
- const under = (e, from) => { let best = null, bd = 46; for (const [t, q] of btns) { if (!t.accept || t === from || q.b.hidden) continue; const r = q.b.getBoundingClientRect(), dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - 26 - e.clientY, 0, e.clientY - r.bottom), d = Math.hypot(dx, dy) + Math.hypot(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2) * .1; if (d < bd) { bd = d; best = t; } } return best; };
+ const under = (e, from) => { let best = null, bd = 60; for (const [t, q] of btns) { if (!t.accept || t === from || q.b.hidden) continue; const d = reachTo(q, e) - (t.likes?.(from) ? 34 : 0); if (d < bd) { bd = d; best = t; } } return best; };
  addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; const pic0 = drag.o.drag(); if (!pic0) { drag = null; dragged = true; setTimeout(() => dragged = false, 300); return; } drag.on = dragged = true; ghost.innerHTML = pic0[0] === '<' ? pic0 : art(pic0, 'big'); dressArt(ghost); drawPics(ghost); ghost.hidden = false; } const r = stage.getBoundingClientRect(); ghost.style.left = e.clientX - r.left + 'px'; ghost.style.top = e.clientY - r.top - 24 + 'px'; const t = under(e, drag.o); for (const [o, q] of btns) q.b.classList.toggle('over', o === t); });
  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; ghost.hidden = true; for (const [, q] of btns) q.b.classList.remove('over'); if (d.on) d.o.dropOn(n === 'pointerup' ? under(e, d.o) : null); setTimeout(() => dragged = false, 30); });
  APP.screens.room = {
@@ -49,6 +53,8 @@ const ROOM = (() => {
  };
  return { game, get kit() { return K; } };
 })();
+/* what the shopkeeper says about the thing that was tapped, or about the shelf */
+const talkLine = t => el('p', 'talk', `“${t}”`);
 /* a cat in a menu: a tile with its picture */
 const catTile = (c, on, sub, tap) => { const b = el('button', 'cattile', `${pic('cat', c.id)}<span>${esc(numbered(c))}</span>${sub ? `<small>${sub}</small>` : ''}`, tap); b.setAttribute('aria-pressed', !!on); return b; };
 const until = t => { const m = Math.max(1, Math.round((t - G.last) / 60e3)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
