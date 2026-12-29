@@ -88,6 +88,7 @@ Object.assign(ART, {
   gift: ['..kk.kk..', '.krrkrrk.', 'kkkkkkkkk', 'kwwwrwwwk', 'kwwwrwwwk', 'kkkkrkkkk', '.kwwrwwk.', '.kwwrwwk.', '.kkkkkkk.'],
   trophy: ['..kkkkkkk..', 'kkkyyyyykkk', 'k.kywyyyk.k', 'k.kywyyyk.k', '.kkyyyyykk.', '...kyyyk...', '....kyk....', '....kyk....', '...knnnk...', '...kkkkk...'],
   swords: ['kk.....kk', 'ksk...ksk', '.ksk.ksk.', '..ksksk..', '...ksk...', '..kskkk..', 'kkkk.kkkk', '.knk.knk.', 'kn.k.k.nk'],
+  window: ['kkkkkkkkkkk', 'kwwwwwwwwwk', 'kwttttwttwk', 'kwttttwttwk', 'kwwwwwwwwwk', 'kwttttwttwk', 'kwGGGGwGGwk', 'kwwwwwwwwwk', 'kkkkkkkkkkk', 'kwwwwwwwwwk', '.kkkkkkkkk.'],
   bath: ['.kkk......', '.k.k......', '.k..w.w...', '.k.w.w.w..', 'kkkkkkkkkk', 'kwwwwwwwwk', '.kwwwwwwk.', '.kwwwwwwk.', '..kkkkkk..', '..k....k..'],
   arrow: ['...k...', '..kwk..', '.kwwwk.', 'kkkwkkk', '..kwk..', '..kwk..', '..kkk..'],
   right: ['kk....', 'kwkk..', 'kwwwk.', 'kwwwwk', 'kwwwk.', 'kwkk..', 'kk....'],
