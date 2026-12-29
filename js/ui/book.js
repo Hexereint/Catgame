@@ -15,7 +15,6 @@ function catLog(kind = 'all') {
 }
 
 /* how to play, one short page for each part of the game: [icon, what, how] */
-const needy = n => PEDIGREE.concat(Object.keys(BREED_LIST).filter(k => BREED_LIST[k].arcade)).filter(k => needOf({ breed: k, traits: [] }) === n).map(k => BREED_LIST[k].n).join(', ');
 const BOOK = {
   Start: () => [
     ['food', 'Feed them', 'Tap Food and drag a pack onto the bowl. Cats eat about twice a day.'], ['water', 'Give water', 'Tap Water and drag it onto the water bowl. Water is free.'],
@@ -27,7 +26,6 @@ const BOOK = {
     ['eye', 'Look around', 'One finger moves the room when no tool is chosen. Two fingers always move and zoom.'], ['paw', 'Up close', 'Tap a cat with no tool chosen, or its picture on the left.']],
   Cats: () => [
     ['key', 'Four traits', 'Each cat shows its traits within a day. About 30 minutes of care does it too, even for the secret one. They add up, so take breaks.'], ['chatty', 'A name', 'A cat takes a name when you know all four traits. Some cats from the center already have one, and you can change it then.'],
-    ['smile', 'The smile', 'Next to the name of a cat that loves you completely. It takes seven good days, a name and all four traits.'], ['mood', 'Losing the smile', `Neglect costs love. Needy breeds lose the smile after one missed day: ${needy(2)}. Easy ones after three: ${needy(0)}. The others after two.`],
     ['clock', 'Growing older', 'A kitten grows up in about three days. Twenty years take about a month. Old cats sleep more, and never die.'], ['heart', 'Couples', 'A male and a female that get on well can become a couple. They stay close. There are no kittens from it.'],
     ['plaster', 'Ill or hurt', 'Two days without food, water or a brush make a cat ill. The vet in town helps.']],
   House: () => [
