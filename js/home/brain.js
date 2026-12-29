@@ -204,7 +204,7 @@ class Cat {
       }
       /* upright on the hind legs, hopping, with the front paws thrown out wide, then in */
       case 'joyhop': {
-        const u = this.t * 2.7, k = u % 1, air = Math.sin(k * Math.PI), wide = Math.floor(u) % 2 === 0, e = smooth(clamp(k * 3.2, 0, 1)), o = wide ? e : 1 - e; this.hopY = air * .15; this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 4, dt * 4); T = pose(POSE.joy); T.hly = T.hry = .035; T.hipY += air * .03; pointArms(T, CHEST.map((v, i) => lerp(v, OUT[i], o))); T.paw = o; T.tilt = wide ? .12 * e : -.12 * e; T.eye = o > .5 ? .15 : 1; T.side = wave(7) * .3; if (o > .5) this.mouthT = .06;
+        const u = this.t * 2.7, k = u % 1, air = Math.sin(k * Math.PI), side = Math.sin(u * Math.PI), o = smooth(clamp(this.t * 3.4, 0, 1)); /* the arms open once and stay open, like asking for a hug */ this.hopY = air * .15; this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 4, dt * 4); T = pose(POSE.joy); T.hly = T.hry = .035; T.hipY += air * .03; pointArms(T, CHEST.map((v, i) => lerp(v, HUG[i], o) + (i ? 0 : air * 7 * o))); T.paw = o; T.tilt = side * .1; T.eye = air > .45 ? .15 : 1; T.side = wave(7) * .3; if (o > .5) this.mouthT = .06;
         if (Math.floor(u) !== this.fired - 1) { this.fired = Math.floor(u) + 1; if (here) { if (!(this.fired % 2)) w.sound('pat'); if (this.fired % 3 === 1) w.fx('note', this); } } rate = 34; break;
       }
       case 'vibe': { const q = Math.abs(Math.sin(this.t * 5.4)); T = sitting(); T.head += q * .3 - .12; T.neck += q * .22 - .05; T.hipY += q * .008; T.tilt = Math.sin(this.t * 2.7) * .14; T.eye = .3; T.side += Math.sin(this.t * 5.4) * .2; if (Math.floor(this.t * 1.2) !== this.fired) { this.fired = Math.floor(this.t * 1.2); w.fx('note', this); } rate = 22; break; }

@@ -18,7 +18,7 @@ function standUp(q) {
 }
 /* key poses: [when, pose]. Each one is reached within "quick" seconds and then held */
 function dancePart(keys, t, len, quick) { let i = keys.length - 1; while (i > 0 && t < keys[i][0]) i--; const a = keys[(i + keys.length - 1) % keys.length][1], b = keys[i][1], end = i + 1 < keys.length ? keys[i + 1][0] : len, k = smooth(clamp((t - keys[i][0]) / Math.min(quick, end - keys[i][0]), 0, 1)), o = {}; for (const n in b) o[n] = lerp(a[n], b[n], k); return o; }
-const CHEST = [62, .42, -22], CROSSED = [70, .55, -34], OUT = [92, .99, 71];
+const CHEST = [62, .42, -22], CROSSED = [70, .55, -34], OUT = [92, .99, 71], HUG = [122, .97, 52];
 const JUSTICE = [
   [1.8, arms(CHEST)], [2.2, step2({ L: [150, .62, 20], R: CHEST, tilt: -.12 })], [2.7, step2({ L: [165, .99, 40], R: CHEST, tilt: .2, yaw: .25, lean: .08 })], [4.5, arms(CHEST)], [4.75, arms([25, .95, 45])], [5.05, arms([118, .5, -12], { head: -.3 })]
 ];
