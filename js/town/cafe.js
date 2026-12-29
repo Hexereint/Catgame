@@ -115,10 +115,10 @@ ROOMS.cafe = {
     /* two places on the floor for people who pet whoever sits next to them. They stay for a while, then somebody else gets a turn */
     const petter = (n, x, z, yaw, o) => { const g = k.person('petter' + n, { sit: 1, k: .74, x, y: -.36, z, yaw, w: .95, h: 1.7, reach: [-1, -.5], bend: [-.4, -.9], ...o, tap: () => game.say(staff[n] ? `“${staff[n].name} is purring!”` : '“Where are all the cats?”') }); g.add(g.body, new THREE.BoxGeometry(.95, .2, .5), 0x3f4a6c, 0, .82, .22); for (const q of [-1, 1]) g.add(g.body, new THREE.BoxGeometry(.26, .16, .22), INKY, q * .3, .8, .5); return g; };
     crew(); const PET_AT = [[-1.35, -4.0, .95], [1.6, -2.7, -1.25]], pets = [null, null]; let beat = 0, era = 0; /* era: goes up when a shift starts or ends, and everything the quiet cafe had planned is off */
-    const petSit = i => { if (i < staff.length) { const l = anyLook(); pets[i] = petter(i, ...PET_AT[i], l); pets[i].look = l; pets[i].stay = 14 + Math.random() * 14; } };
+    const petSit = i => { if (i < staff.length) { const l = anyLook(); pets[i] = petter(i, ...PET_AT[i], l); pets[i].wears = l; pets[i].stay = 14 + Math.random() * 14; } };
     async function petTurn(i) {
-      const e = era, g = pets[i], [x, z] = PET_AT[i]; pets[i] = null; k.drop(g); const w = walker(g.look, { x, z, yaw: 0 }); await steps([w], [[.1, -1.3], [.95, 3.85], [IN, 3.85], [IN, 7]], 2.6); if (e !== era) return; k.drop(w); strays.delete(w); await k.wait(2 + Math.random() * 7); if (e !== era || i >= staff.length) return;
-      const l = anyLook(), n = walker(l, { x: IN, z: 6.4, yaw: Math.PI }); await steps([n], [[IN, 3.85], [.95, 3.85], [.1, -1.3], [x, z]], 2.6); if (e !== era) return; k.drop(n); strays.delete(n); petSit(i); if (pets[i]) { pets[i].look = l; }
+      const e = era, g = pets[i], [x, z] = PET_AT[i]; pets[i] = null; k.drop(g); const w = walker(g.wears, { x, z, yaw: 0 }); await steps([w], [[.1, -1.3], [.95, 3.85], [IN, 3.85], [IN, 7]], 2.6); if (e !== era) return; k.drop(w); strays.delete(w); await k.wait(2 + Math.random() * 7); if (e !== era || i >= staff.length) return;
+      const l = anyLook(), n = walker(l, { x: IN, z: 6.4, yaw: Math.PI }); await steps([n], [[IN, 3.85], [.95, 3.85], [.1, -1.3], [x, z]], 2.6); if (e !== era) return; k.drop(n); strays.delete(n); petSit(i); if (pets[i]) { pets[i].wears = l; }
     }
 
     /* rowdy kids */
@@ -131,10 +131,10 @@ ROOMS.cafe = {
     /* the automatic cafe: visitors who only sit there, and a barista who walks each order over */
     const home = { x: 1.3, y: 0, z: 5.4 }, barista = k.person('barista', { ...home, yaw: -2.3, k: .78, h: 2.1, top: WHITE, apron: 0xb83b54, hair: 0x3a2a2c, style: 'tail', skin: 0xd9a47c, label: 'Barista', max: 58, reach: [-.6, -.6], bend: [-.8, -.8], tap: () => game.say(R ? '“You serve, I make the food.”' : `“I run the cafe while you are out. ${Math.round(cafeRate())}g an hour, for eight hours. Work a shift with me and you earn more.”`) });
     let auto = [], walking = 0; const plates = new Set();
-    const settleIn = ([i, s], look = anyLook()) => { const g = seated(look, TABLES[i], s); g.wait = 1 + Math.random() * 9; g.auto = 1; g.seat = [i, s]; g.look = look; g.times = 1 + Math.floor(Math.random() * 2); auto.push(g); };
+    const settleIn = ([i, s], look = anyLook()) => { const g = seated(look, TABLES[i], s); g.wait = 1 + Math.random() * 9; g.auto = 1; g.seat = [i, s]; g.wears = look; g.times = 1 + Math.floor(Math.random() * 2); auto.push(g); };
     function extras() { auto = []; for (const q of !staff.length ? [] : [[0, 0], [0, 1], [2, 0], [3, 1], [4, 0]].slice(0, 2 + staff.length)) settleIn(q); PET_AT.forEach((_, i) => petSit(i)); }
     /* a guest who had enough goes home, and a new one takes the chair a little later */
-    async function swap(g) { const e = era, t = TABLES[g.seat[0]]; auto = auto.filter(q => q !== g); k.drop(g); const w = walker(g.look, { x: way(t)[2][0], z: t.z, yaw: 0 }); await steps([w], [[way(t)[1][0], 3.85], [IN, 3.85], [IN, 7]], 2.6); if (e !== era) return; k.drop(w); strays.delete(w); await k.wait(3 + Math.random() * 8); if (e !== era) return; const l = anyLook(), n = walker(l, { x: IN, z: 6.4, yaw: Math.PI }); await steps([n], way(t), 2.6); if (e !== era) return; k.drop(n); strays.delete(n); settleIn(g.seat, l); }
+    async function swap(g) { const e = era, t = TABLES[g.seat[0]]; auto = auto.filter(q => q !== g); k.drop(g); const w = walker(g.wears, { x: way(t)[2][0], z: t.z, yaw: 0 }); await steps([w], [[way(t)[1][0], 3.85], [IN, 3.85], [IN, 7]], 2.6); if (e !== era) return; k.drop(w); strays.delete(w); await k.wait(3 + Math.random() * 8); if (e !== era) return; const l = anyLook(), n = walker(l, { x: IN, z: 6.4, yaw: Math.PI }); await steps([n], way(t), 2.6); if (e !== era) return; k.drop(n); strays.delete(n); settleIn(g.seat, l); }
     /* before and after a shift the room is empty */
     function sweep() { era++; later.length = 0; for (const g of [...auto, ...pets.filter(Boolean), ...strays, ...plates]) k.drop(g); auto = []; pets.fill(null); strays.clear(); plates.clear(); }
     extras();
