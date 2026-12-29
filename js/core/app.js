@@ -82,5 +82,5 @@ document.addEventListener('click', e => { if (e.target.closest('button')) sound(
 
 /* ---------- the loop ---------- */
 let last = 0, tickT = 0;
-function loopStep(dt) { APP.T += dt; if (!APP.cur || APP.moving) return; fx2.clearRect(0, 0, view.w, view.h); APP.cur.frame(dt); if ((tickT += dt) > 5) { tickT = 0; if (G && !APP.cur.still) { advanceTo(Date.now()); dailyXp(G.last); APP.cur.tick?.(); } if ((saveT += 5) >= 10) saveGame(); } }
+function loopStep(dt) { APP.T += dt; if (!APP.cur || APP.moving) return; HUNTS.behind(dt); fx2.clearRect(0, 0, view.w, view.h); APP.cur.frame(dt); if ((tickT += dt) > 5) { tickT = 0; if (G && !APP.cur.still) { advanceTo(Date.now()); dailyXp(G.last); APP.cur.tick?.(); } if ((saveT += 5) >= 10) saveGame(); } }
 function loop(t) { requestAnimationFrame(loop); if (document.hidden || t - last < 31) return; const dt = Math.min(.1, (t - last) / 1000); last = t; loopStep(dt); }
