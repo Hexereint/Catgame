@@ -114,7 +114,7 @@ function stepTime(ms, t, away) {
   // once a day: a filthy cat spreads its dirt one step, never past dirty
   const day = dayKey(t); if (G.dayNow !== day) { G.dayNow = day; G.stats.days++; for (const c of home) if (coatOf(c) === 4) { const o = home.filter(q => q !== c && coatOf(q) < 3 && q.extra?.id !== 'vita' && !(q.shine > t)); if (o.length) { const q = o[Math.floor(Math.random() * o.length)]; q.dirt = Math.min(3.4, Math.max(q.dirt + 1, [1, 2.05, 3][coatOf(q)])); } } }
   // pee: strays in their first week, or anybody when the litter is old. Spots that were only wiped are used again
-  for (const c of home) { const p = c.moved > 1 && t - c.moved < 7 * DAY ? .5 : litterOld() ? .35 : 0; if (p && Math.random() < p * d && G.spots.length < 6) { const again = G.spots.find(s => s.dry); if (again) again.dry = 0; else G.spots.push({ x: .8 + Math.random() * 6, z: .8 + Math.random() * 6, room: 0, dry: 0 }); } }
+  for (const c of home) { const p = c.moved > 1 && t - c.moved < 7 * DAY ? .5 : litterOld() ? .35 : 0; if (p && Math.random() < p * d && G.spots.length < 6) { const again = G.spots.find(s => s.dry); if (again) again.dry = 0; else G.spots.push({ x: .8 + Math.random() * (HOUSE[G.house.size].w - 2), z: .8 + Math.random() * (HOUSE[G.house.size].d - 2), room: 0, dry: 0 }); } }
   if (away && !G.awayMess && home.length && Math.random() < d * .5) { G.awayMess = 1; makeMess(); }
   // the cafe earns for eight hours, then waits for a visit
   const fee = CAFE[G.cafe.size], here = cafeWorkers(); if (here.length) { G.cafe.bank = Math.min(cafeCap(), G.cafe.bank + cafeRate() * h); const eat = cafeCats().length * 1.5 * d; G.cafe.feeder = Math.max(0, G.cafe.feeder - eat); }

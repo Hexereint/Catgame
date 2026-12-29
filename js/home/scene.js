@@ -1,4 +1,4 @@
-/* scene.js: the house itself. One room is on show at a time, and the player slides from room to room.
+/* scene.js: the house itself: one room, however big it gets.
    H is the little world the cats live in: brain.js asks it for toys, sounds and effects. */
 /* a theme is only colours and a floor pattern, so a new one is one more line. f floor, g gaps, w wall stripes, p panel, q panel inset, t trim, k curtains, d door */
 const THEMES = [
@@ -7,7 +7,7 @@ const THEMES = [
   { n: 'Seaside', p: 3800, pat: 'plank', f: [0xdcc7a0, 0xe6d3b0, 0xd2bb92], g: 0xae956c, w: [0x8cc3cf, 0xe8f3f0], v: 0xf4f7f4, q: 0xd9e6e6, t: 0xffffff, k: [0xe07a64, 0xec907a], d: 0xe07a64 },
   { n: 'Tea house', p: 4500, pat: 'mat', f: [0xa9b577, 0xb4bf84, 0x9fab6c], g: 0x5b4634, w: [0xeee2c6, 0xf3e9d1], v: 0xdcc59c, q: 0xf3e9d1, t: 0x6b4a34, k: [0x79936a, 0x88a278], d: 0x8a5a3c }
 ];
-const TM = {}; let SKY, HILL, LINE, GOOD, BAD, SOFT; const GRASS = [0x7fae6c, 0x8ab876, 0x76a564];
+const TM = {}; let SKY, HILL, LINE, GOOD, BAD, SOFT;
 function firstColours() { for (const k of ['f0', 'f1', 'f2', 'g', 'w0', 'w1', 'v', 'q', 't', 'k0', 'k1', 'd']) { const i = ownRow(0); TM[k] = dataMaterial(i, ROOM_ID); TM[k].userData.i = i; } SKY = flat(0x9fd0f0, ROOM_ID, 1); HILL = flat(0x77ab6c, ROOM_ID, 1); LAMP = flat(0xf7dfae, ROOM_ID, 1); LINE = flat(0xdfe9f4); GOOD = flat(0x7fd06c); BAD = flat(0xe4576b); SOFT = flat(0xb7c6dc); }
 const paintTheme = n => { const t = THEMES[n]; for (const k in TM) { const v = t[k[0]]; setRow(TM[k].userData.i, shades(Array.isArray(v) ? v[+k[1]] : v)); } };
 
@@ -50,32 +50,39 @@ const H = {
   setup() { firstColours(); H.light = sunLight(H.scene, 8); H.scene.add(H.shell, H.things, H.marks, H.grid, H.dirt, H.step, H.leafBox()); H.items = buildItems(H.scene); H.items.onHit((b, hit) => { sound(b.soft ? 'pat' : b.sound); if (hit > 1.4) { H.noise({ x: b.p.x, z: b.p.z, r: b.r }, .4); if (!b.toy && b.by && b.p.y < .3) { H.told(`${b.by.name} knocked the ${b.name} off`, 20); b.by = null; } } }); H.spats = scuffles(H); },
   step: new THREE.Group(), leaf: new THREE.Group(), parcel: new THREE.Group(),
   leafBox() { // the front door: seen from outside, so whoever stands on the step is in full view
-    const g = new THREE.Group(), B = builder(H.step, 6), L = builder(H.leaf, 6), P = builder(H.parcel, 6); H.step.position.set(toX(0, DOOR.x), 0, toZ(0, 8)); B.box(1.5, .16, .86, 0xa7a0a8, 0, -.24, .46, NC); B.box(1.4, .03, .76, 0xbab3b8, 0, -.08, .46, NC); for (const q of [-1, 1]) B.box(.1, 1.5, .12, TM.t, q * .52, -.05, .02); B.box(1.24, .12, .16, TM.t, 0, 1.42, .02); B.done();
+    const g = new THREE.Group(), B = builder(H.step, 6), L = builder(H.leaf, 6), P = builder(H.parcel, 6); B.box(1.5, .16, .86, 0xa7a0a8, 0, -.24, .46, NC); B.box(1.4, .03, .76, 0xbab3b8, 0, -.08, .46, NC); for (const q of [-1, 1]) B.box(.1, 1.5, .12, TM.t, q * .52, -.05, .02); B.box(1.24, .12, .16, TM.t, 0, 1.42, .02); B.done();
     L.box(.92, 1.4, .06, TM.d, .46, 0, 0); L.box(.5, .4, .07, TM.t, .46, .82, 0, NC); L.box(.42, .32, .08, 0xbfe0ea, .46, .86, 0, NC); L.box(.04, .32, .085, TM.t, .46, .86, 0, NC); L.box(.6, .42, .07, TM.q, .46, .18, 0, NC); L.box(.52, .34, .08, TM.d, .46, .22, 0, NC); L.ball(.045, 0xf0c25a, .82, .68, .05); L.done(); H.leaf.position.set(-.46, 0, .02); H.step.add(H.leaf);
     P.box(.52, .36, .42, 0xc99a62, 0, 0, 0); P.box(.09, .365, .425, 0xe8d3a0, 0, 0, 0, NC); P.box(.18, .1, .43, 0xfbf2e4, .15, .12, 0, NC); P.box(.09, .06, .02, 0xe4576b, 0, .365, 0, NC); P.done(); H.parcel.position.set(.1, -.04, .5); H.parcel.rotation.y = .25; H.step.add(H.parcel); return g;
   },
   room(r, theme = G.house.theme) {
-    H.shown = r; H.seen = theme; paintTheme(theme); wipeGroup(H.shell); wipeGroup(H.grid); const R = ROOMSIZE[r], W = R.w * SQ, D = R.d * SQ, X = W / 2, Z = D / 2, B = builder(H.shell, 6), L = builder(H.grid), pat = THEMES[theme].pat, F = n => R.garden ? GRASS[n % 3] : TM['f' + n % 3];
-    B.box(W, .3, D, R.garden ? 0x5d8a50 : TM.g, 0, -.303, 0, NC); H.step.visible = r === 0;
-    for (let i = 0; i < R.w; i++) for (let j = 0; j < R.d; j++) { const h = n => Math.floor(hash3(i + r * 9, j + 20, n) * 3), x = toX(r, i + .5), z = toZ(r, j + .5); if (R.garden || R.tiles || pat === 'tile') B.box(SQ - .05, .06, SQ - .05, R.tiles && pat === 'tile' ? F((i + j) % 2) : F(h(3)), x, -.06, z, NC); else if (pat === 'plank') for (const q of [-1, 1]) B.box(SQ - (i % 3 === (j + (q > 0)) % 3 ? .04 : 0), .06, SQ / 2 - .025, F(Math.floor(hash3(Math.floor((i + j + (q > 0)) / 3), j * 2 + q + 20, 5 + r) * 3)), x, -.06, z + q * SQ / 4, NC); else if (i % 2 === 0) B.box(SQ * 2 - .06, .06, SQ - (j % 2 ? .06 : 0), F((i / 2 + (j >> 1)) % 2), x + SQ / 2, -.06, z - (j % 2 ? .03 : 0), NC); if (R.garden && hash3(i, j, 8) > .82) B.box(.07, .05, .07, [0xf3e6c0, 0xf7a8b4][(i + j) % 2], x + .1, 0, z, NC); }
+    H.shown = r; H.seen = theme; H.soft = null; paintTheme(theme); wipeGroup(H.shell); wipeGroup(H.grid); const R = ROOMSIZE[r], W = R.w * SQ, D = R.d * SQ, X = W / 2, Z = D / 2, B = builder(H.shell, 6), L = builder(H.grid), big = R.w > 8, pat = THEMES[theme].pat, F = n => TM['f' + n % 3]; H.step.position.set(toX(0, DOOR.x), 0, Z);
+    B.box(W, .3, D, TM.g, 0, -.303, 0, NC);
+    for (let i = 0; i < R.w; i++) for (let j = 0; j < R.d; j++) { const h = n => Math.floor(hash3(i + r * 9, j + 20, n) * 3), x = toX(r, i + .5), z = toZ(r, j + .5); if (pat === 'tile') B.box(SQ - .05, .06, SQ - .05, F(h(3)), x, -.06, z, NC); else if (pat === 'plank') for (const q of [-1, 1]) B.box(SQ - (i % 3 === (j + (q > 0)) % 3 ? .04 : 0), .06, SQ / 2 - .025, F(Math.floor(hash3(Math.floor((i + j + (q > 0)) / 3), j * 2 + q + 20, 5 + r) * 3)), x, -.06, z + q * SQ / 4, NC); else if (i % 2 === 0) B.box(SQ * 2 - .06, .06, SQ - (j % 2 ? .06 : 0), F((i / 2 + (j >> 1)) % 2), x + SQ / 2, -.06, z - (j % 2 ? .03 : 0), NC); }
     for (let i = 0; i < R.w; i++) B.box(SQ - .04, .17, .03, F(i), toX(r, i + .5), -.24, Z + .015, NC); for (let i = 0; i < R.d; i++) B.box(.03, .17, SQ - .04, F(i), X + .015, -.24, toZ(r, i + .5), NC);
     for (let i = 1; i < R.w; i++) L.box(.025, .012, D, LINE, toX(r, i), .004, 0, NC); for (let i = 1; i < R.d; i++) L.box(W, .012, .025, LINE, 0, .004, toZ(r, i), NC);
-    const mat = (i, j, back) => { const x = toX(r, i + .5), z = toZ(r, j + .5); B.box(.46, .016, .46, 0xc9705c, x, 0, z, NC); for (let k = 0; k < 3; k++) B.box(.06, .02, .3 - k * .09, 0xfbf2e4, x + (back ? -1 : 1) * (k * .07 - .06), 0, z, NC); };
-    if (r) mat(...wayBack(r), 1); if (r < G.house.size) mat(...wayOn(r));
-    if (R.garden) { // a fence, bushes and two trees outside it
-      for (let i = 0; i < R.w * 1.5; i++) { B.box(.26, .8 + (i % 3 === 1 ? .08 : 0), .06, i % 2 ? 0xc99a62 : 0xb98850, -X + .18 + i * .37, 0, -Z - .06); if (i * .37 < D - .2) B.box(.06, .8 + (i % 3 === 1 ? .08 : 0), .26, i % 2 ? 0xc99a62 : 0xb98850, -X - .06, 0, -Z + .18 + i * .37); } for (const [x, z, s] of [[-X * .5, -Z - 1, 1], [X * .45, -Z - .9, .8], [-X - 1, 0, .9]]) { B.cyl(.12, .16, 1.3 * s, 0x8d5a4a, x, 0, z); B.ball(.75 * s, 0x5c9066, x, 1.6 * s, z); B.ball(.5 * s, 0x79ad6c, x + .3, 1.9 * s, z + .2); } for (let i = 0; i < 7; i++) B.ball(.3, i % 2 ? 0x5c9066 : 0x6b9a5a, -X + .9 + i * 1.25, .1, -Z - .3);
-    } else {
-      const HH = R.attic ? 2.1 : 3.5; for (const left of [true, false]) {
+    {
+      const HH = 3.5; for (const left of [true, false]) {
         const len = left ? D : W, n = Math.round(len / .275), w = len / n, at = (u, y, dw, h, d, c, out, o = NC) => left ? B.box(d, h, dw, c, -X - .05 + out, y, u, o) : B.box(dw, h, d, c, u, y, -Z - .05 + out, o);
         for (let i = 0; i < n; i++) at(-len / 2 + w * (i + .5), .75, w + .006, HH - .75, .1, i % 2 ? TM.w0 : TM.w1, 0); at(0, 0, len, .75, .1, TM.v, 0); const m = Math.round(len / .49); for (let i = 0; i < m; i++) at(-len / 2 + len / m * (i + .5), .19, .36, .42, .03, TM.q, .055); at(0, .74, len, .06, .05, TM.t, .07); at(0, 0, len, .1, .04, TM.t, .07); at(0, HH, len + .1, .08, .18, TM.t, .01);
-        if (R.attic) { const beams = Math.round(len / 1.6); for (let i = 0; i <= beams; i++) at(-len / 2 + len / beams * i, 0, .1, HH, .16, 0x8d5a4a, .02); for (let i = 0; i < 5; i++) at(0, HH + i * .24, len, .26, .1, i % 2 ? TM.w0 : TM.w1, .1 + i * .13); }
-        const win = (u, round) => { const y = 1.25; if (round) { const q = .62; B.put(new THREE.CylinderGeometry(q + .1, q + .1, .06, 24), TM.t, left ? -X + .02 : u, 1.5, left ? u : -Z + .02, { ...NC, rx: left ? 0 : Math.PI / 2, rz: left ? Math.PI / 2 : 0 }); B.put(new THREE.CylinderGeometry(q, q, .08, 24), SKY, left ? -X + .03 : u, 1.5, left ? u : -Z + .03, { ...NC, rx: left ? 0 : Math.PI / 2, rz: left ? Math.PI / 2 : 0 }); at(u, .9, .05, 1.2, .1, TM.t, .1); at(u, 1.47, 1.2, .05, .1, TM.t, .1); return; }
-          at(u, y - .1, 1.75, 1.75, .04, TM.t, .06); at(u, y, 1.57, 1.55, .05, SKY, .07); at(u, y, 1.57, .4, .055, HILL, .072); at(u, y, .05, 1.55, .06, TM.t, .08); at(u, y + .8, 1.57, .05, .06, TM.t, .08); at(u, y - .16, 1.95, .06, .3, 0xf6e8d4, .18, {}); if (theme || r) { for (const q of [-1, 1]) for (let i = 0; i < 3; i++) at(u + q * .95 + (i - 1) * .1, y - .1, .07, 1.95, .1, i % 2 ? TM.k0 : TM.k1, .1); at(u, y + 1.86, 2.4, .045, .045, 0x7a4a34, .12); } };
-        if (R.sun) { win(-1.05); win(1.05); } else if (R.attic) { for (const u of [-len * .28, len * .22]) win(u, 1); } else if (r) for (let u = -len / 2 + 1.7; u < len / 2 - 1; u += 2.7) win(u); else if (left) win(.1); else { at(-.35, 2.1, .56, .5, .02, 0xe4b4a2, .045); at(-.35, 2.66, .04, .04, .05, 0x5a3a30, .06); }
-        if (R.tiles && !left) { at(0, .75, len, .5, .03, 0xe8f0f0, .06); for (let i = 0; i < len / .3; i++) at(-len / 2 + .15 + i * .3, .75, .02, .5, .04, 0xbfd3d6, .065); }
+        const win = u => { const y = 1.25;
+          at(u, y - .1, 1.75, 1.75, .04, TM.t, .06); at(u, y, 1.57, 1.55, .05, SKY, .07); at(u, y, 1.57, .4, .055, HILL, .072); at(u, y, .05, 1.55, .06, TM.t, .08); at(u, y + .8, 1.57, .05, .06, TM.t, .08); at(u, y - .16, 1.95, .06, .3, 0xf6e8d4, .18, {}); if (theme || big) { for (const q of [-1, 1]) for (let i = 0; i < 3; i++) at(u + q * .95 + (i - 1) * .1, y - .1, .07, 1.95, .1, i % 2 ? TM.k0 : TM.k1, .1); at(u, y + 1.86, 2.4, .045, .045, 0x7a4a34, .12); } };
+        if (big) { const k = Math.floor((len - .4) / 2.7); for (let i = 0; i < k; i++) win((i - (k - 1) / 2) * len / k); } else if (left) win(.1); else { at(-.35, 2.1, .56, .5, .02, 0xe4b4a2, .045); at(-.35, 2.66, .04, .04, .05, 0x5a3a30, .06); }
       }
     }
     B.done(); L.done(); H.furnish(); H.dirtChanged(); plansChanged();
+  },
+  /* from far away the thin gaps in the floor would flicker, so they take almost the colour of the floor */
+  soften(far) { if (H.soft === far) return; H.soft = far; const t = THEMES[H.seen]; setRow(TM.g.userData.i, shades(far ? mixHex(t.f[0], t.g, .15) : t.g)); },
+  /* more floor: the middle of the room moves, so everything that is counted from the middle moves with it */
+  grow(size) {
+    const a = HOUSE[G.house.size], b = HOUSE[size], dx = (a.w - b.w) / 2 * SQ, dz = (a.d - b.d) / 2 * SQ; if (H.spats.now) H.spats.stop(H.spats.now.a); G.house.size = size; plansChanged();
+    for (const c of H.cats) { c.x += dx; c.z += dz; c.was = null; if (c.spot == null || c.busy) { c.spot = null; c.y = 0; } c.start([{ n: c.spot != null ? 'loaf' : 'sit', d: rnd(2, 5) }]); } for (const i of H.items.list) { i.p.x += dx; i.p.z += dz; } for (const g of G.gifts || []) { g.x += dx; g.z += dz; } for (const m of G.mess) if (m.set) { m.px += dx; m.pz += dz; }
+    H.room(0); return [dx, dz];
+  },
+  /* saves from when a bigger house meant more rooms: everything moves into the one room, or into Storage when it does not fit */
+  oneRoom() {
+    for (const f of G.house.items.filter(f => f.room)) { G.house.items.splice(G.house.items.indexOf(f), 1); const p = findPlace(0, f.kind, f.x, f.z, f.turn); if (p) { Object.assign(f, { x: p.x, z: p.z, turn: p.turn, room: 0 }); G.house.items.push(f); plansChanged(); } else G.house.store.push(f.kind); }
+    for (const m of G.mess) if (m.room) { m.room = 0; m.set = 0; } for (const s of G.spots) s.room = 0; for (const g of G.gifts || []) if (g.room) { Object.assign(g, freeSpot(0)); g.room = 0; }
   },
   /* the pieces of the room on show, what is in the bowls, and the loose things */
   furnish() {
@@ -96,4 +103,4 @@ const H = {
   sky() { const L = lightAt(hourOf(Date.now())); repaint(SKY, L.sky); repaint(HILL, L.hill); repaint(LAMP, new THREE.Color(L.night > .35 ? 0xffe9a8 : 0xe9cfa4)); view.back.set(L.back); this.back = view.back.clone(); return L; }
 };
 const giftModel = k => { const g = new THREE.Group(), B = builder(g, 8), Q = { id: TOY_ID }; ({ mouse() { B.put(new THREE.SphereGeometry(.07, 10, 8).scale(.8, .7, 1.5), 0x9a94a4, 0, 0, 0, Q); for (const q of [-1, 1]) B.ball(.028, 0xf0a9b0, q * .04, .04, .07, Q); B.box(.012, .012, .16, 0xf0a9b0, .02, -.03, -.16, { ...Q, ry: .4 }); }, bird() { B.put(new THREE.SphereGeometry(.075, 10, 8).scale(.8, .7, 1.4), 0x7f92b0, 0, 0, 0, Q); B.ball(.045, 0x5f7090, 0, 0, .11, Q); B.box(.02, .02, .05, 0xf0c25a, 0, 0, .16, Q); B.box(.2, .02, .08, 0x5f7090, 0, .02, -.01, Q); }, fish() { B.put(new THREE.SphereGeometry(.07, 10, 8).scale(.5, .8, 1.7), 0x8fb4cc, 0, 0, 0, Q); B.box(.02, .1, .06, 0x6a92ac, 0, -.05, -.14, Q); }, moth() { B.box(.03, .03, .1, 0xe9d9c0, 0, 0, 0, Q); for (const q of [-1, 1]) B.box(.1, .015, .08, 0xc98a6a, q * .06, .01, 0, Q); }, leaf() { B.box(.09, .015, .14, 0xc98a2c, 0, 0, 0, { ...Q, ry: .4 }); B.box(.01, .02, .2, 0x7a4a34, 0, 0, 0, { ...Q, ry: .4 }); }, sock() { B.box(.08, .05, .16, 0xe4576b, 0, 0, 0, Q); B.box(.08, .05, .08, 0xfbf2e4, .06, 0, .08, Q); } })[k]?.(); B.done(); return g; };
-const themePic = i => PIC['H' + i] ||= (() => { const r = H.shown, t = H.seen; H.room(0, i); const c = studio(62, 58, s => { const up = [H.shell, H.step]; up.forEach(g => s.add(g)); view.turn(TILT_HOME, YAW); view.back.set(0xbfe0f2); view.aim(V(0, 1.15, 0), 9.4, 0); view.faces([]); }); H.scene.add(H.shell, H.step); H.room(r, t); return c; })();
+const themePic = i => PIC['H' + i] ||= (() => { const r = H.shown, t = H.seen; planAs = 0; H.room(0, i); const c = studio(62, 58, s => { const up = [H.shell, H.step]; up.forEach(g => s.add(g)); view.turn(TILT_HOME, YAW); view.back.set(0xbfe0f2); view.aim(V(0, 1.15, 0), 9.4, 0); view.faces([]); }); H.scene.add(H.shell, H.step); planAs = null; H.room(r, t); return c; })();

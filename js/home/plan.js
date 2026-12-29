@@ -1,29 +1,27 @@
-/* plan.js: the rooms of the house as a floor plan, and how a cat finds its way across them.
-   Places are counted in squares from the back left corner. Each room is drawn around its own middle. */
-const ROOMSIZE = [
-  { n: 'Living room', w: 8, d: 8 }, { n: 'Sun room', w: 8, d: 8, sun: 1 }, { n: 'Kitchen', w: 12, d: 11, tiles: 1 }, { n: 'Garden', w: 16, d: 16, garden: 1 }, { n: 'Attic', w: 24, d: 21, attic: 1 }
-];
-/* the front door is on the lower left edge of the living room. The two squares inside it stay empty */
-const DOOR = { x: 2, squares: [[1, 7], [2, 7]] };
-const wayOn = r => { const R = ROOMSIZE[r]; return [R.w - 1, Math.min(3, R.d - 2)]; }, wayBack = r => [0, ROOMSIZE[r].d - 2];
-const keepFree = r => [...(r === 0 ? DOOR.squares : [wayBack(r), [1, ROOMSIZE[r].d - 2]]), ...(r + 1 < ROOMSIZE.length && r < G.house.size ? [wayOn(r), [ROOMSIZE[r].w - 2, wayOn(r)[1]]] : [])];
+/* plan.js: the floor plan of the house, and how a cat finds its way across it.
+   Places are counted in squares from the back left corner, and the room is drawn around its own middle.
+   The house is always one room. A bigger house is the same room with more floor in front and to the right, so nothing the player placed moves. */
+let planAs = null; // draws a sample room of another size, for the theme pictures
+const houseNow = () => HOUSE[planAs ?? G?.house.size ?? 0], ROOMSIZE = [{ get w() { return houseNow().w; }, get d() { return houseNow().d; } }];
+/* the front door is on the lower left edge. The two squares inside it stay empty */
+const DOOR = { x: 2, get squares() { const z = ROOMSIZE[0].d - 1; return [[1, z], [2, z]]; } }, keepFree = () => DOOR.squares;
 const toX = (r, x) => (x - ROOMSIZE[r].w / 2) * SQ, toZ = (r, z) => (z - ROOMSIZE[r].d / 2) * SQ, sqAt = (r, X, Z) => [Math.floor(X / SQ + ROOMSIZE[r].w / 2), Math.floor(Z / SQ + ROOMSIZE[r].d / 2)];
 const itemsIn = r => G.house.items.filter(f => (f.room || 0) === r), insideRoom = (r, [i, j]) => i >= 0 && j >= 0 && i < ROOMSIZE[r].w && j < ROOMSIZE[r].d;
 /* squares that are taken. flat things (rugs, mats) only get in each other's way */
 function taken(r, skip, flat) { const s = new Set(); for (const f of itemsIn(r)) if (f !== skip && !!FURN[f.kind].flat === !!flat) for (const c of squares(f)) s.add(c[0] + ',' + c[1]); if (!flat) for (const c of keepFree(r)) s.add(c[0] + ',' + c[1]); return s; }
-function fits(r, f) { const t = taken(r, f, FURN[f.kind].flat); return squares(f).map(c => [c, insideRoom(r, c) && !t.has(c[0] + ',' + c[1])]); }
-const fitsWell = (r, f) => fits(r, f).every(c => c[1]);
+function fits(r, f, t = taken(r, f, FURN[f.kind].flat)) { return squares(f).map(c => [c, insideRoom(r, c) && !t.has(c[0] + ',' + c[1])]); }
+const fitsWell = (r, f, t) => fits(r, f, t).every(c => c[1]);
 /* the nearest free place for a new piece, or null when the room is full */
-function findPlace(r, kind, x, z, turn = 0) { const R = ROOMSIZE[r], f = { kind, x, z, turn, room: r }, l = []; for (let i = 0; i <= R.w; i += .5) for (let j = 0; j <= R.d; j += .5) l.push([i, j]); l.sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z)); for (const t of [turn, (turn + 2) % 8]) for (const [i, j] of l) { f.turn = t; f.x = i; f.z = j; settle(f); if (fitsWell(r, f)) return f; } return null; }
+function findPlace(r, kind, x, z, turn = 0) { const R = ROOMSIZE[r], f = { kind, x, z, turn, room: r }, l = [], full = taken(r, null, FURN[kind].flat); for (let i = 0; i <= R.w; i += .5) for (let j = 0; j <= R.d; j += .5) l.push([i, j]); l.sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z)); for (const t of [turn, (turn + 2) % 8]) for (const [i, j] of l) { f.turn = t; f.x = i; f.z = j; settle(f); if (fitsWell(r, f, full)) return f; } return null; }
 
 /* ---------- walking ---------- */
 const WALK = {}; let walkV = 0;
 const plansChanged = () => { walkV++; };
 function grid(r) {
-  const c = WALK[r]; if (c && c.v === walkV && c.size === G.house.size) return c; const R = ROOMSIZE[r], block = new Uint8Array(R.w * R.d);
+  const c = WALK[r]; if (c && c.v === walkV && c.size === G.house.size) return c; const R = { w: ROOMSIZE[r].w, d: ROOMSIZE[r].d }, block = new Uint8Array(R.w * R.d);
   for (const f of itemsIn(r)) if (!FURN[f.kind].flat) for (const [i, j] of squares(f)) if (insideRoom(r, [i, j])) block[j * R.w + i] = 1;
   // squares that cannot be reached from the way in count as taken, so nobody sets off for them
-  const seen = new Uint8Array(R.w * R.d), [sx, sz] = r ? wayBack(r) : [2, 7], q = [sz * R.w + sx]; block[q[0]] = 0; seen[q[0]] = 1; while (q.length) { const k = q.pop(), i = k % R.w, j = (k - i) / R.w; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, z = j + b, n = z * R.w + x; if (x < 0 || z < 0 || x >= R.w || z >= R.d || seen[n] || block[n]) continue; seen[n] = 1; q.push(n); } }
+  const seen = new Uint8Array(R.w * R.d), [sx, sz] = DOOR.squares[1], q = [sz * R.w + sx]; block[q[0]] = 0; seen[q[0]] = 1; while (q.length) { const k = q.pop(), i = k % R.w, j = (k - i) / R.w; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, z = j + b, n = z * R.w + x; if (x < 0 || z < 0 || x >= R.w || z >= R.d || seen[n] || block[n]) continue; seen[n] = 1; q.push(n); } }
   const free = []; for (let k = 0; k < block.length; k++) if (seen[k]) free.push(k); return WALK[r] = { v: walkV, size: G.house.size, R, block, seen, free };
 }
 const openAt = (r, i, j) => { const g = grid(r); return i >= 0 && j >= 0 && i < g.R.w && j < g.R.d && !!g.seen[j * g.R.w + i]; };
