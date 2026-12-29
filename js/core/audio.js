@@ -1,4 +1,6 @@
-/* Music and cat samples share the existing phone gesture and Sound setting. */
+/* Music and cat samples share the existing phone gesture and Sound setting. Everything goes through one of three groups, each with its own slider. */
+let group = null, into = null; const VOICES = ['meow', 'trill', 'hiss', 'growl', 'sneeze', 'snore', 'purr'];
+function mix() { if (!group) return; const s = typeof G !== 'undefined' && G ? G.set : {}; for (const [k, v] of [['music', s.music], ['voice', s.voice], ['fx', s.fx]]) group[k].gain.setTargetAtTime(((v ?? 100) / 100) ** 2, ac.currentTime, .03); }
 let music = null, loadingMusic = null, theme = 'cafe';
 const enemyVoices = {
   beetle: ['bug', 1], moth: ['bug', .76], roach: ['bug', 1.4],
@@ -7,11 +9,13 @@ const enemyVoices = {
   pigeon: ['pigeon', 1], bandit: ['raccoon', 1]
 };
 let nextCall = 0;
+const CALL_WORD = { bug: 'buzz', burr: 'rustle', sparrow: 'tweet', frog: 'ribbit', rat: 'squeak', pigeon: 'coo coo', raccoon: 'raccoon chatter' };
 function enemyCall(kind) {
+  if (enemyVoices[kind]) caption(CALL_WORD[enemyVoices[kind][0]]);
   if (!ac || !audioEnabled() || !enemyVoices[kind] || ac.currentTime < nextCall) return;
   const [clip, rate] = enemyVoices[kind];
   nextCall = ac.currentTime + .7;
-  playCall(clip, rate, .28);
+  playCall(clip, rate, .28, 'fx');
 }
 function sample(name) {
   if (!calls.has(name)) calls.set(name, loadClip(name).catch(() => null));
@@ -26,14 +30,14 @@ function screenAudio(screen, arg) {
   nextCall = 0;
   syncAudio();
 }
-async function playCall(name, rate, volume) {
+async function playCall(name, rate, volume, to = 'voice') {
   const screen = theme, buffer = await sample(name);
   if (!buffer || screen !== theme || !audioEnabled() || ac.state !== 'running') return;
   const source = ac.createBufferSource(), gain = ac.createGain();
   source.buffer = buffer;
   source.playbackRate.value = rate;
   gain.gain.value = volume;
-  source.connect(gain).connect(ac.destination);
+  source.connect(gain).connect(group[to]);
   activeCalls.add(source);
   source.onended = () => activeCalls.delete(source);
   if (name === 'purr') gain.gain.setTargetAtTime(0, ac.currentTime + 1, .1);
@@ -82,7 +86,7 @@ function syncAudio() {
     source.buffer = buffer;
     source.loop = true;
     gain.gain.value = 0;
-    source.connect(gain).connect(ac.destination);
+    source.connect(gain).connect(group.music);
     music = { name, source, gain };
     source.start();
     gain.gain.setTargetAtTime(.17, t, .15);
@@ -105,7 +109,7 @@ async function catCall(pitch, base, trill, fallback) {
     source.playbackRate.linearRampToValueAtTime(rate * 1.12, t + .25);
   }
   gain.gain.value = trill ? .26 : .38;
-  source.connect(gain).connect(ac.destination);
+  source.connect(gain).connect(group.voice);
   if (activeCalls.size >= 3) activeCalls.values().next().value.stop();
   activeCalls.add(source);
   source.onended = () => activeCalls.delete(source);
@@ -113,15 +117,17 @@ async function catCall(pitch, base, trill, fallback) {
 }
 
 let ac = null, purrG = null;
-function audio() { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { } if (ac?.state === 'suspended') ac.resume().catch(() => { }); syncAudio(); }
+function audio() { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); group = {}; for (const k of ['music', 'voice', 'fx']) (group[k] = ac.createGain()).connect(ac.destination); into = group.fx; mix(); } catch { } if (ac?.state === 'suspended') ac.resume().catch(() => { }); syncAudio(); }
 addEventListener('pointerdown', audio, { capture: true }); addEventListener('keydown', audio, { capture: true });
 const rnd = (a, b) => a + Math.random() * (b - a);
-function tone(f, d, o = {}) { const t = ac.currentTime + (o.at || 0), g = ac.createGain(), s = ac.createOscillator(); s.type = o.type || 'triangle'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v || .1, t + .012); g.gain.exponentialRampToValueAtTime(.0004, t + d); s.connect(g).connect(ac.destination); s.start(t); s.stop(t + d + .02); }
-function noise(d, f, o = {}) { const t = ac.currentTime + (o.at || 0), n = ac.createBufferSource(), bf = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), q = bf.getChannelData(0); for (let i = 0; i < q.length; i++) { const u = i / q.length; q[i] = (Math.random() * 2 - 1) * (o.beat ? Math.pow(1 - (u * d * o.beat % 1), 6) : Math.sin(Math.pow(u, .5) * Math.PI)); } const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = o.high ? 'highpass' : 'bandpass'; b.frequency.value = f; g.gain.value = o.v || .1; n.buffer = bf; n.connect(b).connect(g).connect(ac.destination); n.start(t); }
+function tone(f, d, o = {}) { const t = ac.currentTime + (o.at || 0), g = ac.createGain(), s = ac.createOscillator(); s.type = o.type || 'triangle'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v || .1, t + .012); g.gain.exponentialRampToValueAtTime(.0004, t + d); s.connect(g).connect(into); s.start(t); s.stop(t + d + .02); }
+function noise(d, f, o = {}) { const t = ac.currentTime + (o.at || 0), n = ac.createBufferSource(), bf = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), q = bf.getChannelData(0); for (let i = 0; i < q.length; i++) { const u = i / q.length; q[i] = (Math.random() * 2 - 1) * (o.beat ? Math.pow(1 - (u * d * o.beat % 1), 6) : Math.sin(Math.pow(u, .5) * Math.PI)); } const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = o.high ? 'highpass' : 'bandpass'; b.frequency.value = f; g.gain.value = o.v || .1; n.buffer = bf; n.connect(b).connect(g).connect(into); n.start(t); }
 function sound(kind, f = 1, base = f) {
+  if (APP.name !== 'hunt' || !BUSY_HUNT.includes(kind)) caption(CAPS[kind]);
   if (!ac || ac.state !== 'running' || (typeof G !== 'undefined' && G && !G.set.sound)) return;
+  into = VOICES.includes(kind) ? group.voice : group.fx;
   const t = ac.currentTime, S = {
-    meow() { const p = f > 20 ? f : 600, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(), d = rnd(.4, .7), up = rnd(1.05, 1.25); o.type = 'sawtooth'; b.type = 'bandpass'; b.Q.value = 2.5; o.frequency.setValueAtTime(p * .75, t); o.frequency.linearRampToValueAtTime(p * up, t + d * .3); o.frequency.linearRampToValueAtTime(p * .62, t + d); b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(2100, t + d * .35); b.frequency.linearRampToValueAtTime(700, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .07); g.gain.linearRampToValueAtTime(0, t + d); o.connect(b).connect(g).connect(ac.destination); o.start(t); o.stop(t + d); },
+    meow() { const p = f > 20 ? f : 600, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(), d = rnd(.4, .7), up = rnd(1.05, 1.25); o.type = 'sawtooth'; b.type = 'bandpass'; b.Q.value = 2.5; o.frequency.setValueAtTime(p * .75, t); o.frequency.linearRampToValueAtTime(p * up, t + d * .3); o.frequency.linearRampToValueAtTime(p * .62, t + d); b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(2100, t + d * .35); b.frequency.linearRampToValueAtTime(700, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .07); g.gain.linearRampToValueAtTime(0, t + d); o.connect(b).connect(g).connect(group.voice); o.start(t); o.stop(t + d); },
     trill() { for (let i = 0; i < 5; i++) tone((f > 20 ? f : 600) * (.9 + i * .06), .07, { at: i * .055, v: .05, type: 'sawtooth' }); }, hiss: () => noise(.75, 3200, { high: 1, v: .07 }), growl() { for (let i = 0; i < 9; i++) tone(rnd(80, 100), .07, { at: i * .06, v: .06, type: 'sawtooth' }); }, sneeze() { noise(.09, 1500, { v: .1 }); noise(.16, 2600, { v: .16, at: .16 }); }, snore() { noise(.5, 240, { v: .05 }); },
     swish: () => noise(.16, 2400), scratch: () => noise(.16, 3300), pat: () => noise(.14, 320, { v: .2 }), crunch: () => noise(.5, 1700, { beat: 6 }), lap: () => noise(.5, 700, { beat: 5 }), pour: () => noise(.8, 2600, { beat: 9 }), splash() { noise(.5, 900, { v: .2 }); tone(500, .3, { to: 160, v: .05 }); }, spray: () => noise(.35, 4200, { high: 1, v: .06 }), wipe: () => noise(.22, 1100, { v: .06 }),
     clink() { tone(1850, .22, { v: .05 }); tone(2930, .2, { v: .03 }); }, thud: () => tone(120, .13, { to: 60, v: .25, type: 'sine' }), step: () => noise(.05, 300, { v: .05 }), knock() { for (let i = 0; i < 3; i++) tone(170, .08, { at: i * .16, to: 90, v: .16 }); }, door() { noise(.12, 500, { v: .1 }); tone(1300, .5, { at: .1, v: .04 }); tone(1750, .5, { at: .22, v: .04 }); },
@@ -136,6 +142,7 @@ function sound(kind, f = 1, base = f) {
 }
 let purrWanted = false, purrLoading = false;
 function purr(on) {
+  if (on) caption(CAPS.purr);
   purrWanted = !!(on && ac && audioEnabled());
   if (purrG) {
     purrG.gain.setTargetAtTime(purrWanted ? .45 : 0, ac.currentTime, .08);
@@ -149,7 +156,7 @@ function purr(on) {
       source.loop = true;
       purrG = ac.createGain();
       purrG.gain.value = 0;
-      source.connect(purrG).connect(ac.destination);
+      source.connect(purrG).connect(group.voice);
       source.start();
       purr(true);
     });

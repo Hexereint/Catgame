@@ -188,6 +188,8 @@ function buildAlley(scene) {
   for (const [x, y, s] of [[.1, 9.2, .5], [1.1, 7.4, .32]]) { for (const [a, b, r] of [[0, 0, 1], [1.2, -.2, .75], [-1.2, -.25, .7]]) put(new THREE.CircleGeometry(r * s, 16), puff, x + a * s, y + b * s, -5.3, NC); box(3.6 * s, .5 * s, .002, puff, x, y - .86 * s, -5.3, NC); }
   [[-.1, .5, 4.4, 0xaebfcc], [.33, .42, 5.0, 0xa3b5c4], [.72, .4, 4.6, 0xb4c6d0], [1.1, .5, 5.2, 0xa9bac8]].forEach(([x, w, h, c]) => box(w, h + 1.1, .01, c, x, 0, -5.1, NC));
 
+  /* on a wide screen the houses on both sides go on, dark and out of the light */
+  for (const [x, c, d] of [[-9.46, 0x5d4236, 0x3a2c30], [8.66, 0x5d4236, 0x3a2c30]]) { box(10, 26, .02, c, x, -8, 4.2, NC); for (let i = 0; i < 13; i++) box(10, .07, .02, d, x, -8 + i * 2, 4.22, NC); }
   T.warp = alleyPoint; at(0, 0);
   const round = (x, y, z, f) => { const s = ALLEY.at(z), p = alleyPoint(x, y, z); T.warp = (a, b, c) => [p[0] + (a - x) * s, p[1] + (b - y) * s - (c - z) * s * s * (ALLEY.EY - y) / ALLEY.F, p[2] + (c - z) * s * s]; f(); T.warp = alleyPoint; }; // round things keep their shape near the edges
   /* ground: worn paving, a gutter down each side */

@@ -10,16 +10,19 @@ const gold = n => art('coin', 'sm') + money(n);
 const flat = (() => { const known = new Map(); return (c, id = ROOM_ID, own) => { const k = c + '/' + id; if (own || !known.has(k)) { const m = dataMaterial(own ? ownRow(c) : row(c), id, false); if (own) return m; known.set(k, m); } return known.get(k); }; })();
 
 const APP = {
-  screens: {}, cur: null, name: '', T: 0, scale: 2,
+  screens: {}, cur: null, name: '', T: 0, scale: 2, real: 2, zoom: 1, wide: false,
   async go(name, arg) {
     const s = APP.screens[name]; if (APP.moving) return; APP.moving = true; const slow = s.load && s.load(arg); closeAsk(); if (slow) { $('load').hidden = false; $('loadText').textContent = s.loadText?.(arg) || 'One moment'; await Promise.all([slow, new Promise(r => setTimeout(r, 60))]); }
-    try { if (APP.cur) APP.cur.leave?.(); purr(false); $('ui').replaceChildren(); $('spots').replaceChildren(); stage.className = ''; fx2.clearRect(0, 0, view.w, view.h); APP.cur = s; APP.name = name; stage.dataset.screen = name; await s.enter(arg); screenAudio(name, arg); saveGame(); } finally { APP.moving = false; $('load').hidden = true; }
+    try { if (APP.cur) APP.cur.leave?.(); purr(false); $('ui').replaceChildren(); $('spots').replaceChildren(); stage.className = APP.wide ? 'wide' : ''; fx2.clearRect(0, 0, view.w, view.h); APP.cur = s; APP.name = name; stage.dataset.screen = name; await s.enter(arg); screenAudio(name, arg); saveGame(); } finally { APP.moving = false; $('load').hidden = true; }
   },
   resize() {
-    const d = devicePixelRatio || 1, w = stage.clientWidth, h = stage.clientHeight, k = Math.max(1, Math.round(w * d / 200)), lw = Math.ceil(w * d / k), lh = Math.ceil(h * d / k); view.size(lw, lh); fxCv.width = lw; fxCv.height = lh; APP.scale = k / d; for (const c of [$('view'), fxCv]) { c.style.width = lw * k / d + 'px'; c.style.height = lh * k / d + 'px'; } APP.cur?.resize?.();
+    /* the buttons are made for a phone. A bigger screen shows them bigger, and a very small one or a phone on its side shows them smaller */
+    const d = devicePixelRatio || 1, F = $('frame'), W = F.clientWidth, HH = F.clientHeight, big = Math.min(HH / 820, W / 430), z = big > 1 ? big : W > HH && HH < 620 ? Math.max(.5, HH / 620) : Math.min(1, W / 340), w = W / z, h = HH / z; APP.zoom = z; stage.style.width = w + 'px'; stage.style.height = h + 'px'; stage.style.transform = z === 1 ? '' : `scale(${z})`; stage.classList.toggle('wide', APP.wide = w > 600);
+    /* phone: how much of the width a phone would have. Cameras measure with it, so a wide screen shows more around the same picture */
+    const phone = Math.min(w, Math.max(430, h * .6)), k = Math.max(1, Math.round(phone * z * d / 200)), lw = Math.ceil(W * d / k), lh = Math.ceil(HH * d / k); view.phone = lw * phone / w; view.size(lw, lh); fxCv.width = lw; fxCv.height = lh; APP.real = k / d; APP.scale = k / d / z; for (const c of [$('view'), fxCv]) { c.style.width = lw * APP.scale + 'px'; c.style.height = lh * APP.scale + 'px'; } APP.cur?.resize?.();
   },
-  /* where a place in the picture is on the page, and the other way round */
-  px(p) { const q = view.project(p); return [q[0] * APP.scale, q[1] * APP.scale]; }, low(e) { const r = $('view').getBoundingClientRect(); return [(e.clientX - r.left) / APP.scale, (e.clientY - r.top) / APP.scale]; },
+  /* where a place in the picture is on the stage, and which place is under a finger. scale is for the stage, real is for a finger on the screen */
+  px(p) { const q = view.project(p); return [q[0] * APP.scale, q[1] * APP.scale]; }, low(e) { const r = $('view').getBoundingClientRect(); return [(e.clientX - r.left) / APP.real, (e.clientY - r.top) / APP.real]; },
   floor(e, y = 0) { const [x, z] = APP.low(e); return view.floorAt(x / view.w * 2 - 1, 1 - z / view.h * 2, y); }
 };
 
@@ -41,6 +44,16 @@ function ask({ title, html = '', text = '', buttons = [['OK']], shut = true, cls
 }
 const closeAsk = () => { $('ask').hidden = true; $('ask').replaceChildren(); asked = null; };
 $('ask').addEventListener('click', e => { if (e.target === $('ask') && asked?.shut) closeAsk(); });
+
+/* sounds as short words, for anyone who plays without sound. At most three at a time */
+const CAPS = { meow: 'meow', trill: 'prrt', hiss: 'hiss!', growl: 'growl', sneeze: 'achoo!', snore: 'snore', purr: 'purr', crunch: 'crunch crunch', lap: 'lap lap', pour: 'pouring', splash: 'splash', spray: 'psst', scratch: 'scratch scratch', clink: 'clink', thud: 'thud', knock: 'knock knock', door: 'a door opens', boing: 'boing', chirp: 'chirp', creak: 'creak', bell: 'ding ding', coin: 'coins', happy: 'happy tune', sad: 'sad tune', win: 'victory tune', level: 'cheerful tune', power: 'whoosh', crank: 'click click click', pop: 'pop' }, BUSY_HUNT = ['scratch', 'thud', 'clink', 'boing', 'creak', 'coin'], capsOn = new Map();
+function caption(word) {
+  if (typeof G === 'undefined' || !G?.set.caps || !word || document.hidden) return; const n = performance.now(), q = capsOn.get(word); if (q) { q.last = n; return; }
+  const e = el('span', '', word), o = { e, last: n }; if (capsOn.size > 2) { const [k, a] = capsOn.entries().next().value; a.e.remove(); clearInterval(a.i); capsOn.delete(k); } $('caps').append(e); capsOn.set(word, o); o.i = setInterval(() => { if (performance.now() - o.last < 1500) return; clearInterval(o.i); e.remove(); capsOn.delete(word); }, 250);
+}
+/* what the settings change on every screen: letters, their size, contrast and movement. Plain letters are wider, so they are drawn smaller to look the same size */
+const TEXTS = [1, 1.15, 1.3];
+function applySet() { const s = G?.set || {}, t = TEXTS[s.text || 0], k = s.plain ? .78 : 1, r = document.documentElement; calm = !!s.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; r.style.setProperty('--ts', t * k); r.style.setProperty('--tn', s.plain ? .72 : 1); r.style.setProperty('--tt', k * (1 + (t - 1) * .4)); r.classList.toggle('plain', !!s.plain); r.classList.toggle('contrast', !!s.contrast); r.classList.toggle('calm', calm); r.classList.toggle('bigtext', !!s.text); mix(); }
 
 /* ---------- pictures of cats and things ---------- */
 const PIC = {};
@@ -90,7 +103,7 @@ addEventListener('pointerdown', e => { slid = false; cancelAnimationFrame(slide?
 addEventListener('pointermove', e => {
   const s = slide; if (!s || s.id !== e.pointerId || s.done) return; if (!(e.buttons & 1)) { slide = null; return; } if (!s.l) { const dx = Math.abs(e.clientX - s.x), dy = Math.abs(e.clientY - s.y); if (Math.max(dx, dy) < 6) return; s.side = dx > dy; s.l = rollOf(s.t, s.side); if (!s.l) { slide = null; return; } document.dispatchEvent(new PointerEvent('pointercancel', { pointerId: e.pointerId, pointerType: 'mouse', bubbles: true })); slid = true; s.snap = s.l.style.scrollSnapType; s.l.style.scrollSnapType = 'none'; s.at = performance.now(); }
   if (!s.l.isConnected) s.l = rollOf(document.elementFromPoint(e.clientX, e.clientY), s.side) || s.l; // the screen was drawn again meanwhile
-  const d = s.side ? s.x - e.clientX : s.y - e.clientY, now = performance.now(); s.x = e.clientX; s.y = e.clientY; s.v = s.v * .5 + d / Math.max(4, now - s.at) * .5; s.at = now; s.l[s.side ? 'scrollLeft' : 'scrollTop'] += d; e.stopPropagation();
+  const d = (s.side ? s.x - e.clientX : s.y - e.clientY) / APP.zoom, now = performance.now(); s.x = e.clientX; s.y = e.clientY; s.v = s.v * .5 + d / Math.max(4, now - s.at) * .5; s.at = now; s.l[s.side ? 'scrollLeft' : 'scrollTop'] += d; e.stopPropagation();
 }, true);
 addEventListener('pointerup', e => { const s = slide; if (!s?.l || s.id !== e.pointerId) { slide = null; return; } s.done = 1; setTimeout(() => slid = false, 60); let t = performance.now(), v = calm || t - s.at > 80 ? 0 : s.v; const go = () => { const n = performance.now(), dt = Math.min(40, n - t); t = n; if (Math.abs(v) < .03 || !s.l.isConnected) { s.l.style.scrollSnapType = s.snap; return; } s.l[s.side ? 'scrollLeft' : 'scrollTop'] += v * dt; v *= Math.exp(-dt * .005); s.glide = requestAnimationFrame(go); }; go(); }, true);
 addEventListener('click', e => { if (slid) { slid = false; e.stopPropagation(); e.preventDefault(); } }, true); addEventListener('dragstart', e => e.preventDefault());

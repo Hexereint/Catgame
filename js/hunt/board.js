@@ -185,8 +185,9 @@ function backdrop(place) { const W = 0xfbf2e4;
 /* ---------- the three cats waiting: used for choosing, gear and the end ---------- */
 function lineup(warm) {
   const scene = new THREE.Scene(), T = builder(scene, 12), { box, cyl, ball } = T; const l = new THREE.DirectionalLight(0xffffff, 1); l.position.set(-2.6, 5, 6); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -.004; l.shadow.normalBias = .02; Object.assign(l.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4, near: .5, far: 18 }); scene.add(l);
-  box(9, 8, .2, 0x6f4648, 0, 0, -1.3, NC); for (let j = 0; j < 22; j++) for (let i = -8; i < 9; i++) box(.46, .19, .06, pickc([0x87504f, 0x945a54, 0x7d4a4c, 0x8c5450], i + 9, j), i * .52 + (j % 2) * .26, .06 + j * .25, -1.18, NC);
-  for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) box(.96, .1, .9, pickc([0x8b8a9c, 0x82829a, 0x9492a2], i, j), -4 + i + (j % 2) * .4, -.1, -.8 + j * .94, NC); box(9, .1, 6, 0x5a5a74, 0, -.14, 1, NC);
+  /* wide enough for a computer screen */
+  box(30, 8, .2, 0x6f4648, 0, 0, -1.3, NC); for (let j = 0; j < 22; j++) for (let i = -28; i < 29; i++) box(.46, .19, .06, pickc([0x87504f, 0x945a54, 0x7d4a4c, 0x8c5450], i + 29, j), i * .52 + (j % 2) * .26, .06 + j * .25, -1.18, NC);
+  for (let j = 0; j < 5; j++) for (let i = -11; i < 20; i++) box(.96, .1, .9, pickc([0x8b8a9c, 0x82829a, 0x9492a2], i + 20, j), -4 + i + (j % 2) * .4, -.1, -.8 + j * .94, NC); box(30, .1, 6, 0x5a5a74, 0, -.14, 1, NC);
   for (const x of [-1.28, 0, 1.28]) { const h = x ? .42 : .7; box(1.12, h, .95, 0xb98a5c, x, 0, 0); for (const y of [0, h - .1]) box(1.16, .1, 1, 0x8d6748, x, y, 0); for (const q of [-.53, .53]) box(.1, h, 1, 0x9a7350, x + q, 0, 0); }
   box(1.5, 1.1, .1, 0x5d4236, 0, 2.55, -1.12, NC); box(1.3, .92, .1, flat(warm ? 0xffd68a : 0xf6c878), 0, 2.64, -1.06, NC); box(.07, .92, .12, 0x5d4236, 0, 2.64, -1.04, NC); box(1.3, .06, .12, 0x5d4236, 0, 3.06, -1.04, NC); box(1.8, .1, .3, 0xa0665c, 0, 2.45, -1.05);
   for (const x of [-1.6, 1.6]) { box(.05, .3, .05, INKY, x, 3.1, -.85); T.at(x, -.8, .22); cyl(.2, .2, .4, flat(0xffb84e, .22), 0, 2.66, 0, NC); cyl(.22, .22, .06, 0xc9483c, 0, 3.05, 0); cyl(.22, .22, .06, 0xc9483c, 0, 2.62, 0); T.at(0, 0); }
