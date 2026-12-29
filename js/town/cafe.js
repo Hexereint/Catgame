@@ -154,7 +154,7 @@ ROOMS.cafe = {
       if (R.left > 7 && (R.kid -= dt) <= 0) R.kid = kid() ? (R.left > RUSH ? 13 : 8) + Math.random() * 6 : 1.5;
       for (const g of [...R.kids]) {
         g.t += dt; const c = g.cat; if (g.calm) { g.y = -.42; g.reach = [-.4, -.4]; R.kids = R.kids.filter(q => q !== g); if (c.home) c.x = c.home.x; continue; }
-        g.shy = Math.max(0, (g.shy || 0) - dt); g.y = g.shy ? .25 * Math.sin(g.shy / .25 * Math.PI) : Math.abs(Math.sin(g.t * 6)) * .1; const pull = Math.sin(g.t * 9); g.reach = [-1.5 + pull * .3, -1.5 - pull * .3]; if (!c.off) c.x = c.home.x + (g.shy ? 0 : pull * .05); if (Math.floor(g.t / 1.6) !== Math.floor((g.t - dt) / 1.6)) { sound('meow', c.rig.b.voice * 1.1); FX.add('bang', V(c.x, c.y + 1.15, c.z + .2), { life: .7 }); }
+        g.shy = Math.max(0, (g.shy || 0) - dt); g.y = g.shy ? .25 * Math.sin(g.shy / .25 * Math.PI) : Math.abs(Math.sin(g.t * 6)) * .1; const pull = Math.sin(g.t * 9); g.reach = [-1.5 + pull * .3, -1.5 - pull * .3]; if (!c.off) c.x = c.home.x + (g.shy ? 0 : pull * .05); if (Math.floor(g.t / 1.6) !== Math.floor((g.t - dt) / 1.6)) { sound('meow', c.rig.b.voice * 1.1, c.rig.b.voice); FX.add('bang', V(c.x, c.y + 1.15, c.z + .2), { life: .7 }); }
         if (g.t > KID_TIME) { R.kids = R.kids.filter(q => q !== g); g.y = 0; g.bub = null; g.price = ''; g.on = false; c.off = 15; pts(-8, 'Hurt'); k.move(c, { x: c.home.x > 0 ? 3.0 : -3.05, y: 0, z: -1.6, yaw: c.home.x > 0 ? 2.6 : -2.6, pose: 'loaf' }, .7, .3); game.say(`${c.name} had enough and ran off. That costs you points.`); sound('hiss'); after(1.5, () => k.drop(g)); }
       }
       if (R.left <= 0) finish();
