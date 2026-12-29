@@ -3,8 +3,10 @@
 const pick = o => { let t = 0; for (const k in o) t += o[k]; let r = Math.random() * t; for (const k in o) if ((r -= o[k]) <= 0) return k; };
 const angle = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const NAPE = new THREE.Vector3(), YAW_TO_YOU = Math.PI / 4, some = l => l[Math.floor(Math.random() * l.length)];
-const STILL = ['nibble', 'watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face', 'sun', 'vibe'];
-const BUSY = ['squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'soak'];
+const STILL = ['warn', 'nibble', 'watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face', 'sun', 'vibe'];
+const BUSY = ['strike', 'squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'soak'];
+/* a nip: the head goes down, then snaps up at the hand and holds on. A swipe from a seat, for cats that sit on something */
+const NIP = [pose({ ...POSE.sit, pitch: -.7, neck: .45, head: .25 }), pose({ ...POSE.sit, hipY: .2, hipZ: -.06, pitch: -1.2, neck: -.25, head: -.45, fly: .62, fry: .56, flz: .34, frz: .3 })], PAW = [pose({ ...POSE.sit, frx: -.1, fry: .75, frz: .25, neck: -.1 }), pose({ ...POSE.sit, frx: .03, fry: .4, frz: .75, neck: .2, yaw: .2, tilt: .2 })];
 
 class Cat {
   constructor(save, world, r) {
@@ -75,42 +77,53 @@ class Cat {
   away(from, run) { const g = grid(this.r); let best = null, bd = -1; for (let i = 0; i < 9; i++) { const p = freeSpot(this.r), d = from ? Math.hypot(p.x - from.x, p.z - from.z) : Math.random(); if (d > bd) { bd = d; best = p; } } return [{ n: 'go', ...best, r: .2, run }, { n: 'sit', d: rnd(3, 6), turned: 1 }]; }
   /* the hand or a brush. What a cat makes of it depends on its traits and on how well it knows you */
   touched(kind) {
-    const w = this.world; if (w.spats.stop(this)) return 'split'; this.touchT = .7; if (this.busy || this.why === 'touch') return ''; if (this.why === 'gift') return '';
+    const w = this.world; if (w.spats.stop(this)) return 'split'; if (this.why === 'cross') return this.pushed(); this.touchT = .7; if (this.busy || this.why === 'touch') return ''; if (this.why === 'gift') return '';
     if (this.asleep) return this.poke();
-    const T = q => this.has(q), low = this.spot ? 'loaf' : null; this.touches = (this.lastTouch > w.time - 60 ? this.touches || 0 : 0) + 1; this.lastTouch = w.time;
+    const T = q => this.has(q), E = this.edge, low = this.spot ? 'loaf' : null; this.touches = (this.lastTouch > w.time - 60 ? this.touches || 0 : 0) + 1; this.lastTouch = w.time;
     if (kind === 'brush') { this.start([{ n: 'stay', p: low || (T('lazy') || T('calm') ? 'loaf' : 'sit'), touch: 1 }], 'touch'); return ''; }
-    if (this.wary && Math.random() < .65 && !this.spot) { this.start(this.away(this, T('shy')), 'shy'); w.told(`${this.name} isn’t sure about you yet`); return 'shy'; }
-    if ((T('independent') || T('ignore')) && Math.random() < .45 && !this.spot) { this.start([{ n: 'stay', p: 'sit', touch: 1, max: 1 }, ...this.away(this)], 'touch'); w.told(`${this.name} would rather not, thank you`); return 'no'; }
-    if (T('shy') && Math.random() < .3 && !this.spot) { this.start([{ n: 'duck', d: 1 }, ...this.away(this, 1)], 'touch'); return 'shy'; }
-    const S = T('cuddly') || T('gentle') && this.save.bond > 2 ? [{ n: 'stay', p: low || some(['back', 'flop', 'flop']), touch: 1 }, { n: 'purr', d: 4 }] : T('feisty') ? [{ n: 'stay', p: low || 'sit', rub: 1, touch: 1, max: rnd(3, 6) }, ...(low ? [] : [{ n: 'attack' }, { n: 'sit', d: 2 }])] : T('chatty') ? [{ n: 'stay', p: low || 'stand', rub: 1, touch: 1 }, { n: 'meow', d: 1.6 }] : T('lazy') || T('calm') ? [{ n: 'stay', p: 'loaf', touch: 1 }, { n: 'purr', d: 3 }] : [{ n: 'stay', p: low || some(['stand', 'sit', 'flop']), rub: 1, touch: 1 }, { n: 'purr', d: 2 }];
-    this.start(S, 'touch'); return '';
+    if (!w.easy && this.wary && Math.random() < .65 && !this.spot) { this.start(this.away(this, T('shy')), 'shy'); w.told(`${this.name} isn’t sure about you yet`); return 'shy'; }
+    if (!w.easy && (T('independent') || T('ignore')) && Math.random() < .45 && !this.spot) { this.start([{ n: 'stay', p: 'sit', touch: 1, max: 1 }, ...this.away(this)], 'touch'); w.told(`${this.name} would rather not, thank you`); return 'no'; }
+    if (!w.easy && T('shy') && Math.random() < .3 && !this.spot) { this.start([{ n: 'duck', d: 1 }, ...this.away(this, 1)], 'touch'); return 'shy'; }
+    const S = T('cuddly') || T('gentle') && this.save.bond > 2 ? [{ n: 'stay', p: low || some(['back', 'flop', 'flop']), touch: 1 }, { n: 'purr', d: 4 }] : T('feisty') ? [{ n: 'stay', p: low || 'sit', rub: 1, touch: 1 }, { n: 'sit', d: 2 }] : T('chatty') ? [{ n: 'stay', p: low || 'stand', rub: 1, touch: 1 }, { n: 'meow', d: 1.6 }] : T('lazy') || T('calm') ? [{ n: 'stay', p: 'loaf', touch: 1 }, { n: 'purr', d: 3 }] : [{ n: 'stay', p: low || some(['stand', 'sit', 'flop']), rub: 1, touch: 1 }, { n: 'purr', d: 2 }];
+    if (E >= .5) { S[0].max = (T('feisty') ? rnd(3, 6) : rnd(9, 15)) * (this.save.love > 75 ? 1.6 : 1); S[0].cross = 1; } this.start(S, 'touch'); return '';
   }
+  /* how easily a cat hits back once it has had enough: 0 is never, it walks off instead. Trust helps. In the tutorial nobody does */
+  get edge() {
+    const T = q => this.has(q), l = this.save.love; if (this.world.easy || !T('feisty') && ['lazy', 'calm', 'gentle'].some(T)) return 0;
+    return (T('feisty') ? 1.3 : ['mischievous', 'bold', 'territorial'].some(T) ? .8 : ['independent', 'ignore', 'playful'].some(T) ? .6 : T('cuddly') || T('shy') || this.wary ? .25 : .45) * (l > 75 ? .6 : l < 35 ? 1.3 : 1);
+  }
+  /* first a warning: ears back, a whipping tail, a hiss. Whoever stops now is fine. Whoever goes on gets the claws or the teeth, or sees the cat leave */
+  warn(quiet) { if (!quiet) this.world.told(`${this.name} ${some(['lays its ears back', 'flicks its tail', 'hisses at your hand'])}. Better stop`); this.force([{ n: 'warn', d: 1.9 }, { n: 'sit', d: 3, turned: 1 }], 'cross'); return 'warn'; }
+  pushed(tap) { return this.step?.n === 'warn' && this.t < (tap ? .3 : 1.1) ? 'warn' : this.strike(); }
+  strike() { const l = this.lash(); this.force(l || this.away(null, 1), l ? 'strike' : 'prod'); if (!l) this.world.told(`${this.name} has had enough of that`); return l ? 'hurt' : 'no'; }
+  lash(paid) { const E = this.edge, T = q => this.has(q); if (!E || Math.random() > E + .15) return null; return [{ n: 'strike', paid, bite: Math.random() < (T('feisty') ? .35 : T('playful') || T('hunter') ? .65 : .5) }, ...(this.spot != null || T('feisty') && Math.random() < .5 ? [{ n: 'sit', d: 4, turned: 1 }] : this.away(null, 1))]; }
   /* a touch on a sleeping cat */
-  poke() { const w = this.world; if (!this.rouse(.35)) { if ((this.told || 0) < w.time) { this.told = w.time + 14; w.told(`${this.name} is fast asleep. Nothing wakes this cat`); } return 'asleep'; } w.told(`${this.name} woke at the first touch`); return 'woke'; }
+  poke() { const w = this.world; if (!this.rouse(.35)) { if ((this.told || 0) < w.time) { this.told = w.time + 14; w.told(`${this.name} is fast asleep. Nothing wakes this cat`); } return 'asleep'; } if (Math.random() < this.edge * .6) return this.warn(); w.told(`${this.name} woke at the first touch`); return 'woke'; }
   /* one tap. Everybody notices, not everybody minds */
   prod() {
-    const w = this.world, T = q => this.has(q); if (w.spats.stop(this)) return 'split'; if (this.busy || this.why === 'gift') return ''; if (this.asleep) return this.poke();
-    this.prods = (this.lastProd > w.time - 12 ? this.prods : 0) + 1; this.lastProd = w.time; this.flinch = .18; w.sound('pat'); const up = this.spot != null, easy = T('lazy') || T('calm'), you = { n: 'face', yaw: YAW_TO_YOU };
+    const w = this.world, T = q => this.has(q); if (w.spats.stop(this)) return 'split'; if (this.busy || this.why === 'gift') return ''; if (this.why === 'cross') return this.pushed(1); if (this.asleep) return this.poke();
+    this.prods = (this.lastProd > w.time - 12 ? this.prods : 0) + 1; this.lastProd = w.time; this.flinch = .18; w.sound('pat'); const up = this.spot != null, easy = T('lazy') || T('calm'), you = { n: 'face', yaw: YAW_TO_YOU }, E = this.edge;
+    if (E > .3 && this.prods >= (T('feisty') ? 1 : E >= .5 ? 2 : 3) + (this.save.love > 75 ? 1 : 0)) return this.warn();
     if (up) { this.start(T('chatty') ? [{ n: 'meow', d: 1.6 }, { n: 'loaf', d: 5 }] : [{ n: 'loaf', d: rnd(4, 8) }], 'prod'); return ''; }
-    if (this.prods > 3 && !easy) { this.prods = 0; w.told(`${this.name} has had enough of that`); this.start(T('feisty') ? [{ n: 'attack' }, ...this.away()] : this.away(null, 1), 'prod'); return 'no'; }
-    this.start(this.wary || T('shy') ? [{ n: 'duck', d: 1 }, ...this.away()] : T('feisty') ? [you, { n: 'attack' }, { n: 'sit', d: 2, turned: 1 }] : easy ? [{ n: 'yawn', d: 1.8 }, { n: 'loaf', d: 5 }] : T('playful') || T('mischievous') ? [you, { n: 'swat', d: 1.8, at: { x: this.x + .4, z: this.z + .4 } }, { n: 'sit', d: 2, look: 1 }] : T('chatty') ? [you, { n: 'meow', d: 1.6 }, { n: 'sit', d: 2, look: 1 }] : T('cuddly') ? [you, { n: 'rub', d: 2.5 }] : [you, { n: 'sit', d: 3, look: 1 }], 'prod'); return '';
+    if (this.prods > (easy ? 5 : 3)) { this.prods = 0; w.told(`${this.name} has had enough of that`); this.start(this.away(null, !easy), 'prod'); return 'no'; }
+    this.start(this.wary || T('shy') ? [{ n: 'duck', d: 1 }, ...this.away()] : T('feisty') ? [you, { n: 'sit', d: 3, turned: 1 }] : easy ? [{ n: 'yawn', d: 1.8 }, { n: 'loaf', d: 5 }] : T('playful') || T('mischievous') ? [you, { n: 'swat', d: 1.8, at: { x: this.x + .4, z: this.z + .4 } }, { n: 'sit', d: 2, look: 1 }] : T('chatty') ? [you, { n: 'meow', d: 1.6 }, { n: 'sit', d: 2, look: 1 }] : T('cuddly') ? [you, { n: 'rub', d: 2.5 }] : [you, { n: 'sit', d: 3, look: 1 }], 'prod'); return '';
   }
   /* held by the player. A pull works like a rope: s.x, s.z is the finger and s.L how far the cat was from it. Deep sleepers sleep on */
   get limp() { return this.has('lazy') || this.has('calm') || this.has('cuddly'); }
   force(steps, why) { this.plan = steps; this.why = why; this.goal = null; this.next(); }
   grab(part, x, z) {
-    const w = this.world, s = this.step; if (this.gone || this.why === 'gift' || ['jump', 'down', 'fall', 'tunnel', 'startle', 'pounce', 'out', 'land'].includes(s?.n)) return false; const zz = this.asleep && !this.rouse(.35) ? s : null; w.spats.stop(this);
-    const tail = part === 'tail', mean = this.has('feisty'), max = zz ? 1e9 : tail ? mean ? .8 : this.limp ? 5 : rnd(1.6, 2.6) : this.limp ? 1e9 : mean ? rnd(2.2, 3.5) : this.wary || this.has('shy') ? 3 : rnd(5, 8);
+    if (this.why === 'cross' && part !== 'neck') return this.strike(); const w = this.world, s = this.step; if (this.gone || this.why === 'gift' || ['jump', 'down', 'fall', 'tunnel', 'startle', 'pounce', 'out', 'land', 'strike'].includes(s?.n)) return false; const zz = this.asleep && !this.rouse(.35) ? s : null; w.spats.stop(this);
+    const tail = part === 'tail', mean = this.has('feisty'), max = zz || w.easy && !tail ? 1e9 : tail ? mean ? 1.1 : this.limp ? 5 : rnd(1.6, 2.6) : this.limp ? 1e9 : mean ? rnd(2.2, 3.5) : this.wary || this.has('shy') ? 3 : rnd(5, 8);
     this.force([{ n: 'pulled', part, zz, x, z, L: Math.max(.12, Math.hypot(this.x - x, this.z - z)), mad: 0, max, lag: 0, went: 0 }], 'held'); return true;
   }
   lift() { const s = this.step; if (s?.n !== 'pulled') return false; this.spot = null; this.force([{ n: 'carried', zz: s.zz, x: this.x, z: this.z, y: .95 }], 'held'); if (!s.zz) this.world.sound('trill', this.voice, BREEDS[this.save.breed].voice); return true; }
   /* the player lets go, or the cat has had enough */
   letGo(broke) {
-    const s = this.step, w = this.world, T = q => this.has(q), mean = T('feisty'); if (s?.n === 'carried') return this.put(s);
-    if (s?.n !== 'pulled') return; const tail = s.part === 'tail', then = !s.went && !broke ? [{ n: 'sit', d: 3, look: 1 }] : tail ? mean ? [{ n: 'attack' }, ...this.away(null, 1)] : this.limp ? [{ n: 'sit', d: 2, turned: 1 }, { n: 'groom', d: 5 }] : [...this.away(null, 1), { n: 'groom', d: 5 }] : this.limp ? [{ n: 'flop', d: 4 }] : broke && mean ? [{ n: 'attack' }, ...this.away()] : broke ? this.away(null, 1) : [{ n: 'shake' }, { n: 'sit', d: 3, turned: 1 }];
+    const s = this.step, w = this.world, T = q => this.has(q), mean = T('feisty'), hit = broke && this.lash(s.part === 'tail'); if (s?.n === 'carried') return this.put(s);
+    if (s?.n !== 'pulled') return; const tail = s.part === 'tail', then = hit ? hit : !s.went && !broke ? [{ n: 'sit', d: 3, look: 1 }] : tail ? mean ? this.away(null, 1) : this.limp ? [{ n: 'sit', d: 2, turned: 1 }, { n: 'groom', d: 5 }] : [...this.away(null, 1), { n: 'groom', d: 5 }] : this.limp ? [{ n: 'flop', d: 4 }] : broke ? this.away(null, 1) : [{ n: 'shake' }, { n: 'sit', d: 3, turned: 1 }];
     if (tail && !s.zz && (s.went > .05 || broke)) { this.save.love = Math.max(0, this.save.love - 3); if (mean) { this.mouthT = .7; w.sound('hiss'); w.fx('hiss', this); } else this.meow(); } if (broke) w.told(tail ? `${this.name} does not like that. The tail stays on the cat` : `${this.name} wriggled free`);
     if (this.spot == null && !openAt(this.r, ...sqAt(this.r, this.x, this.z))) { const p = beside(this.r, this.x, this.z); if (p) return this.force([{ n: 'land', x: p.x, z: p.z, y: 0 }, ...(s.zz ? [s.zz] : then)], 'let go'); }
-    if (this.spot == null) this.y = 0; this.force(s.zz ? [{ ...s.zz, d: 25 }] : this.spot != null ? [{ n: 'loaf', d: 6 }] : then, 'let go');
+    if (this.spot == null) this.y = 0; this.force(s.zz ? [{ ...s.zz, d: 25 }] : this.spot != null && !hit ? [{ n: 'loaf', d: 6 }] : then, 'let go');
   }
   /* where a carried cat would come down: a free bed or perch under it, or the nearest free floor */
   below(x, z) {
@@ -238,7 +251,7 @@ class Cat {
         if (tug) { if (this.spot != null && over > .1) { this.spot = null; w.sound('thud'); } if (this.spot == null) { const m = Math.min(over, dt * (slack ? 2.8 : 2.1)), ox = this.x, oz = this.z; this.moveTo(ox - dx / D * m, oz - dz / D * m); const g = Math.hypot(this.x - ox, this.z - oz); s.went += g; if (Math.random() < g * 9) w.fx('puff', this); if (!slack && (s.scr = (s.scr || 0) + g) > .3) { s.scr = 0; w.sound('scratch'); } } }
         s.lag = over > .9 ? s.lag + dt : 0; if (tail || over > .05) { const y = s.part === 'neck' ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz); if (this.spot == null) this.yaw += clamp(angle(this.yaw, y), -dt * 7, dt * 7); } if (this.spot == null && openAt(this.r, ...sqAt(this.r, this.x, this.z))) this.y = Math.max(0, this.y - dt * 3);
         if (s.zz) T = pose(POSE[s.zz.p || 'sleep']); else if (slack) { T = pose(s.went > .05 ? POSE.flop : POSE.loaf); T.eye = .4; } else if (tail) { T = pose({ hipY: .42, pitch: .2, flz: .36, frz: .42, hlz: -.12, hrz: -.2, neck: .1, head: .1, ear: 1, tail: .25, curl: 0, side: 0 }); T.hipX = wave(17) * .012; } else { T = pose({ hipY: .24, pitch: .05, hock: -.4, flz: .46, frz: .4, hlz: .02, hrz: -.06, neck: s.went ? -.1 : .2, head: -.05, ear: .8, tail: -.1, curl: .02, side: wave(5) * .2 }); if (tug) T.hipX = wave(19) * .01; }
-        s.mad += dt * (tug ? 1 : .3); rate = 14; if (s.mad > s.max || s.lag > .5) { if (s.lag > .5 && s.mad <= s.max) { this.letGo(); } else this.letGo(1); return; } break;
+        s.mad += dt * (tug ? 1 : .3); rate = 14; if (!s.zz && !s.said && s.mad > s.max * .5 && this.edge > .3) { s.said = 1; this.mouthT = .6; w.sound('hiss', this.voice); w.fx('hiss', this); w.told(`${this.name} wants you to let go`); } if (s.mad > s.max || s.lag > .5) { if (s.lag > .5 && s.mad <= s.max) { this.letGo(); } else this.letGo(1); return; } break;
       }
       case 'carried': { // by the loose skin of the neck. Most cats hang still, like kittens do
         const k = 1 - Math.exp(-dt * 16), { x, z } = keepIn(this.r, s.x, s.z), vx = x - this.x; this.x += vx * k; this.z += (z - this.z) * k; s.sw = lerp(s.sw || 0, clamp((vx - (z - this.z)) * .9, -.5, .5), 1 - Math.exp(-dt * 9));
@@ -246,7 +259,11 @@ class Cat {
         T = pose(POSE.hang); T.roll = s.sw * .6 + wave(1.6) * .03; T.side = wave(1.3) * .15; if (s.zz) T.eye = 0; else if (this.has('feisty') || this.wary) { if ((this.t + this.phase) % 3 < .9) { T.hlz += wave(20) * .07; T.hrz -= wave(20) * .07; T.flz += wave(17) * .05; T.ear = 1; } } rate = 14; break;
       }
       case 'land': { if (!s.a) s.a = [this.x, this.y, this.z]; const k = clamp(this.t / .3, 0, 1); this.x = lerp(s.a[0], s.x, k); this.z = lerp(s.a[2], s.z, k); this.y = lerp(s.a[1], s.y, k * k); T = k < 1 ? POSE.hop : POSE.crouch; rate = 20; if (k === 1 && !this.fired) { this.fired = 1; if (s.f != null) this.spot = s.f; w.sound('pat'); w.fx('puff', this); } done = this.t > .55; break; }
-      case 'stay': T = pose(POSE[s.p]); if (s.p === 'stand') { T.tail = 1.3; T.curl = .1; } if (s.touch) { this.touchT -= dt; T.eye = .2; if (s.rub) { T.tilt = wave(3) * .35; T.yaw = wave(2.1) * .4; } if (s.p === 'flop' || s.p === 'back') { T.fry += wave(4) * .05; T.frz += wave(3) * .05; } done = this.touchT < 0 || s.max && this.t > s.max; } rate = 6; break;
+      case 'stay': T = pose(POSE[s.p]); if (s.p === 'stand') { T.tail = 1.3; T.curl = .1; } if (s.touch) { this.touchT -= dt; T.eye = .2; if (s.rub) { T.tilt = wave(3) * .35; T.yaw = wave(2.1) * .4; } if (s.p === 'flop' || s.p === 'back') { T.fry += wave(4) * .05; T.frz += wave(3) * .05; } done = this.touchT < 0 || s.max && this.t > s.max; if (s.cross && this.t > s.max && this.touchT > 0) { this.warn(); return; } } rate = 6; break;
+      case 'warn': { this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 5, dt * 5); const up = this.t > .45, arch = up && this.has('feisty') && this.spot == null; T = pose(arch ? POSE.hiss : POSE.sit); T.ear = 1; T.side += wave(9) * .55; if (!arch) { T.neck += up ? .3 : .1; T.head += up ? .1 : .2; T.tilt = -.2; } if (up && !this.fired) { this.fired = 1; this.mouthT = .8; w.sound(this.has('feisty') || Math.random() < .5 ? 'hiss' : 'growl', this.voice); w.fx('hiss', this); } rate = 12; break; }
+      case 'strike': { // one quick swipe at the hand, or a nip. The hand jerks back (home.js)
+        this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 12, dt * 12); const t = this.t, seat = this.spot != null, key = s.bite ? [[0, POSE.sit], [.14, NIP[0]], [.22, NIP[1]], [.56, NIP[1]], [.85, POSE.sit]] : seat ? [[0, POSE.sit], [.14, PAW[0]], [.24, PAW[1]], [.38, PAW[1]], [.8, POSE.sit]] : [[0, POSE.crouch], [.14, POSE.strikeUp], [.24, POSE.strikeR], [.38, POSE.strikeR], [.8, POSE.hiss]]; let i = 0; while (i < 3 && t >= key[i + 1][0]) i++;
+        T = mixPose(key[i][1], key[i + 1][1], smooth(clamp((t - key[i][0]) / (key[i + 1][0] - key[i][0]), 0, 1))); T.ear = 1; if (s.bite) { this.mouthT = t > .1 && t < .56 ? .1 : 0; if (t > .24 && t < .56) T.yaw += Math.sin(t * 45) * .3; } if (t > .22 && !this.fired) { this.fired = 1; if (!s.paid) c.love = Math.max(0, c.love - 3); if (!s.bite) w.fx('slash', this, 0); w.hurt(this, s.bite); } rate = 45; done = t > .95; break; }
       case 'watch': { const p = w.lure, a = p ? Math.atan2(p.x - this.x, p.z - this.z) : this.yaw, o = angle(this.yaw, a); if (this.spot == null) this.yaw += clamp(o, -dt * 2, dt * 2); T = pose(this.spot != null || this.has('lazy') ? POSE.loaf : POSE.crouch); T.yaw = clamp(o, -1, 1); if (p) { const u = clamp((p.y || 0) - this.y - .1, -.5, 1) * .55; T.head -= u; T.neck -= u * .5; } T.side += wave(6) * .3; T.ear = 0; T.eye = 1; if (!p) done = true; rate = 9; break; }
       case 'crouch': T = pose(POSE.crouch); T.side += wave(12) * .3; T.hipX = Math.sin(this.t * 22) * .012; rate = 14; break;
       case 'nibble': { // a treat held up by the player: s.lick is set while the tongue reaches it (home.js)
@@ -255,7 +272,7 @@ class Cat {
       case 'chasemore': { const b = s.item; this.plan = b.r === this.r && !b.held ? this.chase(b) : [{ n: 'sit', d: 3 }]; done = true; break; }
       default: done = true;
     }
-    this.puff = lerp(this.puff, s.n === 'glare' && !s.calm || s.n === 'startle' || this.why === 'spat' && s.n === 'attack' ? 1 : 0, 1 - Math.exp(-dt * 5)); if (this.wet) { this.wet -= dt / 40; if (this.wet < 0) this.wet = 0; }
+    this.puff = lerp(this.puff, s.n === 'glare' && !s.calm || s.n === 'warn' && this.has('feisty') || s.n === 'startle' || this.why === 'spat' && s.n === 'attack' ? 1 : 0, 1 - Math.exp(-dt * 5)); if (this.wet) { this.wet -= dt / 40; if (this.wet < 0) this.wet = 0; }
     if (this.flinch > 0) { this.flinch -= dt; T = pose(T); T.neck -= .4; T.head -= .3; T.ear = 1; T.eye = .1; T.hipZ -= .06; rate = 26; }
     if (this.sad && ['sit', 'loaf'].includes(s.n)) { T = pose(T); T.neck += .4; T.head += .3; T.ear = .8; T.eye = Math.min(T.eye, .55); } if (c.hurt && s.n === 'go') { T = pose(T); T.fry += .08; T.frz = .2; }
     if (Math.random() < dt * .4) this.gaze = rnd(-.7, .7); if (Math.abs(this.P.roll - T.roll) > 3.6) this.P.roll = T.roll; this.P = mixPose(this.P, T, 1 - Math.exp(-dt * rate)); this.mouthT -= dt;
@@ -263,9 +280,9 @@ class Cat {
   }
   /* eyes follow mood: wide pupils when hunting or in the dark, half shut when settled, slow blinks when calm */
   look(dt, s) {
-    const w = this.world, c = this.save, hunting = ['attack', 'pounce', 'watch', 'watch2', 'swat', 'glare', 'startle', 'tail', 'dip', 'bat', 'crab', 'toss'].includes(s.n) || s.n === 'go' && (s.run || s.low), calmNow = ['sit', 'loaf', 'stay'].includes(s.n), slow = calmNow ? 1.1 : .16, sleepy = this.has('lazy') || this.has('calm');
+    const w = this.world, c = this.save, hunting = ['attack', 'pounce', 'watch', 'watch2', 'swat', 'glare', 'warn', 'strike', 'startle', 'tail', 'dip', 'bat', 'crab', 'toss'].includes(s.n) || s.n === 'go' && (s.run || s.low), calmNow = ['sit', 'loaf', 'stay'].includes(s.n), slow = calmNow ? 1.1 : .16, sleepy = this.has('lazy') || this.has('calm');
     this.blink -= dt; if (this.blink < 0) { this.blink = sleepy ? rnd(2.5, 5) : rnd(4, 10); this.drowsy = calmNow && Math.random() < (sleepy ? .6 : .15); } let lids = calmNow && this.drowsy ? .5 : 1; if (this.blink < slow) lids = Math.abs(this.blink / slow - .5) < .22 || !calmNow ? 0 : .5;
-    this.shown = Object.assign({}, this.P, { eye: hunting ? 1 : Math.min(this.P.eye, lids), wide: hunting || w.dark() }); this.rig.mouth.visible = this.mouthT > 0; this.holdT = (this.holdT || 0) - dt; if (!(this.holdT > 0)) { this.holdT = s.n === 'carried' || s.n === 'pulled' || s.n === 'land' ? 1 / 30 : ['joyhop', 'crab', 'bat', 'bunny'].includes(s.n) ? 1 / 16 : STILL.includes(s.n) || s.n === 'flop' ? 1 / 7 : 1 / 12; this.frame(); }
+    this.shown = Object.assign({}, this.P, { eye: hunting ? 1 : Math.min(this.P.eye, lids), wide: hunting || w.dark() }); this.rig.mouth.visible = this.mouthT > 0; this.holdT = (this.holdT || 0) - dt; if (!(this.holdT > 0)) { this.holdT = s.n === 'carried' || s.n === 'pulled' || s.n === 'land' || s.n === 'strike' ? 1 / 30 : ['joyhop', 'crab', 'bat', 'bunny'].includes(s.n) ? 1 / 16 : STILL.includes(s.n) || s.n === 'flop' ? 1 / 7 : 1 / 12; this.frame(); }
     const k = coatOf(c); this.rig.setDirt(clamp((c.dirt - 1.9) / 3.4 * .85, 0, .85)); this.rig.setRough(k >= 3 ? 1 : 0); this.rig.setWet(clamp(this.wet * 1.7, 0, 1)); if (k === 0 && Math.random() < dt * .7) w.fx('shine', this); if (k === 4 && Math.random() < dt * 1.4) w.fx('fly', this); if (this.wet && Math.random() < dt * 3) w.fx('drip', this); if (c.ill && Math.random() < dt * .4) w.fx('sick', this);
   }
   /* one sprite frame: pose and place held until the next, turned in 16 directions, standing on whole pixels */

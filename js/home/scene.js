@@ -33,7 +33,7 @@ const wipeGroup = g => { while (g.children.length) { const o = g.children[0]; g.
 const H = {
   scene: new THREE.Scene(), shell: new THREE.Group(), things: new THREE.Group(), marks: new THREE.Group(), grid: new THREE.Group(), dirt: new THREE.Group(), shown: 0, time: 0, cats: [], tool: '', lure: null, seen: 0, models: new Map(), light: null, items: null,
   now: () => G.last, hour: () => hourOf(Date.now()), dark: () => isNight(Date.now()) && hourOf(Date.now()) > 20 || hourOf(Date.now()) < 6, snap: o => view.snap(o), sound: (k, f, base) => sound(k, f, base),
-  told(t, quiet = 0) { if (quiet) { if ((H.quiet ||= {})[t] > H.time) return; H.quiet[t] = H.time + quiet; if (H.time < (H.next || 0)) return; } H.next = H.time + 7; if (APP.name === 'home') HOME.say(t); },
+  told(t, quiet = 0) { if (H.easy) return; if (quiet) { if ((H.quiet ||= {})[t] > H.time) return; H.quiet[t] = H.time + quiet; if (H.time < (H.next || 0)) return; } H.next = H.time + 7; if (APP.name === 'home') HOME.say(t); },
   toys: c => H.items.list.filter(b => b.toy && b.r === c.r && !b.held && b.p.y < .3 && openAt(c.r, ...sqAt(c.r, b.p.x, b.p.z))), loose: c => c.r === H.shown ? H.items.list.filter(b => !b.toy && b.r === c.r && !b.held && b.asleep) : [],
   kick(c, b, k = 1) { if (!b || b.r !== H.shown || Math.hypot(b.p.x - c.x, b.p.z - c.z) > 1.1) return; const a = Math.atan2(b.p.x - c.x, b.p.z - c.z) + rnd(-.5, .5), v = (b.toy ? rnd(1.1, 2.1) : .75 * k); H.items.push(b, V(b.p.x, b.p.y + b.h.y * .6, b.p.z), V(Math.sin(a) * v, b.toy ? rnd(.4, 1.1) : .15, Math.cos(a) * v).multiplyScalar(b.m)); b.by = c; if (b.toy) mark(c.save, 'toy', G.last); },
   front(c) { const p = HOME.pan || { x: 0, z: 0 }; return freeSpot(c.r, keepIn(c.r, p.x + rnd(.3, 1.2), p.z + rnd(.5, 1.3)), .5); },
