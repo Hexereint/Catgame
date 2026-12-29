@@ -2,7 +2,7 @@
    To add one: a line in goods.js (name, place, price) and a line here (m = which model, c and d = its two colours). */
 const WEAR_LOOK = {
   helmet: { m: 'pot', c: 0xb9c3cf, d: 0xe4576b }, acorn: { m: 'acorn', c: 0x9a6236, d: 0x6b4226 }, straw: { m: 'straw', c: 0xf0d080, d: 0xe4576b }, beanie: { m: 'beanie', c: 0x5aa39b, d: 0xfbf2e4 }, party: { m: 'party', c: 0xf7a8b4, d: 0xf0c25a },
-  cap: { m: 'cap', c: 0x3b3646, d: 0xf0c25a }, crown: { m: 'crown', c: 0xf0c25a, d: 0xd9405a },
+  cap: { m: 'cap', c: 0x3b3646, d: 0xf0c25a }, crown: { m: 'crown', c: 0xf0c25a, d: 0xd9405a }, lily: { m: 'lily', c: 0x79b85c, d: 0xf7a8b4 }, general: { m: 'general', c: 0x3a4668, d: 0xf0c25a }, whistle: { m: 'whistle', c: 0xd9dcea, d: 0xc9483c },
   goggles: { m: 'goggles', c: 0x4c80a0, d: 0xa8f0c0 }, round: { m: 'round', c: 0x7a2c4a }, shades: { m: 'shades', c: 0x2c2438 },
   bandana: { m: 'bandana', c: 0xe4576b, d: 0xfbf2e4 }, padded: { m: 'padded', c: 0x4c80a0 }, cloth: { m: 'cloth', c: 0xe4576b }, bow: { m: 'bowtie', c: 0x8d74a8 },
   bell: { m: 'bell', c: 0xf0c25a }, fish: { m: 'fish', c: 0xf0913c }, heart: { m: 'heart', c: 0xf7a8b4 },
@@ -36,6 +36,14 @@ function piece(key, b) {
         a(C(.052, .05, .012, 24), d, 0, .002, 0); for (let i = 0; i < 11; i++) { const t = i / 11 * Math.PI * 2, x = Math.sin(t), z = Math.cos(t); a(new THREE.ConeGeometry(.0205, .056, 4), c, x * .058, .031, z * .058, [1, 1, .55], [z * .3, t, -x * .3]); a(S(.0072), 0xf6f0e4, x * .0665, .059, z * .0665); }
         a(O(.0545, .0085, 26), d, 0, .008, 0, null, [H, 0, 0]); a(C(.047, .047, .004, 22), 0xf6f0e4, 0, .011, 0);
       },
+      lily() { // a round leaf with a slice missing, and its flower
+        a(new THREE.CylinderGeometry(.094, .088, .01, 26, 1, false, .35, 5.6), c, 0, .012, 0); a(new THREE.CylinderGeometry(.07, .07, .004, 24, 1, false, .35, 5.6), 0x92cc70, 0, .019, 0); for (let i = 0; i < 5; i++) { const t = .35 + i * 1.12 + .56; a(B(.004, .004, .07), 0x4f8a4a, Math.sin(t) * .04, .021, Math.cos(t) * .04, null, [0, t, 0]); }
+        for (let i = 0; i < 7; i++) { const t = i * .898; a(S(.016), i % 2 ? d : 0xfbd0d8, .03 + Math.sin(t) * .017, .035, -.014 + Math.cos(t) * .017, [.7, 1.3, .7], [Math.cos(t) * .5, 0, -Math.sin(t) * .5]); } a(S(.01), 0xf0c25a, .03, .045, -.014);
+      },
+      general() { // two turned-up sides, gold along the edge, a badge and a red plume
+        a(S(.06), c, 0, .012, 0, [1.05, .75, .85]); for (const q of [-1, 1]) { a(new THREE.CylinderGeometry(.108, .108, .014, 26, 1, false, -H, Math.PI), c, 0, .0, q * .03, [1, 1, .72], [-H - q * .16, 0, 0]); a(new THREE.TorusGeometry(.106, .006, 6, 22, Math.PI), d, 0, .0, q * .036, [1, .72, 1], [q * -.16, 0, 0]); }
+        a(S(.016), d, 0, .038, .05, [1, 1, .5]); a(S(.009), 0xc9483c, 0, .038, .058); for (let i = 0; i < 5; i++) a(S(.017 - i * .001), i % 2 ? 0xe4576b : 0xc9483c, -.035 - i * .008, .075 + i * .017, .0, [1, 1.1, 1]);
+      },
       flower() { a(C(.092, .096, .009, 26), c, 0, .004, 0); a(C(.046, .056, .042), c, 0, .026, 0); for (let i = 0; i < 9; i++) { const t = i * .698, x = Math.cos(t) * .057, z = Math.sin(t) * .057, w = [0xe4576b, 0xf7a8b4, 0xfbf2e4][i % 3]; a(S(.017), w, x, .02, z); a(S(.008), 0xf0c25a, x * 1.24, .024, z * 1.24); a(S(.011), d, Math.cos(t + .35) * .06, .012, Math.sin(t + .35) * .06, [1.3, .6, 1]); } },
       wizard() { a(C(.1, .104, .009, 26), c, 0, .003, 0); a(C(.036, .058, .07), c, 0, .038, 0); a(new THREE.ConeGeometry(.037, .085, 14), c, 0, .112, -.012, null, [-.3, 0, 0]); a(C(.0595, .061, .014), d, 0, .016, 0); for (const [x, y, z] of [[.03, .05, .043], [-.028, .038, .05], [.002, .078, .033]]) { a(B(.02, .006, .006), d, x, y, z); a(B(.006, .02, .006), d, x, y, z); } a(S(.012), d, 0, .152, -.03); },
       beanie() { a(new THREE.SphereGeometry(.062, 18, 10, 0, 6.3, 0, H), c, 0, .006, 0, [1, 1.05, 1]); a(O(.059, .013), d, 0, .006, 0, null, [H, 0, 0]); a(S(.02), d, 0, .078, 0); },
@@ -47,6 +55,7 @@ function piece(key, b) {
   if (p.k === 'collar' || p.k === 'charm') {
     const g = on('neck', 0, .485, .255), k = b.neck > 1.15 ? 1.12 : b.neck < .9 ? .95 : 1; g.scale.setScalar(k); const ring = (t, c, s = 1) => add(g, O(.088, t), c, 0, 0, 0, [s, 1.45 * s, 1.3], [-.95, 0, 0]), low = [0, -.078, .112];
     ({ cloth() { ring(.013, c); }, padded() { ring(.022, c); }, goldbell() { ring(.014, c); add(g, O(.092, .005), d, 0, .006, 0, [1, 1.45, 1.3], [-.95, 0, 0]); add(g, S(.034), d, 0, -.11, .126); add(g, B(.052, .007, .052), 0xc98a2c, 0, -.114, .127); add(g, B(.007, .02, .012), 0x3a2430, 0, -.125, .156); }, bandana() { ring(.014, c); const m = add(g, new THREE.ConeGeometry(.088, .13, 3), c, 0, -.128, .118, [1, 1, .3], [Math.PI - .12, 0, 0]); m.rotation.order = 'YXZ'; m.rotation.set(Math.PI - .12, Math.PI, 0); for (const [x, y] of [[-.03, -.105], [.03, -.105], [0, -.14]]) add(g, S(.0085), d, x, y, .15); }, bowtie() { ring(.008, c); two(q => add(g, new THREE.ConeGeometry(.03, .05, 10), c, q * .028, low[1] + .01, low[2] + .018, [1, 1, .6], [0, 0, q * H])); add(g, S(.013), mixc(c, .3), 0, low[1] + .01, low[2] + .024); },
+      whistle() { ring(.006, d); add(g, S(.026), c, .006, -.108, .13, [1, 1, .75]); add(g, B(.045, .018, .02), c, -.022, -.094, .13); add(g, B(.014, .012, .022), 0x3a2430, .002, -.084, .13); add(g, S(.009), d, .008, -.108, .148); },
       bell() { add(g, S(.027), c, 0, -.105, .124); add(g, B(.006, .022, .01), 0x3a2430, 0, -.112, .148); }, fish() { add(g, S(.022), c, .004, -.105, .13, [1.35, .8, .6]); add(g, new THREE.ConeGeometry(.018, .025, 4), c, -.032, -.105, .13, [1, 1, .6], [0, 0, -H]); }, heart() { two(q => add(g, S(.016), c, q * .011, -.098, .13, [1, 1, .7])); add(g, new THREE.ConeGeometry(.025, .034, 4), c, 0, -.118, .13, [1, 1, .6], [Math.PI, .78, 0]); } })[p.m]();
   }
   if (p.k === 'onesie') { // the hood and what sits on it. The suit itself is cut from the cat's own shape by suit()

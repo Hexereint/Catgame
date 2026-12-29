@@ -76,7 +76,10 @@ const GEARS = {
   helmet: { n: 'Pot helmet', k: 'hat' }, goggles: { n: 'Night goggles', k: 'glasses' }, padded: { n: 'Padded collar', k: 'collar' }, fish: { n: 'Fish charm', k: 'charm' }, boxing: { n: 'Boxing mittens', k: 'mittens' }, snack: { n: 'Snack pack', k: 'backpack' }, spring: { n: 'Spring anklet', k: 'anklet' }, racer: { n: 'Racing ribbon', k: 'ribbon' },
   cap: { n: 'Delinquent cap', k: 'hat', boss: 'pigeon', fx: 'The first hit on each enemy is stronger.', t: 'Worn by a bird who never once went to school.' },
   bandana: { n: 'Bandit’s bandana', k: 'collar', boss: 'bandit', fx: 'Dashes hit harder.', t: 'Smells of fish, bins and freedom.' },
-  crown: { n: 'Bottle cap crown', k: 'hat', boss: 'ratking', fx: 'A hit also hurts the enemy closest to it.', t: 'Five rats fought over it. A cat won.' }
+  crown: { n: 'Bottle cap crown', k: 'hat', boss: 'ratking', fx: 'A hit also hurts the enemy closest to it.', t: 'Five rats fought over it. A cat won.' },
+  lily: { n: 'Lily pad hat', k: 'hat', boss: 'crazyfrog', fx: 'Hits fill this cat’s skill faster.', t: 'Still a bit wet. It croaks when you squeeze it.' },
+  whistle: { n: 'Sergeant’s whistle', k: 'charm', boss: 'sergeant', fx: 'Swipes hit harder.', t: 'One blow, and every squirrel in the park stands up straight.' },
+  general: { n: 'General’s hat', k: 'hat', boss: 'goose', fx: 'Enemies hurt this cat less.', t: 'Won in the great battle for the bread crusts.' }
 };
 const GEAR_PRICE = 200, SELL_PRICE = 10, STATS = ['Attack power', 'HP', 'Skill power', 'Attack speed'];
 const rollGear = (key, r = Math.random) => { const boss = GEARS[key].boss, n = boss ? 2 : r() < .5 ? 1 : 2, left = [0, 1, 2, 3], rolls = []; for (let i = 0; i < n; i++) { const s = left.splice(Math.floor(r() * left.length), 1)[0], [a, b] = boss ? [6, 8] : n === 1 ? [6, 10] : [3, 5]; rolls.push([s, a + Math.floor(r() * (b - a + 1))]); } return { key, rolls, stars: boss ? 1 : 0 }; };

@@ -13,7 +13,7 @@ const SKINS = [
 /* the pieces drawn before there were colours name them directly, so each of those colours gets a part to play. What the eye takes for wood becomes wood,
    the first cloth is the main colour and the next one the second. In PAINTED pieces the wood itself is painted, and the things on them keep their colours */
 const PAINTED = ['table', 'books', 'tank', 'coffee', 'dresser', 'tv', 'tvbig', 'player', 'tsquare', 'lampo', 'lamp', 'lamps', 'fishbowl', 'plant', 'litter', 'carton', 'boxes', 'boxbed', 'sheet', 'litter2'], DYE = { feeder: { [0xe4576b]: 'm', [0x3a4668]: 'd', [0x5d7f95]: 'l' }, bath: { [0xf6f0e4]: 'm', [0xfffaf0]: 'l', [0xf0c25a]: 'a' }, toval: { [0xf3e6cc]: 'l', [0xdccbb0]: 'm' }, cactus: { [0xf0c25a]: 'm', [0xf7d98a]: 'l' }, tside: { [0x3a4668]: 'W' }, bowls: { [0xe4576b]: 'm', [0xf0808c]: 'l', [0x4c80a0]: 'd', [0x7aa6c0]: 'a' } };
-for (const k of ['statue1', 'statue2', 'statue3']) DYE[k] = { [0x9aa0ad]: 'd', [0xb7bcc7]: 'm', [0xf0c25a]: 'a' };
+for (const k of ['statue1', 'statue2', 'statue3', 'statue4', 'statue5', 'statue6']) DYE[k] = { [0x9aa0ad]: 'd', [0xb7bcc7]: 'm', [0xf0c25a]: 'a' };
 const LEAVE = [0x2c3350, 0xd9b98a, 0xc7a371, 0x7fc4dc, 0x9fdcf2, 0x9bd6ea, 0xe6f6fa, 0x6fbdd8, 0x8fd0ea, 0x9fd0f0, 0xf0913c, 0xf0813c]; // rope, water, glass and fish
 function dyer(kind, S) {
   const own = DYE[kind] || {}, only = kind in DYE && kind !== 'bath' && kind !== 'tside' && kind !== 'toval', paint = PAINTED.includes(kind), groups = [], done = new Map(), C = new THREE.Color(), H = {};
