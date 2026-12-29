@@ -7,7 +7,7 @@ const LANE = (() => {
   const walk = (c, p, run, then) => { c.act = 'go'; c.to = p; c.run = run; c.then = then; c.t = 12; };
   /* two of them meet: they touch noses, then wash, rub or chase */
   function meet(a, b) { const s = a.x < b.x ? -1 : 1; b.act = 'wait'; b.t = 9; b.mate = a; b.to = null; walk(a, { x: clamp(b.x + s * .62, ...ROOM.x), z: b.z + .02 }, false, () => { a.face = Math.atan2(b.x - a.x, b.z - a.z); b.face = Math.atan2(a.x - b.x, a.z - b.z); const k = some(['lick', 'rub', 'chase', 'nose']); a.act = k === 'chase' ? 'crouch' : k; a.t = k === 'chase' ? .7 : rnd(2.5, 4.5); a.mate = b; b.act = k === 'chase' ? 'startle' : 'purr'; b.t = k === 'chase' ? .6 : a.t; if (k === 'chase') a.chase = b.flee = 1; else if (Math.random() < .5) heart(b); }); }
-  const about = a => { const n = lookName(a.cat); return a.at ? `${n} trusts you. Look at your door in a few hours.` : a.fed ? `${n} has eaten from your hand ${['', 'once', 'twice', 'three times'][a.fed]}. ${mealsFor(a)} meals and it trusts you.` : `${n}, ${a.reg ? 'one of the regulars' : 'new here'}. ${['It looks friendly.', 'It keeps an eye on you.', 'Very shy. It will be hard to feed.'][a.wary]}`; };
+  const about = a => { const n = lookName(a.cat); return a.at ? `${n} trusts you. Look at your door in a few hours.` : a.fed ? `${n} has eaten from your hand ${['', 'once', 'twice', 'three times'][a.fed]}.` : `${n}, ${a.reg ? 'one of the regulars' : 'new here'}. ${['It looks friendly.', 'It keeps an eye on you.', 'Very shy. It will be hard to feed.'][a.wary]}`; };
   const heart = c => FX.add('heart', V(...alleyPoint(c.x, .8, c.z)), {});
   function next(c) {
     if (c.shut) return idle(c);
