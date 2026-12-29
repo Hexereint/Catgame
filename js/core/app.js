@@ -72,9 +72,9 @@ function loadGame() { for (const k of [SAVE_KEY, SAVE_KEY + '-before']) { try { 
 addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => { if (document.hidden) { saveGame(); purr(false); } else if (G) { const t = Date.now(), away = t - G.last; advanceTo(t); APP.cur?.back?.(away); } });
 
 /* ---------- finger ---------- */
-const fingers = new Map(); let spread = 0; const gap2 = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-$('view').addEventListener('pointerdown', e => { try { $('view').setPointerCapture(e.pointerId); } catch { } fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { spread = gap2(); APP.cur?.up?.(e, true); return; } if (fingers.size === 1) APP.cur?.down?.(e); });
-$('view').addEventListener('pointermove', e => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { const g = gap2(); APP.cur?.pinch?.(g / spread); spread = g; return; } APP.cur?.move?.(e); });
+const fingers = new Map(); let spread = 0, mid2 = null; const mid = () => { const [a, b] = [...fingers.values()]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }, gap2 = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+$('view').addEventListener('pointerdown', e => { try { $('view').setPointerCapture(e.pointerId); } catch { } fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { spread = gap2(); mid2 = mid(); APP.cur?.up?.(e, true); return; } if (fingers.size === 1) APP.cur?.down?.(e); });
+$('view').addEventListener('pointermove', e => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 2) { const g = gap2(); const m = mid(); APP.cur?.pinch?.(g / spread, m[0] - mid2[0], m[1] - mid2[1]); spread = g; mid2 = m; return; } APP.cur?.move?.(e); });
 for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, e => { const one = fingers.size === 1; fingers.delete(e.pointerId); if (one) APP.cur?.up?.(e, n === 'pointercancel'); });
 $('view').addEventListener('wheel', e => { e.preventDefault(); APP.cur?.pinch?.(Math.exp(-e.deltaY * .0015)); }, { passive: false });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (asked) { if (asked.shut) closeAsk(); } else APP.cur?.escape?.(); } else APP.cur?.key?.(e, 1); }); addEventListener('keyup', e => APP.cur?.key?.(e, 0));

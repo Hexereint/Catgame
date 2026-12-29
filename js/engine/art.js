@@ -5,6 +5,7 @@ const ART = {
   water: ['.....k.....', '....kBk....', '...kBBBk...', '..kBwBBbk..', '.kBwBBBbbk.', '.kBwBBBbbk.', '.kBBBBbbbk.', '..kbbbbbk..', '...kkkkk...'],
   play: ['.......rr.y.', '......rrryy.', '.....brrryy.', '.....bbrry..', '....kbbrr...', '...k........', '..kn........', '.kn.........', 'kn..........'],
   brush: ['...........kk', '..........knk', '.........knk.', '.kkkkkkkknk..', 'kpppppppkk...', 'krrrrrrrk....', 'kkkkkkkkk....', '.b.b.b.b.....', '.b.b.b.b.....'],
+  string: ['.kkkkk......', 'kwwwwwk.....', 'kwkkkwwk....', '.k...kwwk...', '...kkkwwk...', '..kwwwwk....', '.kwwkkk.....', '.kwk....kkk.', '.kwwkkkkwwwk', '..kwwwwwwkwk', '...kkkkkk.k.'],
   hand: ['...kk.....', '..kwwk....', '..kwwkkk..', '..kwwkwkk.', 'kkkwwkwkwk', 'kwkwwwwwwk', 'kwwwwwwwwk', '.kwwwwwwk.', '..kkkkkk..'],
   heart: ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrR.', '..rrR..', '...R...'], z: ['wwww', '..w.', '.w..', 'wwww'], note: ['..kk', '..kwk', '..k.', 'kkk.', 'kkk.'], shine: ['..w..', '..w..', 'wwyww', '..w..', '..w..'], crumb: ['oo', 'oo'], drip: ['B', 'B'], puff: ['.ww.', 'wwww', '.ww.'], fur: ['.ww', 'ww.'], slash: ['.......w', '......ww', '.....ww.', '....ww..', '...ww...', '.www....', 'ww......'], hiss: ['r..r..r', 'r..r..r', 'r..r..r', '.......', 'r..r..r'],
   /* new for the mockup */

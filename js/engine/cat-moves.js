@@ -27,7 +27,8 @@ const POSE = {
   leap: pose({ hipY: .42, pitch: -.18, hock: .9, fly: .42, fry: .46, flz: .5, frz: .52, hly: .2, hry: .2, hlz: -.58, hrz: -.54, neck: .1, head: 0, tail: .05, curl: .04, ear: .4 }),
   hiss: pose({ hipY: .43, hipZ: -.2, pitch: -.42, spine: .95, hock: .1, flz: .14, frz: .14, hlz: -.15, hrz: -.15, neck: .45, head: .1, tail: 1.45, curl: -.03, side: .04, ear: 1 }),
   swat: pose({ ...SIT, frx: .01, fry: .22, frz: .46, neck: .3, head: .35, tail: -.2, side: .3 }),
-  pin: pose({ hipY: .37, pitch: .3, flz: .42, frz: .42, hlz: -.16, hrz: -.25, neck: .6, head: .45, tail: .6, curl: .08, ear: .3 })
+  pin: pose({ hipY: .37, pitch: .3, flz: .42, frz: .42, hlz: -.16, hrz: -.25, neck: .6, head: .45, tail: .6, curl: .08, ear: .3 }),
+  hang: pose({ hipY: .14, hipZ: 0, pitch: -1.3, spine: .1, hock: -.5, flx: .05, frx: -.05, fly: .3, fry: .27, flz: .2, frz: .22, hlx: .06, hrx: -.06, hly: -.1, hry: -.07, hlz: .2, hrz: .17, neck: -.25, head: .1, tail: -1.9, curl: .3, ear: .6, eye: .7 })
 };
 const mixPose = (a, b, t) => { const o = {}; for (const k in a) o[k] = lerp(a[k], b[k], t); return o; };
 
