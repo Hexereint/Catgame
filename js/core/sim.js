@@ -55,7 +55,7 @@ const houseRoom = () => HOUSE[G.house.size].cats - homeCats().length, cafeRoom =
 const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
-  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], brushes: ['basic'], litter: 0, spray: 0,
+  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 0, spray: 0,
     cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0 }, groom: [], stray: null, strayAt: now + 2.5 * DAY, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {} }, run: null, seen: {}, tut: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
@@ -104,7 +104,20 @@ function mark(c, k, when, n = 1) {
   if (!t.done && (t.meals || 0) >= 2 && t.drinks && (t.brush || t.pet || t.play) && c.where === 'home') { t.done = 1; c.care++; c.bond++; } goodDay(c, when);
   return t;
 }
-const LITTER_MAX = 9, trays = () => G.house.items.filter(f => f.use != null); // one bag: three cats for three days
+/* the box: every cat pees at least three times a real day and poops once. One bag of litter is good for 40 times: three cats for three days */
+const LITTER_MAX = 40, PEE_EVERY = 7, POO_EVERY = 24, LEARNT = 5, SPOTS_MAX = 8, trays = () => G.house.items.filter(f => f.use != null);
+/* strays and adopted cats come untrained. Half the time they go on the floor, until five of those places were wiped and sprayed */
+const trained = c => (c.potty ?? LEARNT) >= LEARNT, dirtySpots = () => G.spots.filter(s => !s.dry);
+function needToGo(c, k) { const out = !trays().length || Math.random() < (trained(c) ? litterOld() ? .2 : 0 : .5); return { k, out: out && dirtySpots().length < SPOTS_MAX, at: 0 }; }
+/* at: where the cat stands, in squares. While nobody looks, any free place will do, and places that were only wiped come first */
+function goPotty(c, n, t, at) {
+  c.need = null; if (!n.out) { const l = trays(); if (l.length) { const f = at?.f || l.reduce((a, b) => a.use < b.use ? a : b); f.use = Math.min(LITTER_MAX + 12, f.use + 1); } return null; }
+  const again = at?.spot || !at && G.spots.find(s => s.dry), s = again || {}; if (!again) { Object.assign(s, at ? { x: at.x, z: at.z } : floorSquare(), { room: 0 }); G.spots.push(s); }
+  Object.assign(s, { dry: 0, rub: 0, k: n.k, by: c.id, learn: trained(c) ? 0 : 1 }); logIt(n.k, c, t); return s;
+}
+function floorSquare() { const M = HOUSE[G.house.size]; let p; for (let i = 0; i < 30; i++) { p = { x: .8 + Math.random() * (M.w - 2), z: .8 + Math.random() * (M.d - 2) }; if (typeof openAt !== 'function' || openAt(0, Math.floor(p.x), Math.floor(p.z)) && !G.spots.some(s => Math.hypot(s.x - p.x, s.z - p.z) < 1.2)) break; } return p; }
+/* spraying a wiped place: nobody goes there again, and the cat that did it learns. Gives back the cat if it learnt something */
+function sprayed(s) { G.spray--; G.spots.splice(G.spots.indexOf(s), 1); const c = s.learn && catBy(s.by); if (!c || trained(c)) return null; c.potty = (c.potty || 0) + 1; return c; }
 const litterOld = () => { const t = trays(); return !t.length || t.every(f => f.use >= LITTER_MAX); };
 
 /* ---------- brushing ---------- */
@@ -147,11 +160,12 @@ function stepTime(ms, t, away) {
     if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { c.ill = 0; c.hurt = 0; c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
   }
   // litter
-  const tr = trays(); if (tr.length) { let use = home.length * d; const f = tr.reduce((a, b) => a.use < b.use ? a : b); f.use = Math.min(LITTER_MAX + 3, f.use + use); }
+  for (const c of home) {
+    c.pee = (c.pee ?? Math.random()) + h / PEE_EVERY; c.poo = (c.poo ?? Math.random()) + h / POO_EVERY; if (c.need) { if (away || (c.need.at += h) > .4) goPotty(c, c.need, t); else continue; }
+    for (const [q, k] of [['pee', 'pee'], ['poo', 'poo']]) if (c[q] >= 1 && !c.need) { c[q]--; c.need = needToGo(c, k); if (away) goPotty(c, c.need, t); }
+  }
   // once a day: a filthy cat spreads its dirt one step, never past dirty
   const day = dayKey(t); if (G.dayNow !== day) { const was = G.dayNow; G.dayNow = day; if (was) for (const c of home) if (!c.stay && c.gladOn !== was && c.gladOn !== day && dayKey(c.since) !== was && dayKey(c.since) !== day) loseLove(c, [.8, 1.5, 2.5][needOf(c)]); G.stats.days++; for (const c of home) if (coatOf(c) === 4) { const o = home.filter(q => q !== c && coatOf(q) < 3 && q.extra?.id !== 'vita' && !(q.shine > t)); if (o.length) { const q = o[Math.floor(Math.random() * o.length)]; q.dirt = Math.min(3.4, Math.max(q.dirt + 1, [1, 2.05, 3][coatOf(q)])); } } }
-  // pee: strays in their first week, or anybody when the litter is old. Spots that were only wiped are used again
-  for (const c of home) { const p = c.moved > 1 && t - c.moved < 7 * DAY ? .5 : litterOld() ? .35 : 0; if (p && Math.random() < p * d && G.spots.length < 6) { const again = G.spots.find(s => s.dry); logIt('pee', c, t); if (again) again.dry = 0; else G.spots.push({ x: .8 + Math.random() * (HOUSE[G.house.size].w - 2), z: .8 + Math.random() * (HOUSE[G.house.size].d - 2), room: 0, dry: 0 }); } }
   if (away && !G.awayMess && home.length && Math.random() < d * .5) { G.awayMess = 1; makeMess(null, home[Math.floor(Math.random() * home.length)], t); }
   // the cafe earns for eight hours, then waits for a visit
   const fee = CAFE[G.cafe.size], here = cafeWorkers(); if (here.length) { G.cafe.bank = Math.min(cafeCap(), G.cafe.bank + cafeRate() * h); const eat = cafeCats().length * 1.5 * d; G.cafe.feeder = Math.max(0, G.cafe.feeder - eat); }
@@ -159,7 +173,7 @@ function stepTime(ms, t, away) {
   // the groomer comes for cats with a subscription
   for (const s of G.groom) { if (!s.next) s.next = nextVisit(s, t); if (t >= s.next) { const c = catBy(s.cat); s.next = nextVisit(s, t + HR); if (c && !c.stay && !onHunt(c) && G.gold >= GROOM_SUB) { G.gold -= GROOM_SUB; if (c.where === 'cafe') { c.dirt = 0; c.shine = t + 7 * DAY; } else c.stay = { at: 'groom', to: t + 2 * HR }; note(`${catName(c)} went to the groomer.`, { cat: c.id }); } else if (c) note(`The groomer’s visit for ${catName(c)} was skipped.`); } }
   // a new stray about once a week, one at a time
-  if (!G.stray && t > G.strayAt) { const tidy = home.length && home.every(c => coatOf(c) < 3 && !c.ill); G.stray = { cat: makeCat(Math.random() < .08 ? PEDIGREE[Math.floor(Math.random() * 16)] : 'mixed', { moved: 0 }), days: 0, last: 0, place: Math.random() < (tidy ? .65 : .35) ? 'door' : 'street', since: t }; }
+  if (!G.stray && t > G.strayAt) { const tidy = home.length && home.every(c => coatOf(c) < 3 && !c.ill); G.stray = { cat: makeCat(Math.random() < .08 ? PEDIGREE[Math.floor(Math.random() * 16)] : 'mixed', { moved: 0, potty: 0 }), days: 0, last: 0, place: Math.random() < (tidy ? .65 : .35) ? 'door' : 'street', since: t }; }
   if (G.stray && t - G.stray.since > 9 * DAY && t - (G.stray.last || 0) > 4 * DAY) { G.stray = null; G.strayAt = t + (4 + Math.random() * 6) * DAY; }
   G.given = G.given.filter(g => t - g.at < 30 * DAY);
 }
@@ -204,7 +218,7 @@ const adoptPrice = c => ADOPT_PRICE[Math.min(3, BREED_LIST[c.breed].rare + (c.ey
 const CAT_NAMES = 'Biscuit Pepper Miso Olive Pickle Mochi Ziggy Clover Noodle Waffle Juniper Bean Tofu Maple Pebble Figgy Sesame Dumpling Poppy Button Cricket Nutmeg Pumpkin Toast Sprout Marble Hazel Domino Acorn Peanut Truffle Willow Ginger Basil Muffin Cocoa Kiwi Pixel Taco Moss'.split(' ');
 function adoptStock(now) {
   const h = Math.floor(now / HR); if (G.stock.hour === h) return G.stock.cats; G.stock.hour = h; const r = seeded(h * 7919 + G.made % 100000), out = [];
-  while (out.length < 3) { const b = weighted(PEDIGREE, k => [6, 4, 1.6][BREED_LIST[k].rare], r); if (out.some(c => c.breed === b)) continue; const c = makeCat(b, { near: out, food: 80, know: .3, ...(r() < .12 ? { age: kittenAge(r) } : {}) }, r); c.price = adoptPrice(c); if (r() < .35) { const n = oneOf(CAT_NAMES, r); if (![...G.cats, ...out].some(q => q.name === n)) c.name = n; } out.push(c); }
+  while (out.length < 3) { const b = weighted(PEDIGREE, k => [6, 4, 1.6][BREED_LIST[k].rare], r); if (out.some(c => c.breed === b)) continue; const c = makeCat(b, { near: out, food: 80, know: .3, potty: 0, ...(r() < .12 ? { age: kittenAge(r) } : {}) }, r); c.price = adoptPrice(c); if (r() < .35) { const n = oneOf(CAT_NAMES, r); if (![...G.cats, ...out].some(q => q.name === n)) c.name = n; } out.push(c); }
   return G.stock.cats = out;
 }
 /* the pet shop: ten cats a day, new at midnight, for three to five times what the center asks. Two of a breed never have the same known traits.
@@ -286,6 +300,8 @@ function dailyXp(now) { for (const c of homeCats()) if (content(c) && c.gladDay 
 function fixSave(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.cats) || !s.house) return null; const old = G; newGame(s.made || Date.now(), []); const base = G; G = old;
   const fill = (a, b) => { for (const k in b) { if (a[k] === undefined) a[k] = b[k]; else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) fill(a[k], b[k]); } return a; };
+  /* from before cats went several times a day: the litter counts in times now, and everybody who lives here for a while knows the box */
+  if (!s.uses) { for (const f of s.house.items || []) if (f.use != null) f.use = f.use / 9 * LITTER_MAX; const now = s.last || Date.now(); for (const c of s.cats) if (c && c.potty == null) c.potty = c.moved > 1 && now - c.moved < 7 * DAY ? 0 : LEARNT; for (const c of [...(s.stock?.cats || []), ...(s.stray ? [s.stray.cat] : [])]) c.potty = 0; }
   fill(s, base); s.cats = s.cats.filter(c => c && BREED_LIST[c.breed] && c.coat && Array.isArray(c.traits)); for (const c of s.cats) { fill(c, { name: '', where: 'home', food: 60, water: 60, dirt: 1.5, love: 50, badH: 0, today: {}, xp: 0, lean: [0, 1], gear: [0, 0], wear: {}, show: 'acc', care: 0, bond: 0 }); for (const k of ['food', 'water', 'dirt', 'love', 'xp']) if (!Number.isFinite(c[k])) c[k] = 50 * (k !== 'dirt' && k !== 'xp'); }
   /* cats from before gender, ages that move and slow love. The coat decides the gender, so it is the same every time */
   for (const c of [...s.cats, ...(s.stock.cats || []), ...(s.sale.cats || []), ...(s.stray ? [s.stray.cat] : []), ...(s.given || []).map(g => g.cat)]) { c.sex ||= sexFor(c, (c.coat.seed % 1000) / 1000); if (!Number.isFinite(c.age)) c.age = 3; c.since ||= s.made || s.last || Date.now(); c.know ??= c.open ? 1 : Math.min(.9, .3 * (c.care || 0)); if (c.know >= 1) c.open = true; c.heart ??= Math.min(6, Math.floor(c.care || 0)); c.glow ||= 0; c.mate ||= 0; c.palate ||= 1 + ((c.coat.seed || 0) * 31 + c.id * 7919) % 1e6; }

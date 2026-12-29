@@ -23,7 +23,7 @@ const TOYS = { // move: how the cats take it
   string: { n: 'String', p: 0, art: 'string' }, ball: { n: 'Ball', p: 40, art: 'ball', t: 'Rolls. Cats chase it.' }, yarn: { n: 'Yarn', p: 40, art: 'yarn', t: 'Soft, and rolls for ages.' }, mouse: { n: 'Toy mouse', p: 60, art: 'mouse', t: 'For pouncing.' }, wand: { n: 'Feather wand', p: 80, art: 'play', t: 'Every cat wants it.' }, feather: { n: 'Feather', p: 30, art: 'feather', t: 'Floats and drops.' }, spring: { n: 'Spring', p: 40, art: 'spring', t: 'Hops away when hit.' }, laser: { n: 'Light dot', p: 150, art: 'laser', t: 'Never caught.' }
 };
 const BRUSHES = { basic: { n: 'Basic brush', p: 0, art: 'brush' }, wide: { n: 'Wide comb', p: 150, art: 'comb', t: 'For long coats. The basic brush works half as well on them.' }, cloth: { n: 'Damp cloth', p: 0, art: 'cloth' } };
-const CARE = { litter: { n: 'Bag of litter', p: 30, art: 'litter', t: 'Fresh litter for one box.' }, spray: { n: 'Pee spray', p: 40, art: 'spray', t: 'Ten spots. A stray won’t go there again.', x: 10 } };
+const CARE = { litter: { n: 'Bag of litter', p: 30, art: 'litter', t: 'Fresh litter for one box.' }, spray: { n: 'Pee spray', p: 40, art: 'spray', t: 'Ten squirts, for potty training.', x: 10 } };
 
 /* furniture: shop = who sells it, use = what cats do there, mess = can get messy. Shapes are in home/furniture.js */
 const PIECES_FOR_CATS = {

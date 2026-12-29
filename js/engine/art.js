@@ -1,5 +1,5 @@
 /* art.js: hand-drawn pixel icons. The first group comes from the game itself. */
-const INK = { k: '#3a2430', r: '#e4576b', R: '#b83b54', w: '#fffaf0', b: '#4c80a0', B: '#9fdcf2', y: '#f0c25a', Y: '#c98a2c', o: '#a8683a', n: '#7a4a34', g: '#79ad6c', G: '#4f7d58', p: '#f7a8b4', v: '#8d74a8', t: '#5aa39b', s: '#cdbfb4' };
+const INK = { k: '#3a2430', r: '#e4576b', R: '#b83b54', w: '#fffaf0', b: '#4c80a0', B: '#9fdcf2', y: '#f0c25a', Y: '#c98a2c', o: '#a8683a', n: '#7a4a34', g: '#79ad6c', G: '#4f7d58', p: '#f7a8b4', v: '#8d74a8', t: '#5aa39b', s: '#cdbfb4', M: '#3d86cc', F: '#e8699b' };
 const ART = {
   food: ['....oo.oo....', '...oonoono...', '..onoooonoo..', '.kkkkkkkkkkk.', 'krrrrrrrrrrrk', 'krrwwrrrrrrrk', '.krrrrrrrrRk.', '.kRRRRRRRRRk.', '..kkkkkkkkk..'],
   water: ['.....k.....', '....kBk....', '...kBBBk...', '..kBwBBbk..', '.kBwBBBbbk.', '.kBwBBBbbk.', '.kBBBBbbbk.', '..kbbbbbk..', '...kkkkk...'],
@@ -33,6 +33,7 @@ const ART = {
   mouse: ['.kk........', 'kppkkkk....', 'kpksssskk..', '.ksssssssk.', 'kkssssssskk', 'rsssssssk.k', '.kkkkkkk..k', '.......kkk.'],
   check: ['.......kk', '......kgk', 'kk...kgk.', 'kgk.kgk..', '.kgkgk...', '..kgk....', '...k.....'],
   left: ['...kk', '..kwk', '.kwwk', 'kwwwk', '.kwwk', '..kwk', '...kk'],
+  male: ['.....MMMM', '.......MM', '..MMM.M.M', '.MM.MM..M', 'MM...MM..', 'M.....M..', 'MM...MM..', '.MM.MM...', '..MMM....'], female: ['..FFF..', '.FF.FF.', 'FF...FF', 'F.....F', 'FF...FF', '.FF.FF.', '..FFF..', '...F...', '.FFFFF.', '...F...'],
   dirt: ['.o..o', 'o.oo.', '..o.o']
 };
 const artWide = n => Math.max(...ART[n].map(r => r.length));

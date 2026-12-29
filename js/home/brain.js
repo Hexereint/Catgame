@@ -4,7 +4,7 @@ const pick = o => { let t = 0; for (const k in o) t += o[k]; let r = Math.random
 const angle = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const NAPE = new THREE.Vector3(), YAW_TO_YOU = Math.PI / 4, some = l => l[Math.floor(Math.random() * l.length)];
 const STILL = ['nibble', 'watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face', 'sun', 'vibe'];
-const BUSY = ['jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'soak'];
+const BUSY = ['squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'soak'];
 
 class Cat {
   constructor(save, world, r) {
@@ -32,6 +32,7 @@ class Cat {
   decide() {
     const w = this.world, c = this.save, L = this.mood.like, h = w.hour(); this.goal = null; let q = null;
     if (w.posing === c) return this.spot != null ? { n: 'loaf', d: rnd(5, 9) } : some([{ n: 'sit', d: 7, look: 1 }, { n: 'sit', d: 5, look: 1 }, { n: 'groom', d: 4 }, { n: 'yawn' }, { n: 'stretch', d: 3 }, { n: 'vibe', d: 4 }, ...(content(c) ? [{ n: 'joyhop', d: 3.2 }] : [])]);
+    if (c.need && !this.hold && (q = IDEAS.potty(this, w))) { if (this.spot && q[0].n === 'go') q.unshift({ n: 'down' }); this.plan = q; return this.plan.shift(); }
     const visit = k => {
       const hs = holders(k), full = bestBowl(c, k), b = full || hs[0]; if (!b) return null; const r = this.r, key = 'bowl' + b.f.id + b.i;
       if (!this.free(key)) return null; const p = bowlAt(b), s = beside(r, p.x, p.z, this); if (!s) return null; this.goal = key;
@@ -182,6 +183,10 @@ class Cat {
       case 'tunnel': { const k = clamp(this.t / 1.5, 0, 1); this.x = lerp(s.a.x, s.b.x, k); this.z = lerp(s.a.z, s.b.z, k); this.yaw = Math.atan2(s.b.x - s.a.x, s.b.z - s.a.z); this.ph += dt * 2; T = gait(this.ph, true, false); T.hipY = .27; T.neck = .4; rate = 22; done = k === 1; break; }
       case 'lick': T = pose({ ...POSE.sit, neck: .35, head: .3, eye: .1 }); T.head += Math.sin(this.t * 7) * .12; rate = 8; if (Math.random() < dt * .4) w.fx('heart', this); break;
       case 'rub': { T = pose({ tail: 1.4, curl: .06, tilt: wave(4) * .4, yaw: wave(2.6) * .3, eye: .2 }); this.ph += dt * .8; const G2 = gait(this.ph, false, false); for (const k of ['flz', 'frz', 'hlz', 'hrz', 'fly', 'fry']) T[k] = G2[k]; rate = 9; break; }
+      case 'squat': { /* the hind end comes down behind the cat, so the spot lies there too */
+        T = pose({ ...POSE.crouch, hipY: .24, pitch: -.12, neck: .1, head: -.1, tail: .75, curl: -.1, ear: .15, eye: s.k === 'poo' ? .25 : .5 }); if (s.k === 'poo') T.hipX = wave(16) * .008; rate = 6;
+        if (!this.fired && this.t > s.d * .6 && c.need) { this.fired = 1; const S = goPotty(c, c.need, G.last, s.f ? { f: s.f } : { spot: s.old && G.spots.includes(s.old) ? s.old : null, x: (this.x - Math.sin(this.yaw) * .24) / SQ + ROOMSIZE[this.r].w / 2, z: (this.z - Math.cos(this.yaw) * .24) / SQ + ROOMSIZE[this.r].d / 2 }); if (S) { w.messChanged(); w.told(`${this.name} ${s.k === 'poo' ? 'pooped' : 'peed'} on the floor`, 5); } else w.fed(this); }
+        break; }
       case 'soak': {
         if (!s.a) { s.a = [this.x, this.y, this.z]; const q = beside(this.r, s.at.x, s.at.z, this) || this; s.b = [q.x, q.z]; } const k = this.t, IN = 4.8; if (k < .4) { const q = k / .4; this.x = lerp(s.a[0], s.at.x, q); this.z = lerp(s.a[2], s.at.z, q); this.y = lerp(s.a[1], s.at.y - .14, q) + Math.sin(q * 3.14) * .25; T = POSE.leap; }
         else if (k < IN) { this.wet = 1.9; this.y = s.at.y - .14; this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 5, dt * 5); T = pose({ ...POSE.sit, ear: .95, eye: 1, neck: -.1, head: .05, yaw: wave(1.4) * .5 }); T.hipX = Math.sin(k * 24) * .008; if (!this.fired) { this.fired = 1; w.sound('splash'); for (let i = 0; i < 9; i++) w.fx('drip', this); } if (this.fired === 1 && k > 1.6) { this.fired = 2; this.meow(); } if (this.fired === 2 && k > 3.6) { this.fired = 3; s.hit?.(); } if (Math.random() < dt * 9) w.fx('drip', this); if (Math.random() < dt * 5) w.fx('foam', this); }
@@ -290,6 +295,11 @@ const IDEAS = {
   knead: c => { const f = some(c.uses('nap').filter(q => q.kind !== 'sheet')); return f ? c.onto(f, USES[f.kind].nap, [{ n: 'knead', d: rnd(5, 8) }, { n: 'purr', d: 4 }]) : [{ n: 'knead', d: rnd(4, 6) }]; },
   nap: c => { const l = c.uses('nap'), f = l.length && weighted(l, q => USES[q.kind].best ? 3 : 1); return f && c.onto(f, USES[f.kind].nap, [{ n: 'loaf', d: 3 }, sleepStep(c), { n: 'yawn', d: 1.8 }]); },
   perch: c => { const f = some(c.uses('perch')); return f && c.onto(f, USES[f.kind].perch, [{ n: 'loaf', d: rnd(6, 12) }, ...(Math.random() < .5 ? [sleepStep(c)] : [{ n: 'watch2', d: 6 }])]); },
+  /* nature calls: into the box and dig, or, for a cat that has not learnt it yet, somewhere on the floor */
+  potty: (c, w) => {
+    const n = c.save.need, dig = { n: 'dig', d: 1.5 }, squat = { n: 'squat', k: n.k, d: n.k === 'poo' ? 4 : 2.8 }; if (!n.out) { const f = c.uses('wc').sort((a, b) => a.use - b.use)[0]; return f && c.onto(f, USES[f.kind].wc, [dig, { ...squat, f }, dig, { n: 'down' }, ...(n.k === 'poo' && Math.random() < .4 ? [{ n: 'go', ...freeSpot(c.r), r: .3, run: 1 }] : []), { n: 'sit', d: 2 }]); }
+    const old = G.spots.find(s => s.dry && openAt(c.r, Math.floor(s.x), Math.floor(s.z))), p = old ? { x: toX(c.r, old.x), z: toZ(c.r, old.z) } : freeSpot(c.r, keepIn(c.r, c.x + rnd(-2, 2), c.z + rnd(-2, 2)), .6); return [{ n: 'go', ...p, r: .15 }, { n: 'peer', d: 1.4 }, { ...squat, old }, ...c.away(p), { n: 'groom', d: 4 }];
+  },
   box: c => { const f = some(c.uses('box')); return f && c.onto(f, USES[f.kind].box, [{ n: 'sit', d: rnd(3, 6) }, { n: 'loaf', d: rnd(8, 16) }]); },
   scratch: (c, w) => { const f = some(c.uses('scratch')); if (f) return c.upTo(f, [{ n: 'scratch', d: rnd(3.4, 5) }, { n: 'stretch', d: 2.4 }], .08); const r = some(itemsIn(c.r).filter(q => USES[q.kind]?.rug || q.kind === 'sheet')); if (!r) return [{ n: 'rugscratch', d: 3 }]; const p = placeOf3(r); return [{ n: 'go', x: p.x + rnd(-.6, .6), z: p.z + rnd(-.4, .4), r: .2 }, { n: 'rugscratch', d: rnd(3, 5) }]; },
   hunt: (c, w) => { const t = some(w.toys(c)); return t && c.chase(t).concat(Math.random() < .5 ? [{ n: 'chasemore', item: t }] : []); },
