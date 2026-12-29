@@ -193,7 +193,7 @@ const nextVisit = (s, t) => { const d = new Date(t); d.setHours(s.hour, 0, 0, 0)
 
 /* ---------- messes: never more than three, and nothing is ever broken ---------- */
 const MESSY = ['plant', 'cactus', 'fishbowl', 'tank'];
-function makeMess(item, by, t = G.last) { if (G.mess.length >= 3) return null; const l = G.house.items.filter(f => MESSY.includes(f.kind) && !G.mess.some(m => m.item === f.id)), f = item || l[Math.floor(Math.random() * l.length)]; if (!f || G.mess.some(m => m.item === f.id)) return null; const m = { item: f.id, wet: /fish|tank/.test(f.kind), x: f.x + 1, z: f.z + 1, room: f.room || 0, left: 3, by: by?.id }; G.mess.push(m); logIt('mess', by, t, { f: f.kind }); return m; }
+function makeMess(item, by, t = G.last) { if (G.mess.length >= 3) return null; const l = G.house.items.filter(f => MESSY.includes(f.kind) && f.on == null && !G.mess.some(m => m.item === f.id)), f = item || l[Math.floor(Math.random() * l.length)]; if (!f || G.mess.some(m => m.item === f.id)) return null; const m = { item: f.id, wet: /fish|tank/.test(f.kind), x: f.x + 1, z: f.z + 1, room: f.room || 0, left: 3, by: by?.id }; G.mess.push(m); logIt('mess', by, t, { f: f.kind }); return m; }
 function spillFood(h, by) { if (G.mess.length >= 3) return null; const m = { item: 0, food: h.k === 'food', wet: h.k === 'water', x: h.f.x - .9, z: h.f.z + .4, room: h.f.room || 0, left: 3, by: by?.id }; G.mess.push(m); logIt('mess', by, G.last, { f: h.k }); if (h.load) h.load.n = Math.max(0, h.load.n - (h.k === 'food' ? .1 : 1)); return m; }
 
 /* ---------- accidents: only while the game is open, checked once a day, never in the first week ---------- */

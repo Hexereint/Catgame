@@ -22,16 +22,35 @@ const onFloor = (r, x, z, m) => [[m, 0], [-m, 0], [0, m], [0, -m]].every(([a, b]
 /* the nearest place on a floor, at least m away from the edge. Areas reach a little into the main room, so there is no gap at a doorway */
 function keepIn(r, x, z, m = .25) { let best = null, bd = 1e9; const L = houseNow(); for (const a of L.areas) { const y = a === L.yard, s = a !== L.main && !y, X = clamp(x, toX(r, a[0] - (s ? 2 : 0)) + m, toX(r, a[0] + a[2]) - m), Z = clamp(z, toZ(r, a[1] - (y ? 2 : 0)) + m, toZ(r, a[1] + a[3]) - m), d = Math.hypot(X - x, Z - z); if (d < bd) { bd = d; best = { x: X, z: Z }; } } return best; }
 /* things that belong to the house and never move: windowsills and the tub. Cats and toys use them like furniture. A sill behind something tall is out of reach */
+const sills = () => houseNow().wins.map((w, i) => ({ id: 'sill' + i, kind: 'sill', room: 0, x: w.left ? .4 : w.at, z: w.left ? w.at : .4, turn: w.left ? 0 : 2 }));
 const FIXED = { v: -1, size: -1, l: [] };
 function fixed() {
-  if (planAs != null) return []; if (FIXED.v === walkV && FIXED.size === G.house.size) return FIXED.l; const L = houseNow(), tall = new Set(itemsIn(0).filter(f => FURN[f.kind].h > 1).flatMap(f => squares(f).map(String)));
-  const l = L.wins.map((w, i) => ({ id: 'sill' + i, kind: 'sill', room: 0, x: w.left ? .4 : w.at, z: w.left ? w.at : .4, turn: w.left ? 0 : 2 })).filter(f => ![-1, 0, 1].some(k => tall.has(String(f.turn ? [Math.floor(f.x) + k, 0] : [0, Math.floor(f.z) + k])))); if (L.tub) l.push({ id: 'tub', kind: 'bath', room: 0, x: L.tub[0] + 1.5, z: L.tub[1] + 1, turn: 0 }); return Object.assign(FIXED, { v: walkV, size: G.house.size, l }).l;
+  if (planAs != null) return []; if (FIXED.v === walkV && FIXED.size === G.house.size) return FIXED.l; const L = houseNow(), tall = new Set(itemsIn(0).filter(f => FURN[f.kind].h > 1 && f.on == null).flatMap(f => squares(f).map(String)));
+  const l = sills().filter(f => ![-1, 0, 1].some(k => tall.has(String(f.turn ? [Math.floor(f.x) + k, 0] : [0, Math.floor(f.z) + k])))); if (L.tub) l.push({ id: 'tub', kind: 'bath', room: 0, x: L.tub[0] + 1.5, z: L.tub[1] + 1, turn: 0 }); return Object.assign(FIXED, { v: walkV, size: G.house.size, l }).l;
 }
+/* small things can stand on flat, sturdy tops. LEDGES: the places on each, from its middle. A thing up there has on (the piece or windowsill) and slot, and goes wherever that goes.
+   The middle of a windowsill and the lower one of the stacked boxes stay free for cats. A tall cactus only goes on low tops */
+const LEDGES = { table: [[0, .62, 0]], tsquare: [[-.25, .628, 0], [.25, .628, 0]], toval: [[-.34, .44, 0], [.34, .44, 0]], tside: [[0, .55, 0]], coffee: [[-.38, .41, 0], [.38, .41, 0]], dresser: [[.04, .96, 0], [.53, .96, 0]], books: [[-.26, 1.59, 0], [.26, 1.59, 0]], boxes: [[-.54, 1.08, -.04]], sill: [[0, 1.15, -.73], [0, 1.15, .73]] };
+const SMALL = ['plant', 'cactus', 'lamps', 'fishbowl', 'statue1', 'statue2', 'statue3', 'statue4', 'statue5', 'statue6'];
+const lowerOf = f => (typeof f.on === 'string' ? sills() : G.house.items).find(q => q.id === f.on), standing = f => G.house.items.filter(q => q.on === f.id);
+const goesOn = (f, L, i) => { const s = LEDGES[L.kind]?.[i]; return !!s && L.on == null && SMALL.includes(f.kind) && !(f.kind === 'cactus' && s[1] > 1) && !G.house.items.some(q => q !== f && q.on === L.id && q.slot === i); };
+/* every place up on something that is free for this thing */
+const standSpots = f => SMALL.includes(f.kind) ? [...G.house.items.filter(q => LEDGES[q.kind] && !q.room), ...fixed()].flatMap(L => (LEDGES[L.kind] || []).flatMap((s, i) => goesOn(f, L, i) ? [{ on: L.id, slot: i, L, ...useAt(L, s) }] : [])) : [];
+const putUp = (f, s) => { f.on = s.on; f.slot = s.slot; f.x = s.x / SQ + ROOMSIZE[0].w / 2; f.z = s.z / SQ + ROOMSIZE[0].d / 2; return f; };
+/* where a thing from the shop or Storage starts: on the floor, or up on something when the floor is full */
+function startPlace(r, name, x, z) { const f = findPlace(r, name, x, z); if (f) return f; const g = { kind: baseOf(name), ...(skinOf(name) ? { skin: skinOf(name) } : {}), turn: 0, room: r }, s = standSpots(g)[0]; return s ? putUp(g, s) : null; }
+/* keeps the squares of things that stand on something up to date, and finds a new place for what lost its own */
+function tidyTops() {
+  for (const f of G.house.items.filter(f => f.on != null)) { const L = lowerOf(f); if (L && goesOn(f, L, f.slot)) { putUp(f, { on: f.on, slot: f.slot, ...useAt(L, LEDGES[L.kind][f.slot]) }); continue; }
+    G.house.items.splice(G.house.items.indexOf(f), 1); delete f.on; delete f.slot; const p = startPlace(0, f.kind, Number.isFinite(f.x) ? f.x : 4, Number.isFinite(f.z) ? f.z : 4); if (p) { Object.assign(f, { x: p.x, z: p.z, turn: p.turn, ...(p.on != null ? { on: p.on, slot: p.slot } : {}) }); G.house.items.push(f); plansChanged(); } else G.house.store.push(dyed(f.kind, f.skin)); }
+}
+/* a bigger house has its windows in other places: what stood on a windowsill goes to the nearest one on the same wall */
+function moveSills(old) { for (const [f] of old) { delete f.on; delete f.slot; } for (const [f, L] of old) { const l = standSpots(f).filter(s => s.L.kind === 'sill').sort((a, b) => (a.L.turn !== L.turn) - (b.L.turn !== L.turn) || Math.hypot(a.L.x - L.x, a.L.z - L.z) - Math.hypot(b.L.x - L.x, b.L.z - L.z)); if (l[0]) putUp(f, l[0]); else { f.on = 'gone'; f.slot = 0; } } tidyTops(); }
 const spotsIn = r => [...itemsIn(r), ...fixed()];
 /* squares that are taken. flat things (rugs, mats) only get in each other's way */
-function taken(r, skip, flat) { const s = new Set(); for (const f of itemsIn(r)) if (f !== skip && !!FURN[f.kind].flat === !!flat) for (const c of squares(f)) s.add(c[0] + ',' + c[1]); if (!flat) for (const c of keepFree(r)) s.add(c[0] + ',' + c[1]); return s; }
+function taken(r, skip, flat) { const s = new Set(); for (const f of itemsIn(r)) if (f !== skip && f.on == null && !!FURN[f.kind].flat === !!flat) for (const c of squares(f)) s.add(c[0] + ',' + c[1]); if (!flat) for (const c of keepFree(r)) s.add(c[0] + ',' + c[1]); return s; }
 function fits(r, f, t = taken(r, f, FURN[f.kind].flat)) { return squares(f).map(c => [c, insideRoom(r, c) && !t.has(c[0] + ',' + c[1])]); }
-const fitsWell = (r, f, t) => fits(r, f, t).every(c => c[1]);
+const fitsWell = (r, f, t) => f.on != null ? !!lowerOf(f) && goesOn(f, lowerOf(f), f.slot) : fits(r, f, t).every(c => c[1]);
 /* the nearest free place for a new piece, or null when the room is full */
 function findPlace(r, name, x, z, turn = 0) { const kind = baseOf(name), n = skinOf(name), R = ROOMSIZE[r], f = { kind, ...(n ? { skin: n } : {}), x, z, turn, room: r }, l = [], full = taken(r, null, FURN[kind].flat); for (let i = 0; i <= R.w; i += .5) for (let j = 0; j <= R.d; j += .5) l.push([i, j]); l.sort((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z)); for (const t of [turn, (turn + 2) % 8]) for (const [i, j] of l) { f.turn = t; f.x = i; f.z = j; settle(f); if (fitsWell(r, f, full)) return f; } return null; }
 
@@ -40,7 +59,7 @@ const WALK = {}; let walkV = 0;
 const plansChanged = () => { walkV++; };
 function grid(r) {
   const c = WALK[r]; if (c && c.v === walkV && c.size === G.house.size) return c; const R = { w: ROOMSIZE[r].w, d: ROOMSIZE[r].d }, block = new Uint8Array(R.w * R.d); for (let j = 0; j < R.d; j++) for (let i = 0; i < R.w; i++) if (!insideRoom(r, [i, j])) block[j * R.w + i] = 1;
-  for (const f of itemsIn(r)) if (!FURN[f.kind].flat) for (const [i, j] of squares(f)) if (insideRoom(r, [i, j])) block[j * R.w + i] = 1;
+  for (const f of itemsIn(r)) if (!FURN[f.kind].flat && f.on == null) for (const [i, j] of squares(f)) if (insideRoom(r, [i, j])) block[j * R.w + i] = 1;
   // squares that cannot be reached from the way in count as taken, so nobody sets off for them
   const seen = new Uint8Array(R.w * R.d), [sx, sz] = DOOR.squares[1], q = [sz * R.w + sx]; block[q[0]] = 0; seen[q[0]] = 1; while (q.length) { const k = q.pop(), i = k % R.w, j = (k - i) / R.w; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, z = j + b, n = z * R.w + x; if (x < 0 || z < 0 || x >= R.w || z >= R.d || seen[n] || block[n]) continue; seen[n] = 1; q.push(n); } }
   const free = []; for (let k = 0; k < block.length; k++) if (seen[k]) free.push(k); return WALK[r] = { v: walkV, size: G.house.size, R, block, seen, free };
