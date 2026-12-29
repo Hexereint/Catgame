@@ -38,7 +38,7 @@ const HUNTS = (() => {
   function unbuild() { if (!B) return; for (const q of cats) q.r.group.parent?.remove(q.r.group); for (const m of foes.values()) B.scene.remove(m.g); for (const m of boxes.values()) B.scene.remove(m.g); foes.clear(); boxes.clear(); if (coon) B.scene.remove(coon.group); big = null; B.free(); B = null; }
   function build() { unbuild(); B = makeBoard(R.stage, R.S, R.L); foeIds = 0; for (const q of cats) { const s = q.r.size; q.r.group.scale.set(HC.squat[0], HC.squat[1], HC.squat[2]).multiplyScalar(s * HC.cat); q.r.bone.head.scale.setScalar(HC.head); q.r.group.visible = true; q.ph = 0; B.scene.add(q.r.group); } floats = []; marks = []; if (R.L.boss) banner(HUNT_STAGES[R.stage].bossN, { pigeon: 'He owns this street', bandit: 'He was here first', ratking: 'Five rats, one crown' }[R.L.boss]); else banner(`Level ${R.level + 1}`, `of ${LAYOUTS[R.stage].length - 1}`); ui(); }
   function setup() { cats = R.cats.map(c => { const s = catBy(c.id), r = rigFor(s); r.setDirt(coatOf(s) > 2 ? .5 : 0); r.mouth.visible = false; broad(s, r, true); return { c, s, r }; }); build(); }
-  function tidyCats() { for (const { s, r } of cats) { r.group.parent?.remove(r.group); r.group.scale.setScalar(r.size); r.bone.head.scale.setScalar(1); r.group.quaternion.identity(); r.group.visible = true; broad(s, r, false); } }
+  function tidyCats() { for (const { s, r } of cats) { r.group.parent?.remove(r.group); r.fit(); r.group.quaternion.identity(); r.group.visible = true; broad(s, r, false); } }
 
   /* ---- the parts around the board ---- */
   function ui() {

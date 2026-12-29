@@ -47,9 +47,9 @@ const PIC = {};
 const sunLight = (s, size = 9, at = [3, 7, 1.4]) => { const l = new THREE.DirectionalLight(0xffffff, 1); l.position.set(...at); l.castShadow = true; l.shadow.mapSize.set(1536, 1536); l.shadow.bias = -.004; l.shadow.normalBias = .02; Object.assign(l.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: .5, far: 28 }); s.add(l, l.target); return l; };
 function studio(w, h, fn) { const s = new THREE.Scene(), l = new THREE.DirectionalLight(0xffffff, 1), W = view.w, H = view.h, K = view.catScale; l.position.set(3, 7, 1.4); s.add(l); view.size(w, h); view.catScale = 1; view.tint.set(0xfffaf4); fn(s); view.draw(s); const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').drawImage($('view'), 0, 0); view.size(W, H); view.catScale = K; APP.redraw = 1; return k; }
 const RIGS = new Map(); // one rig for each cat that has been seen, used by every screen
-const lookKey = c => c.breed + JSON.stringify(c.coat) + c.eye + c.eye2 + (c.age > 9);
+const lookKey = c => c.breed + JSON.stringify(c.coat) + c.eye + c.eye2 + (c.age < 1 ? 'k' + Math.floor(c.age * 4) : c.age >= 20);
 let rigN = 0; const RIG_ID = i => .56 + (i * 8 % 21) * .02;
-function rigFor(c) { let r = RIGS.get(c); if (!r) { r = buildCat(c, RIG_ID(rigN++)); RIGS.set(c, r); r.wornKey = ''; } wearNow(r, c); return r; }
+function rigFor(c) { let r = RIGS.get(c); if (!r) { r = buildCat(c, RIG_ID(rigN++)); RIGS.set(c, r); r.wornKey = ''; } r.fit(); wearNow(r, c); return r; }
 const wearNow = (r, c) => { const k = wornKeys(c).join(); if (r.wornKey !== k && typeof dressRig === 'function') { r.wornKey = k; dressRig(r, c.breed, wornKeys(c)); } };
 const dropRig = c => { const r = RIGS.get(c); if (r) { r.group.parent?.remove(r.group); r.free(); RIGS.delete(c); } };
 /* a portrait. Big ones show the whole cat */

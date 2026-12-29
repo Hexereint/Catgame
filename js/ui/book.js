@@ -1,0 +1,46 @@
+/* book.js: the cat log behind the clock, and the Catalogue in the menu. */
+const LOG_KINDS = { all: 'All', ate: 'Meals', mess: 'Messes', fight: 'Fights' };
+function logLine(q) {
+  const name = id => { const c = catBy(id); return c ? esc(numbered(c)) : 'A cat that moved out'; }, a = q.c ? name(q.c) : 'Somebody';
+  if (q.k === 'ate') return [`${a} ate ${(FOODS[q.f]?.n || 'something').toLowerCase()}`, 'food']; if (q.k === 'drank') return [`${a} drank ${q.f === 'water' ? 'water' : (DRINKS[q.f]?.n || 'something').toLowerCase()}`, 'water'];
+  if (q.k === 'pee') return [`${a} peed on the floor`, 'spray']; if (q.k === 'mess') return [q.f === 'food' ? `${a} spilled the food` : q.f === 'water' ? `${a} spilled the water` : `${a} made a mess of the ${(FURN[q.f]?.n || 'room').toLowerCase()}`, 'mug'];
+  if (q.k === 'couple') return [`${a} and ${name(q.o)} became a couple`, 'heart']; const b = name(q.o); return [q.how === 'yield' ? `${a} stared ${b} down` : q.how === 'broken' ? `You split up ${a} and ${b}` : `${a} won a fight with ${b}`, 'slashy'];
+}
+function catLog(kind = 'all') {
+  const day = t => { const k = dayKey(t); return k === dayKey(G.last) ? 'Today' : k === dayKey(G.last - DAY) ? 'Yesterday' : new Date(t).toLocaleDateString('en-US', { weekday: 'long' }); };
+  const of = q => kind === 'all' || (kind === 'ate' ? q.k === 'ate' || q.k === 'drank' : kind === 'mess' ? q.k === 'mess' || q.k === 'pee' : q.k === 'fight'), l = G.log.filter(of).reverse(); let last = '', h = '';
+  for (const q of l.slice(0, 200)) { const d = day(q.t), [t, i] = logLine(q); if (d !== last) { h += `<h3>${d}</h3>`; last = d; } h += `<div class="logline">${art(i, 'sm')}<span>${t}</span><time>${clockText(q.t)}</time></div>`; }
+  const b = ask({ title: 'Cat log', cls: 'book', html: `<div class="pickrow">${Object.entries(LOG_KINDS).map(([k, n]) => `<button type="button" data-k="${k}" aria-pressed="${k === kind}">${n}</button>`).join('')}</div><div class="pages">${h || `<p class="soft">${{ all: 'Nothing has happened yet.', ate: 'Nobody has eaten yet.', mess: 'No messes. Enjoy it while it lasts.', fight: 'No fights. Everybody gets along.' }[kind]}</p>`}</div><p class="soft">The log keeps the last three days.</p>`, buttons: [['Close', null, 'rose']] });
+  b.querySelector('.pickrow').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) catLog(k); };
+}
+
+/* how to play, one short page for each part of the game: [icon, what, how] */
+const needy = n => PEDIGREE.concat(Object.keys(BREED_LIST).filter(k => BREED_LIST[k].arcade)).filter(k => needOf({ breed: k, traits: [] }) === n).map(k => BREED_LIST[k].n).join(', ');
+const BOOK = {
+  Start: () => [
+    ['food', 'Feed them', 'Tap Food and drag a pack onto the bowl. Cats eat about twice a day.'], ['water', 'Give water', 'Tap Water and drag it onto the water bowl. Water is free.'],
+    ['play', 'Spend time', 'Play, brush or stroke every cat once a day.'], ['litter', 'Keep it clean', 'Rub spills away with the Hand. Fresh litter is in the Brush row.'],
+    ['coin', 'Earn gold', 'Hunts and the cat cafe pay gold. Town is where you spend it.'], ['heart', 'A good day', 'Two meals, a drink and some attention. That is all a cat needs.']],
+  Touch: () => [
+    ['hand', 'Tap', 'With the Hand: prods a cat.'], ['hand', 'Rub', 'Strokes the cat. With the Brush, it cleans the coat.'], ['hand', 'Hold, then move', 'Drags the cat over the floor. Hold the tail to pull the tail. Not every cat allows it.'],
+    ['hand', 'Hold the neck', 'After two seconds you lift the cat. Carry it anywhere and let go. This also ends a fight.'], ['hand', 'Hand on the floor', 'Wiggle a finger and cats chase it.'], ['play', 'Play', 'Drag the toy over the floor. The string comes for free.'],
+    ['eye', 'Look around', 'One finger moves the room when no tool is chosen. Two fingers always move and zoom.'], ['paw', 'Up close', 'Tap a cat with no tool chosen, or its picture on the left.']],
+  Cats: () => [
+    ['key', 'Four traits', 'Each cat shows its traits within a day. Lots of care shows them sooner, even the secret one.'], ['chatty', 'A name', 'A cat takes a name when you know all four traits.'],
+    ['smile', 'The smile', 'Next to the name of a cat that loves you completely. It takes seven good days, a name and all four traits.'], ['mood', 'Losing the smile', `Neglect costs love. Needy breeds lose the smile after one missed day: ${needy(2)}. Easy ones after three: ${needy(0)}. The others after two.`],
+    ['clock', 'Growing older', 'A kitten grows up in about three days. Twenty years take about a month. Old cats sleep more, and never die.'], ['heart', 'Couples', 'A male and a female that get on well can become a couple. They stay close. There are no kittens from it.'],
+    ['plaster', 'Ill or hurt', 'Two days without food, water or a brush make a cat ill. The vet in town helps.']],
+  House: () => [
+    ['clock', 'Cat log', 'Tap the time to see who ate, made a mess or fought.'], ['sofa', 'Rearrange', 'Tap House, then Rearrange. Tap a piece, drag it, and place it.'], ['expand', 'Expand', 'Makes the one room bigger, with space for more cats.'],
+    ['roller', 'Themes', 'New walls and floors.'], ['chest', 'Boxes', 'What you buy waits at the door. Open the box to place it.'], ['paw', 'At the door', 'Feed a stray on three days and it moves in, if you have room.']],
+  Town: () => [
+    ['shop', 'Pet shop', 'Food, toys and care. Ten cats are for sale each day, with new ones at midnight.'], ['adopt', 'Adoption center', 'Three cats every hour, for much less gold. Sometimes a kitten.'], ['cafe', 'Cat cafe', 'Cats that work there earn gold for eight hours, then wait for your visit.'],
+    ['couch', 'Furniture', 'Try a piece in your room before you buy it.'], ['vet', 'Vet', 'Heals ill and hurt cats. You can pay later.'], ['groom', 'Groomer', 'A perfect coat for a week.'], ['capsule', 'Arcade', 'Capsules with prizes, and two breeds you find nowhere else.']],
+  Hunt: () => [
+    ['moon', 'Start', 'Choose three cats and a stage. Drag to aim and let go to launch.'], ['hand', 'Flippers', 'Touch anywhere to flip both. Keep the cats from falling.'], ['slashy', 'Dash', 'Tap while a cat is in the air and it dashes at an enemy.'],
+    ['star', 'Skills', 'When a cat is charged, swipe left, up or right: one way for each cat.'], ['coin', 'Double gold', 'The first three wins of a day pay twice.'], ['clock', 'Auto-hunt', 'Cats hunt a cleared stage by themselves for half the gold.']]
+};
+function catalogue(tab = 'Start') {
+  const b = ask({ title: 'Catalogue', cls: 'book', html: `<div class="pickrow six">${Object.keys(BOOK).map(k => `<button type="button" data-k="${k}" aria-pressed="${k === tab}">${k}</button>`).join('')}</div><div class="pages">${BOOK[tab]().map(([i, n, t]) => `<div class="how">${art(i)}<b>${n}</b><p>${t}</p></div>`).join('')}</div>`, buttons: [['Back', () => gameMenu(), 'alt'], ['Close', null, 'rose']] });
+  b.querySelector('.pickrow').onclick = e => { const k = e.target.closest('[data-k]')?.dataset.k; if (k) catalogue(k); };
+}

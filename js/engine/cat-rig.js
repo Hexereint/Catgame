@@ -90,10 +90,12 @@ function buildCat(c, id) {
   const col = h => new THREE.Color(h), lid = col(b.lid), dark = !str && ['black', 'tortie'].includes(c.coat.fur) ? col(0x15121c) : lid, eyes = [0, 1].map(i => spot(D.spots[i], i ? -.45 : .45, { color: col(str ? b.eye : IRIS[i && c.eye2 || c.eye]), lid: dark, breed: b.face || key, left: !!i, state: 'open' }));
   const nose = spot(D.spots[2], 0, { color: col(!str && (c.coat.fur === 'black' || c.coat.fur === 'blue' || c.coat.fur === 'seal') ? 0x4a3a44 : b.nose), nose: true });
   const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), dataMaterial(row(0x7a2c38), id)); mouth.position.set(0, HEAD[1] - .055 - hb[1], D.spots[3][2] - .003 - hb[2]); mouth.scale.set(.014, .018, .01); bone.head.add(mouth); mouth.visible = false;
-  const group = new THREE.Group(); group.add(mesh); const senior = !str && c.age >= 10 ? .97 : 1; group.scale.setScalar(b.size * senior);
-  const rig = { group, bone, eyes, nose, mouth, mesh, b, legs: k, size: b.size * senior, sway: uSway.value, setDirt: v => { uDirt.value = v; }, rough: 0, sit: () => b.long ? PROPER_SIT : null,
+  const group = new THREE.Group(); group.add(mesh); 
+  const rig = { group, bone, eyes, nose, mouth, mesh, b, legs: k, 
+    /* kittens: small all over, with a big head. They reach full size at one year */
+    get size() { return b.size * (str ? 1 : c.age < 1 ? .56 + .44 * c.age : c.age >= 20 ? .97 : 1); }, get headK() { return !str && c.age < 1 ? 1.26 - .26 * c.age : 1; }, fit(k = 1) { group.scale.setScalar(rig.size * k); bone.head.scale.setScalar(rig.headK); }, sway: uSway.value, setDirt: v => { uDirt.value = v; }, rough: 0, sit: () => b.long ? PROPER_SIT : null,
     setRough(on) { if (str || !b.long || on === rig.rough) return; rig.rough = on; const old = rig.other; rig.other = mesh.geometry; mesh.geometry = old || dressBody(on ? key + '.rough' : key, c); },
     repaint(n) { c = n; mesh.geometry = dressBody(key, c); rig.other = null; rig.rough = 0; },
     free() { mat.dispose(); mesh.skeleton.dispose?.(); group.parent?.remove(group); } };
-  return rig;
+  rig.fit(); return rig;
 }

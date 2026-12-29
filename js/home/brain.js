@@ -12,7 +12,7 @@ class Cat {
     this.P = pose(POSE.sit); this.plan = []; this.step = null; this.t = 0; this.ph = 0; this.blink = rnd(1, 7); this.mouthT = 0; this.gaze = 0; this.phase = Math.random() * 6; this.vel = 0; this.spot = null; this.claw = rnd(0, 75); this.peace = rnd(45, 130); this.puff = 0; this.flinch = 0; this.slip = 0; this.wet = 0; this.goal = null;
     this.start([{ n: some(['sit', 'loaf', 'sleep', 'groom', 'sit']), d: rnd(3, 9) }]);
   }
-  reads() { this.mood = temper(this.save); this.voice = BREEDS[this.save.breed].voice * (this.save.age < 2 ? 1.25 : this.save.age > 9 ? .85 : 1); }
+  reads() { this.mood = temper(this.save); this.voice = BREEDS[this.save.breed].voice * (this.save.age < 1 ? 1.4 : this.save.age >= 20 ? .85 : 1); }
   get sad() { const c = this.save; return c.food <= 12 || c.water <= 12 || c.ill || c.hurt; }
   get busy() { return this.step && BUSY.includes(this.step.n); }
   get asleep() { return this.step?.n === 'sleep'; }
@@ -44,7 +44,7 @@ class Cat {
       if (night) { if (this.mood.owl) { o.dash = (o.dash || 0) * 8; o.zoom *= 2; } else for (const k of ['sleep', 'nap']) o[k] *= 3.5; } if (dusk) { o.zoom *= 2; o.hunt *= 1.5; o.dash *= 2; }
       if (this.sad) { for (const k of ['zoom', 'hunt', 'dash', 'circles', 'tail', 'roll', 'belly', 'stalk', 'gift', 'knock', 'bump', 'perch', 'flop']) delete o[k]; o.loaf = 6; o.meow = 3; o.sleep = 4; }
       if (coatOf(c) > 2) { o.groom *= 2.5; o.itch = 1.2; } if (c.love < 35 && !this.has('independent')) { o.beg *= 3; o.meow *= 1.6; o.follow *= 2; } if (litterOld()) o.ignore = (o.ignore || .2) * 2;
-      o.itch = o.itch || .25; o.yawn = .5; o.shake = .15; o.window = 1; o.friend = 1.3; o.use = 1.6; if (this.wary) { o.friend = 0; o.follow *= .3; o.beg = 0; o.belly = 0; o.box *= 2; o.duck = 1.2; } if (this.spot) for (const k of ['sleep', 'loaf', 'groom']) o[k] *= 2.5; if (!w.toys(this).length) o.hunt = 0; if (w.shown !== this.r) o.beg = o.follow = 0;
+      o.itch = o.itch || .25; o.yawn = .5; o.shake = .15; o.window = 1; o.friend = c.mate && this.others().some(q => q.save.id === c.mate) ? 5 : 1.3; o.use = 1.6; if (this.wary) { o.friend = 0; o.follow *= .3; o.beg = 0; o.belly = 0; o.box *= 2; o.duck = 1.2; } if (this.spot) for (const k of ['sleep', 'loaf', 'groom']) o[k] *= 2.5; if (!w.toys(this).length) o.hunt = 0; if (w.shown !== this.r) o.beg = o.follow = 0;
       if (this.claw > 100 && !this.sad && this.uses('scratch').length) o.scratch = 40;
       for (let n = 0; n < 6 && !q; n++) { const a = pick(o); q = (IDEAS[a] || IDEAS.sit)(this, w); if (!q || !q.length) { q = null; o[a] = 0; } }
       q ||= [{ n: 'sit', d: rnd(3, 6) }];
@@ -220,7 +220,7 @@ class Cat {
   }
   /* one sprite frame: pose and place held until the next, turned in 16 directions, standing on whole pixels */
   frame() {
-    const g = this.rig.group; applyPose(this.rig, this.shown); if (this.rig.live) live(this.rig, this.world.time); g.position.set(this.x, this.y, this.z); const turn = Math.PI / 8; if (this.dirYaw == null || Math.abs(angle(this.dirYaw, this.yaw)) > turn * .62) this.dirYaw = Math.round(this.yaw / turn) * turn; g.rotation.y = this.dirYaw;
+    const g = this.rig.group; this.rig.fit(); applyPose(this.rig, this.shown); if (this.rig.live) live(this.rig, this.world.time); g.position.set(this.x, this.y, this.z); const turn = Math.PI / 8; if (this.dirYaw == null || Math.abs(angle(this.dirYaw, this.yaw)) > turn * .62) this.dirYaw = Math.round(this.yaw / turn) * turn; g.rotation.y = this.dirYaw;
     const w = this.rig.sway, o = this.was || g.position, s = Math.sin(this.dirYaw), k = Math.cos(this.dirYaw), dx = o.x - this.x, dz = o.z - this.z, lim = v => clamp(v, -.03, .03); w.lerp({ x: lim((dx * k - dz * s) * .6), y: lim((o.y - this.y) * .5), z: lim((dx * s + dz * k) * .6) }, .6); w.x += Math.sin(this.world.time * 1.7 + this.x * 3) > .8 ? .004 : 0; this.was = { x: this.x, y: this.y, z: this.z };
     const f = 1 + this.puff * .75; this.rig.bone.t1.scale.set(f, f, 1); this.world.snap(g);
   }
@@ -263,7 +263,7 @@ const IDEAS = {
   },
   /* friends sleep in a heap, wash each other and play. Two cats that don't get on keep out of each other's way */
   friend: (c, w) => {
-    const l = c.others(9).filter(o => o.spot == null && !o.busy && !o.why && !o.wary && palOf(c.save, o.save) > -5); if (!l.length || c.spot != null) return null; const o = weighted(l, q => 1 + Math.max(0, palOf(c.save, q.save)) / 10), pal = palOf(c.save, o.save), a = Math.atan2(c.x - o.x, c.z - o.z), by = d => ({ x: o.x + Math.sin(a) * d, z: o.z + Math.cos(a) * d }); const like = n => () => { befriend(c.save, o.save, n); };
+    const l = c.others(9).filter(o => o.spot == null && !o.busy && !o.why && !o.wary && palOf(c.save, o.save) > -5); if (!l.length || c.spot != null) return null; const o = weighted(l, q => (1 + Math.max(0, palOf(c.save, q.save)) / 10) * (q.save.id === c.save.mate ? 12 : 1)), pal = palOf(c.save, o.save), a = Math.atan2(c.x - o.x, c.z - o.z), by = d => ({ x: o.x + Math.sin(a) * d, z: o.z + Math.cos(a) * d }); const like = n => () => { befriend(c.save, o.save, n); };
     if (o.asleep || o.step?.n === 'loaf') return pal > 8 || c.has('cuddly') || c.has('motherly') ? [{ n: 'go', ...by(.42), r: .1 }, { n: 'face', at: o }, ...(Math.random() < .6 ? [{ n: 'lick', d: 3, done: like(1.5) }] : []), { n: 'loaf', d: 2 }, sleepStep(c)].map(s => s) : null;
     if (c.has('motherly') || Math.random() < .4) { o.start([{ n: 'sit', d: 6 }], 'friend'); c.why = 'friend'; return [{ n: 'go', ...by(.5), r: .1 }, { n: 'face', at: o }, { n: 'lick', d: rnd(3, 5), done: like(2) }, { n: 'sit', d: 2 }]; }
     if (Math.random() < .5) return [{ n: 'go', ...by(.5), r: .1 }, { n: 'rub', d: 3, done: like(1.5) }]; // or a chase, each taking a turn to run
@@ -278,15 +278,15 @@ function scuffles(world) {
   let now = null, wait = 14; const calmly = c => c.r === world.shown && c.spot == null && !c.busy && !c.sad && !c.why && !c.gone && ['sit', 'loaf', 'groom', 'go', 'stretch', 'meow'].includes(c.step?.n) && !String(c.goal || '').startsWith('bowl');
   const temperOf = c => c.mood.picks * (c.save.extra?.id === 'calm' ? .2 : 1) * (coatOf(c.save) > 2 ? 1.4 : 1);
   function finish(how) {
-    const { a, b } = now, mine = [a, b].filter(c => c.why === 'spat'); now = null; for (const c of [a, b]) c.peace = rnd(170, 330) / Math.max(.6, c.mood.picks || .6); if (how === 'broken') { mine.forEach(c => c.start(c.away(c === a ? b : a))); return; }
-    const w = how === 'yield' ? a : Math.random() < a.mood.stands / (a.mood.stands + b.mood.stands + .01) ? a : b, l = w === a ? b : a; befriend(a.save, b.save, how === 'yield' ? -3 : -7); if (mine.includes(l)) l.start(l.away(w, !l.has('lazy'))); if (mine.includes(w)) w.start([{ n: 'sit', d: 2 }, { n: 'groom', d: rnd(3, 6) }]); world.told(how === 'yield' ? `${l.name} backed down` : `${w.name} won that one. No harm done`);
+    const { a, b, phase } = now, mine = [a, b].filter(c => c.why === 'spat'); now = null; if (how === 'broken' && phase !== 'walk') logIt('fight', a.save, G.last, { o: b.save.id, how }); for (const c of [a, b]) c.peace = rnd(170, 330) / Math.max(.6, c.mood.picks || .6); if (how === 'broken') { mine.forEach(c => c.start(c.away(c === a ? b : a))); return; }
+    const w = how === 'yield' ? a : Math.random() < a.mood.stands / (a.mood.stands + b.mood.stands + .01) ? a : b, l = w === a ? b : a; logIt('fight', w.save, G.last, { o: l.save.id, how }); befriend(a.save, b.save, how === 'yield' ? -3 : -7); if (mine.includes(l)) l.start(l.away(w, !l.has('lazy'))); if (mine.includes(w)) w.start([{ n: 'sit', d: 2 }, { n: 'groom', d: rnd(3, 6) }]); world.told(how === 'yield' ? `${l.name} backed down` : `${w.name} won that one. No harm done`);
   }
   const hiss = c => { c.mouthT = .7; world.sound('hiss'); world.fx('hiss', c); };
   const api = {
     get now() { return now; }, stop(c) { if (!now || c !== now.a && c !== now.b || now.phase === 'walk') return false; world.told(`You split up ${now.a.name} and ${now.b.name}`); finish('broken'); return true; },
     begin(a, b) { now = { a, b, t: 0, phase: 'walk', k: 0 }; a.goal = b.goal = null; const q = Math.atan2(a.x - b.x, a.z - b.z); a.start([{ n: 'go', x: b.x + Math.sin(q) * .85, z: b.z + Math.cos(q) * .85, r: .1 }, { n: 'glare', at: b, d: 99 }], 'spat'); },
     tick(dt) {
-      if (!now) { if ((wait -= dt) > 0 || world.tool === 'play') return; wait = rnd(4, 9); const here = world.cats.filter(calmly), a = here.find(c => c.peace < 0 && temperOf(c) > 0 && Math.random() < temperOf(c) * .7); if (!a) return; const pool = here.filter(c => c !== a && c.peace < 60 && palOf(a.save, c.save) < 30 && Math.random() < .15 + c.mood.stands + (palOf(a.save, c.save) < -10 ? .4 : 0)); if (!pool.length) return; wait = 40 + world.cats.length * 2; return api.begin(a, some(pool)); }
+      if (!now) { if ((wait -= dt) > 0 || world.tool === 'play') return; wait = rnd(4, 9); const here = world.cats.filter(calmly), a = here.find(c => c.peace < 0 && temperOf(c) > 0 && Math.random() < temperOf(c) * .7); if (!a) return; const pool = here.filter(c => c !== a && c.peace < 60 && palOf(a.save, c.save) < 30 && a.save.mate !== c.save.id && Math.random() < .15 + c.mood.stands + (palOf(a.save, c.save) < -10 ? .4 : 0)); if (!pool.length) return; wait = 40 + world.cats.length * 2; return api.begin(a, some(pool)); }
       const { a, b } = now; now.t += dt; if (a.why !== 'spat' || now.phase !== 'walk' && b.why !== 'spat' || a.r !== b.r || b.spot != null || world.tool === 'play') { finish('broken'); return; } const d = Math.hypot(a.x - b.x, a.z - b.z);
       if (now.phase === 'walk') { if (now.t > 10 || b.busy) { a.start([{ n: 'sit', d: 3 }]); now = null; return; } if (d < 1.15 && a.step.n !== 'go') { now.phase = 'warn'; now.t = 0; const meek = b.mood.stands === 0; b.start([{ n: 'glare', at: a, d: 99, calm: meek }], 'spat'); world.told(`${a.name} and ${b.name} are squaring up. Touch one to split them up`); } }
       else if (now.phase === 'warn') { if (now.k === 0 && now.t > .5) { now.k = 1; hiss(a); } if (now.k === 1 && now.t > 1.5) { now.k = 2; if (b.mood.stands) hiss(b); else world.sound('growl'); } if (now.t > 2.8) { if (Math.random() > b.mood.stands) return finish('yield'); now.phase = 'fight'; now.t = 0; now.k = 0; now.rounds = 3 + Math.floor(Math.random() * 3); } }

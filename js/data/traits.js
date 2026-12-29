@@ -26,14 +26,12 @@ function rollTraits(cat, r = Math.random) {
   const w = t => orange ? t === 'silly' ? 6 : t === 'clever' ? .5 : 1 : 1;
   return [...own, weighted(all.filter(t => goesWith(t, own)), w, r)];
 }
-/* days of care before a cat opens up and can be named */
-const openDays = cat => { let d = 2; for (const t of cat.traits) d += { gentle: -1, cuddly: -1, shy: 2, independent: 2, mischievous: 2, feisty: 2 }[t] || 0; return Math.max(1, Math.min(5, d)); };
 /* how much each cat raises the chance of an accident */
 const risk = cat => { let k = 1; for (const t of cat.traits) k *= { feisty: 3, territorial: 2, jealous: 2, mischievous: 2, clumsy: 2, silly: 2, calm: .5, gentle: .5 }[t] || 1; return k; };
 
 /* what a cat likes to do, built from its traits. Every number is a weight: how often it picks that */
 function temper(cat) {
-  const T = cat.traits, has = t => T.includes(t), senior = cat.age >= 10;
+  const T = cat.traits, has = t => T.includes(t), senior = cat.age >= 20, kitten = cat.age < 1;
   const like = { sit: 2.5, loaf: 2.5, sleep: 2, groom: 1.6, wander: 2.4, stretch: 1, flop: .8, roll: .9, perch: 2, nap: 2, meow: .8, follow: 1.2, zoom: .8, hunt: 1.6, knock: .5, box: 1, scratch: 1, circles: .35, tail: .3, purr: .8, beg: .6, ignore: .25, bump: .2, spill: .12, gift: .1, stalk: .6, belly: .5, watch: .8, stare: .3, sneeze: .15, knead: .8, dash: .4 };
   const o = { like, speed: .55, run: 1.9, playful: .6, talk: .8, claw: 260, picks: .05, stands: .5, wake: .5 }, m = (k, v) => { for (const q of k.split(' ')) like[q] = (like[q] || 0) * v; };
   if (has('playful')) { m('hunt zoom dash circles stalk roll', 2.2); o.playful = 1; } if (has('lazy')) { m('sleep nap loaf flop', 2.3); m('hunt zoom dash circles stalk wander', .35); o.speed = .4; o.run = 1.1; o.playful = .25; o.wake = .1; }
@@ -45,5 +43,6 @@ function temper(cat) {
   if (has('curious')) { m('box watch', 3); m('spill', 2); } if (has('clever')) { m('watch', 2); } if (has('silly')) { m('tail stare bump sneeze', 9); m('roll circles', 1.7); o.silly = 1; }
   if (has('clumsy')) { m('bump', 9); m('spill', 2); o.clumsy = 1; } if (has('climber')) m('perch', 4); if (has('hunter')) { m('stalk hunt', 2); m('gift', 9); } if (has('owl')) o.owl = 1;
   if (has('jealous')) { o.jealous = 1; m('beg', 2); o.picks = Math.max(o.picks, .15); } if (has('territorial')) { o.territorial = 1; o.picks = Math.max(o.picks, .35); o.stands = 1; } if (has('vain')) m('groom', 3); if (has('motherly')) o.motherly = 1;
+  if (kitten) { m('zoom dash roll circles stalk hunt tail belly', 1.8); m('sleep nap', 1.4); o.playful = Math.max(o.playful, .8); }
   if (senior) { m('sleep nap', 1.5); m('zoom dash circles', .4); } o.gentle = has('gentle'); return o;
 }
