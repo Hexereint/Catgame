@@ -108,7 +108,7 @@ function pixelRenderer(canvas) {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, near, far), res = { value: new THREE.Vector2(8, 8) }, span = { value: far - near }, crease = { value: .2 }, keep = { value: 0 };
   const vert = 'void main(){gl_Position=vec4(position.xy,0.,1.);}', pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader, depthTest: false, depthWrite: false });
   const ink = pass({ a: { value: A.texture }, d: { value: A.depthTexture }, r: res, span, crease }, `
-    uniform sampler2D a,d;uniform vec2 r;uniform float span,crease;
+    precision highp float;uniform sampler2D a;uniform highp sampler2D d;uniform highp vec2 r;uniform highp float span,crease;
     vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
     float Z(vec2 o){return texture2D(d,(gl_FragCoord.xy+o)/r).x*span;}
     bool same(float x,float y){return abs(x-y)<.02;}
@@ -124,14 +124,15 @@ function pixelRenderer(canvas) {
       for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 p=vec2(float(x),float(y));vec4 q=T(p);if(same(q.a,t.a)&&abs(Z(p)-z)<.12&&(!room||q.r==t.r)){float w=(x==0?2.:1.)*(y==0?2.:1.);L+=q.g*w;W+=w;}}
       L/=max(W,1.);
       float s=room?(L<.05?1.:L<.6?2.:3.):(L<.2?1.:L<.74?2.:3.);
-      float fold=0.,ridge=0.;
-      for(int i=0;i<4;i++){float q=Z(o[i])-z;bool obj=same(T(o[i]).a,t.a);if(obj&&q>(room?crease:max(.085,crease-.12)))fold=1.;if(T(o[i]).a<.02)fold=1.;ridge+=clamp(q,-.06,.06);}
+      // a phone may count depth in coarse steps, so a light edge also needs a change of light or colour beside it: a flat floor or wall can never get stripes
+      float fold=0.,ridge=0.,turn=0.;
+      for(int i=0;i<4;i++){vec4 c=T(o[i]);float q=Z(o[i])-z;bool obj=same(c.a,t.a);if(abs(c.g-t.g)>.02||abs(c.r-t.r)>.002)turn=1.;if(obj&&q>(room?crease:max(.085,crease-.12)))fold=1.;if(T(o[i]).a<.02)fold=1.;ridge+=clamp(q,-.06,.06);}
       if(fold>.5)s=room?max(1.,s-1.):1.;
-      else if(room&&ridge>.05&&s>1.5)s=min(4.,s+1.);
+      else if(room&&turn>.5&&ridge>.05&&s>1.5)s=min(4.,s+1.);
       gl_FragColor=vec4(t.r,s/8.,0.,t.a);}`);
   const tint = { value: new THREE.Color(1, 1, 1) }, back = { value: new THREE.Color() };
   const clean = pass({ a: { value: B.texture }, d: { value: A.depthTexture }, pal: { value: PALETTE.tex }, st: { value: STAMP_TEX }, keep, r: res, span, tint, back }, `
-    uniform sampler2D a,d,pal,st;uniform vec2 r;uniform float span,keep;uniform vec3 tint,back;
+    precision highp float;uniform sampler2D a,pal,st;uniform highp vec2 r;uniform float span,keep;uniform vec3 tint,back;
     vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
     bool eq(vec4 x,vec4 y){return abs(x.r-y.r)<.002&&abs(x.g-y.g)<.02;}
     void main(){
@@ -146,7 +147,7 @@ function pixelRenderer(canvas) {
   /* faces are drawn last, as 8 by 8 squares, so any number of cats can have one */
   const SG = new THREE.BufferGeometry(), SA = {}; for (const [n, k] of [['position', 3], ['cell', 3], ['col', 3], ['lid', 3]]) SG.setAttribute(n, SA[n] = new THREE.BufferAttribute(new Float32Array(MAX_STAMPS * k), k).setUsage(THREE.DynamicDrawUsage));
   const face = new THREE.ShaderMaterial({ uniforms: { d: { value: A.depthTexture }, st: { value: STAMP_TEX }, r: res, span, tint }, depthTest: false, depthWrite: false, vertexShader: 'attribute vec3 cell,col,lid;uniform vec2 r;varying vec3 vC,vI,vL;varying vec3 vP;void main(){vC=cell;vI=col;vL=lid;vP=position;gl_Position=vec4(position.xy/r*2.-1.,0.,1.);gl_PointSize=8.;}',
-    fragmentShader: `uniform sampler2D d,st;uniform vec2 r;uniform float span;uniform vec3 tint;varying vec3 vC,vI,vL,vP;
+    fragmentShader: `precision highp float;uniform highp sampler2D d;uniform sampler2D st;uniform highp vec2 r;uniform highp float span;uniform vec3 tint;varying vec3 vC,vI,vL,vP;
     void main(){
       vec2 p=floor(gl_FragCoord.xy)-floor(vP.xy+.5)+4.;if(p.x<0.||p.y<0.||p.x>7.||p.y>7.)discard;
       if(abs(texture2D(d,gl_FragCoord.xy/r).x*span-vP.z)>.12)discard;
