@@ -1,4 +1,4 @@
-/* lane.js: how the six cats of the alley (G.alley) walk about and come to a hand with food, and the raccoon in the dustbin.
+/* lane.js: how the cats of the alley (G.alley) walk about and come to a hand with food, and the raccoon in the dustbin.
    They live in alley units (x across, z down the lane); alleyPoint turns that into the picture. */
 const LANE = (() => {
   const ROOM = { x: [-.7, 1.15], z: [-6.5, .1] }; let guest = null, on = [], coon = null, scene = null, bin = null, wait = 0, T = 0;
