@@ -56,9 +56,9 @@ const H = {
 
   /* ---------- drawing ---------- */
   setup() { firstColours(); H.light = sunLight(H.scene, 8); H.scene.add(H.shell, H.cal, H.things, H.marks, H.grid, H.dirt, H.step, H.leafBox()); H.items = buildItems(H.scene); H.items.onHit((b, hit) => { sound(b.soft ? 'pat' : b.sound); if (hit > 1.4) { H.noise({ x: b.p.x, z: b.p.z, r: b.r }, .4); if (!b.toy && b.by && b.p.y < .3) { H.told(`${b.by.name} knocked the ${b.name} off`, 20); b.by = null; } } }); H.spats = scuffles(H); },
-  step: new THREE.Group(), leaf: new THREE.Group(), parcel: new THREE.Group(),
+  step: new THREE.Group(), frame: new THREE.Group(), leaf: new THREE.Group(), parcel: new THREE.Group(),
   leafBox() { // the front door: seen from outside, so whoever stands on the step is in full view
-    const g = new THREE.Group(), B = builder(H.step, 6), L = builder(H.leaf, 6), P = builder(H.parcel, 6); B.box(1.5, .16, .86, 0xa7a0a8, 0, -.24, .46, NC); B.box(1.4, .03, .76, 0xbab3b8, 0, -.08, .46, NC); for (const q of [-1, 1]) B.box(.1, 1.5, .12, TM.t, q * .52, -.05, .02); B.box(1.24, .12, .16, TM.t, 0, 1.42, .02); B.done();
+    const g = new THREE.Group(), B = builder(H.step, 6), D = builder(H.frame, 6), L = builder(H.leaf, 6), P = builder(H.parcel, 6); B.box(1.5, .16, .86, 0xa7a0a8, 0, -.24, .46, NC); B.box(1.4, .03, .76, 0xbab3b8, 0, -.08, .46, NC); B.done(); for (const q of [-1, 1]) D.box(.1, 1.5, .12, TM.t, q * .52, -.05, .02); D.box(1.24, .12, .16, TM.t, 0, 1.42, .02); D.done(); H.step.add(H.frame);
     L.box(.92, 1.4, .06, TM.d, .46, 0, 0); L.box(.5, .4, .07, TM.t, .46, .82, 0, NC); L.box(.42, .32, .08, 0xbfe0ea, .46, .86, 0, NC); L.box(.04, .32, .085, TM.t, .46, .86, 0, NC); L.box(.6, .42, .07, TM.q, .46, .18, 0, NC); L.box(.52, .34, .08, TM.d, .46, .22, 0, NC); L.ball(.045, 0xf0c25a, .82, .68, .05); L.done(); H.leaf.position.set(-.46, 0, .02); H.step.add(H.leaf);
     P.box(.52, .36, .42, 0xc99a62, 0, 0, 0); P.box(.09, .365, .425, 0xe8d3a0, 0, 0, 0, NC); P.box(.18, .1, .43, 0xfbf2e4, .15, .12, 0, NC); P.box(.09, .06, .02, 0xe4576b, 0, .365, 0, NC); P.done(); H.parcel.position.set(.1, -.04, .5); H.parcel.rotation.y = .25; H.step.add(H.parcel); return g;
   },

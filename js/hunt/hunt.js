@@ -9,13 +9,13 @@ const HUNTS = (() => {
   const fighter = c => ({ id: c.id, st: statsOf(c), shape: BREED_LIST[c.breed].shape, skill: BREED_LIST[c.breed].skill, fx: c.gear.map(i => G.gear.find(g => g.id === i)?.key).filter(k => k && GEARS[k].boss), wary: c.traits?.includes('wary') });
   const can = c => !c.stay && !c.ill && !c.hurt, why = c => c.stay ? (c.stay.at === 'vet' ? 'At the vet' : 'At the groomer') : c.ill ? 'Is ill' : c.hurt ? 'Is hurt' : fedOf(c) > 1 ? 'Hungry' : '';
   const team = () => { const l = (G.hunt.team || []).map(catBy).filter(c => c && can(c)), all = G.cats.filter(can).sort((a, b) => levelOf(b) - levelOf(a) || (b.where === 'home') - (a.where === 'home') || a.id - b.id); for (const c of all) if (l.length < 3 && !l.includes(c)) l.push(c); return l.slice(0, 3); };
-  let R = null, bot = {}, acc = 0, fast = 1, clock = 0, owed = 0, redo = false;
+  let R = null, bot = {}, acc = 0, clock = 0, owed = 0, redo = false;
   const X = {
-    fighter, can, why, team, get R() { return R; }, get bot() { return bot; }, get speed() { return fast; }, set speed(v) { fast = v; },
-    start(stage, auto) { const l = team(); if (l.length < 1 || G.run) return false; G.hunt.team = l.map(c => c.id); R = newRun({ stage, auto, cats: l.map(fighter) }); G.run = { party: l.map(c => c.id), stage, auto: !!auto, at: Date.now(), keep: keepRun(R) }; bot = {}; fast = 1; clock = owed = 0; redo = false; X.done = null; saveGame(); return true; },
+    fighter, can, why, team, get R() { return R; }, get bot() { return bot; }, /* the speed of a watched auto-hunt. The save remembers what the player chose last */ get speed() { return G.hunt.speed === 2 ? 2 : 1; }, set speed(v) { G.hunt.speed = v; saveGame(); },
+    start(stage, auto) { const l = team(); if (l.length < 1 || G.run) return false; G.hunt.team = l.map(c => c.id); R = newRun({ stage, auto, cats: l.map(fighter) }); G.run = { party: l.map(c => c.id), stage, auto: !!auto, at: Date.now(), keep: keepRun(R) }; bot = {}; clock = owed = 0; redo = false; X.done = null; saveGame(); return true; },
     /* a run that was going when the game was closed starts again at the same board */
     wake() { if (!G?.run || R) return R; const l = G.run.party.map(catBy); if (l.some(c => !c)) { G.run = null; return null; } R = openRun({ cats: l.map(fighter) }, G.run.keep); bot = {}; return R; },
-    step(dt, up) { acc = Math.min(.12, acc + dt); while (acc >= 1 / 60 && R) { acc -= 1 / 60; const n = R.auto && fast === 2 && X.seen ? 2 : 1; for (let i = 0; i < n && R; i++) X.one(up); if (!X.seen && R) R.ev.length = 0; } },
+    step(dt, up) { acc = Math.min(.12, acc + dt); while (acc >= 1 / 60 && R) { acc -= 1 / 60; const n = R.auto && X.speed === 2 && X.seen ? 2 : 1; for (let i = 0; i < n && R; i++) X.one(up); if (!X.seen && R) R.ev.length = 0; } },
     one(up) { if (R.auto) autoPlay(R, bot, 1 / 60); else R.up = !!up; const l = R.level; stepRun(R, 1 / 60); if (G.run && !G.run.down && X.downed) { G.run.down = 1; saveGame(); } if (R.level !== l && G.run) { G.run.keep = keepRun(R); G.run.at = Date.now() - owed * 1000; saveGame(); } if (R.state === 'won' && R.endT > 1.6 || R.state === 'lost' && R.endT > 1.8) X.end(R.state === 'won'); },
     end(won, called, left) { const q = R, out = finishRun(G.run.party, { stage: q.stage, won, secs: q.secs, lost: q.lost, combo: q.best, waves: q.level, auto: q.auto, called, left, downed: X.downed, extraGold: won && !q.auto ? Math.min(30, q.gold) : 0 }, G.last); out.party = G.run.party; G.run = null; R = null; if (!called) X.done = out; saveGame(); X.onEnd?.(out); return out; },
     /* was any cat knocked out in this hunt? Written down at once, so that closing the game does not undo it */
@@ -25,7 +25,7 @@ const HUNTS = (() => {
     late(used, ms) {
       const now = Date.now(), gap = clock ? (now - clock) / 1000 : 0; clock = now; if (!G?.run?.auto) { clock = owed = 0; redo = false; return false; }
       if (!X.woke) { X.woke = 1; if (document.wasDiscarded && G.run.at) owed = (now - G.run.at) / 1000; } // the browser threw the hidden tab away and loaded it again
-      if (gap > (used ? 1 : 0)) owed += Math.max(0, gap - used) * (X.seen && fast === 2 ? 2 : 1); owed = Math.min(owed, 3600);
+      if (gap > (used ? 1 : 0)) owed += Math.max(0, gap - used) * (X.seen && X.speed === 2 ? 2 : 1); owed = Math.min(owed, 3600);
       if (owed > 1 / 60 && (R || X.wake())) { redo = true; const till = performance.now() + ms, seen = X.seen; while (R && owed > 1 / 60 && performance.now() < till) for (let i = 0; i < 30 && R && owed > 1 / 60; i++) { owed -= 1 / 60; X.one(); if (R) R.ev.length = 0; } if (!R) { clock = owed = 0; redo = false; if (!seen) X.missed = 1; return false; } }
       if (document.hidden || !X.seen) return false; if (owed > .05) return true; if (redo) { redo = false; X.onBack?.(); } return false;
     },
