@@ -65,7 +65,7 @@ const PIECES_FOR_HOME = {
 };
 
 /* wearables: 12 plain, 8 cuter, 3 onesies, 3 rare, and two that only the arcade has. place = where on the cat */
-const PLACES = { hat: 'Head', glasses: 'Face', collar: 'Neck', charm: 'Neck', backpack: 'Back', cape: 'Back', mittens: 'Paws', anklet: 'Paws', ribbon: 'Tail', lantern: 'Tail', onesie: 'Body' };
+const PLACES = { hat: 'Head', glasses: 'Face', collar: 'Neck', charm: 'Neck', backpack: 'Back', cape: 'Back', mittens: 'Paws', anklet: 'Paws', ribbon: 'Tail', lantern: 'Tail', onesie: 'Body', apron: 'Body' };
 const PLACE_ART = { Head: 'hat', Face: 'glasses', Neck: 'collar', Back: 'pack2', Paws: 'mitten', Tail: 'bowtie', Body: 'onesie' };
 const WEARS = {
   cloth: { n: 'Plain collar', k: 'collar', p: 100, tier: 1 }, beads: { n: 'Bead anklet', k: 'anklet', p: 120, tier: 1 }, pink: { n: 'Pink ribbon', k: 'ribbon', p: 150, tier: 1 }, bow: { n: 'Bow tie', k: 'collar', p: 200, tier: 1 }, bell: { n: 'Brass bell', k: 'charm', p: 200, tier: 1 }, knit: { n: 'Knit mittens', k: 'mittens', p: 250, tier: 1 },
@@ -73,7 +73,11 @@ const WEARS = {
   heart: { n: 'Heart charm', k: 'charm', p: 1000, tier: 2 }, gold: { n: 'Gold ribbon', k: 'ribbon', p: 1200, tier: 2 }, shades: { n: 'Sunglasses', k: 'glasses', p: 1400, tier: 2 }, acorn: { n: 'Acorn cap', k: 'hat', p: 1500, tier: 2 }, flower: { n: 'Flower hat', k: 'hat', p: 1800, tier: 2 }, pilot: { n: 'Pilot glasses', k: 'glasses', p: 2000, tier: 2 }, leaf: { n: 'Turtle pack', k: 'backpack', p: 2200, tier: 2 }, wizard: { n: 'Star hat', k: 'hat', p: 2500, tier: 2 },
   bee: { n: 'Bee onesie', k: 'onesie', p: 3000, tier: 3 }, pumpkin: { n: 'Pumpkin onesie', k: 'onesie', p: 4000, tier: 3 }, dino: { n: 'Dinosaur onesie', k: 'onesie', p: 5000, tier: 3 },
   goldbell: { n: 'Golden bell collar', k: 'collar', p: 10000, tier: 4 }, moth: { n: 'Moth wings', k: 'backpack', p: 15000, tier: 4 }, space: { n: 'Space suit', k: 'onesie', p: 20000, tier: 4 },
-  nightcape: { n: 'Night sky cape', k: 'cape', p: 0, tier: 5 }, firefly: { n: 'Firefly lantern', k: 'lantern', p: 0, tier: 5 }
+  nightcape: { n: 'Night sky cape', k: 'cape', p: 0, tier: 5 }, firefly: { n: 'Firefly lantern', k: 'lantern', p: 0, tier: 5 },
+  /* only from the calendar, in another colour each time round */
+  pawscarf: { n: 'Paw print scarf', k: 'collar', p: 0, tier: 6 }, pawscarf2: { n: 'Blue paw print scarf', k: 'collar', p: 0, tier: 6 }, pawscarf3: { n: 'Green paw print scarf', k: 'collar', p: 0, tier: 6 },
+  barista: { n: 'Barista apron', k: 'apron', p: 0, tier: 6 }, barista2: { n: 'Berry barista apron', k: 'apron', p: 0, tier: 6 }, barista3: { n: 'Midnight barista apron', k: 'apron', p: 0, tier: 6 },
+  moonbell: { n: 'Moon bell collar', k: 'collar', p: 0, tier: 6 }, moonbell2: { n: 'Rose moon bell collar', k: 'collar', p: 0, tier: 6 }, moonbell3: { n: 'Silver moon bell collar', k: 'collar', p: 0, tier: 6 }
 };
 /* hunt gear: two slots of different kinds. Plain pieces roll stats, boss pieces also have an effect */
 const GEARS = {

@@ -31,7 +31,7 @@ function kibble(n, c) { const g = new THREE.Group(), B = builder(g, 8), R = [0, 
 const wipeGroup = g => { while (g.children.length) { const o = g.children[0]; g.remove(o); o.traverse(m => m.geometry?.dispose()); } };
 
 const H = {
-  scene: new THREE.Scene(), shell: new THREE.Group(), things: new THREE.Group(), marks: new THREE.Group(), grid: new THREE.Group(), dirt: new THREE.Group(), shown: 0, time: 0, cats: [], tool: '', lure: null, seen: 0, models: new Map(), light: null, items: null,
+  scene: new THREE.Scene(), shell: new THREE.Group(), cal: new THREE.Group(), things: new THREE.Group(), marks: new THREE.Group(), grid: new THREE.Group(), dirt: new THREE.Group(), shown: 0, time: 0, cats: [], tool: '', lure: null, seen: 0, models: new Map(), light: null, items: null,
   now: () => G.last, hour: () => hourOf(Date.now()), dark: () => isNight(Date.now()) && hourOf(Date.now()) > 20 || hourOf(Date.now()) < 6, snap: o => view.snap(o), sound: (k, f, base) => sound(k, f, base),
   told(t, quiet = 0) { if (H.easy) return; if (quiet) { if ((H.quiet ||= {})[t] > H.time) return; H.quiet[t] = H.time + quiet; if (H.time < (H.next || 0)) return; } H.next = H.time + 7; if (APP.name === 'home') HOME.say(t); },
   toys: c => H.items.list.filter(b => b.toy && b.r === c.r && !b.held && b.p.y < .3 && openAt(c.r, ...sqAt(c.r, b.p.x, b.p.z))), loose: c => c.r === H.shown ? H.items.list.filter(b => !b.toy && b.r === c.r && !b.held && b.asleep) : [],
@@ -55,13 +55,15 @@ const H = {
   pickGift() { }, messChanged() { H.dirtChanged(); HOME.refresh(); },
 
   /* ---------- drawing ---------- */
-  setup() { firstColours(); H.light = sunLight(H.scene, 8); H.scene.add(H.shell, H.things, H.marks, H.grid, H.dirt, H.step, H.leafBox()); H.items = buildItems(H.scene); H.items.onHit((b, hit) => { sound(b.soft ? 'pat' : b.sound); if (hit > 1.4) { H.noise({ x: b.p.x, z: b.p.z, r: b.r }, .4); if (!b.toy && b.by && b.p.y < .3) { H.told(`${b.by.name} knocked the ${b.name} off`, 20); b.by = null; } } }); H.spats = scuffles(H); },
+  setup() { firstColours(); H.light = sunLight(H.scene, 8); H.scene.add(H.shell, H.cal, H.things, H.marks, H.grid, H.dirt, H.step, H.leafBox()); H.items = buildItems(H.scene); H.items.onHit((b, hit) => { sound(b.soft ? 'pat' : b.sound); if (hit > 1.4) { H.noise({ x: b.p.x, z: b.p.z, r: b.r }, .4); if (!b.toy && b.by && b.p.y < .3) { H.told(`${b.by.name} knocked the ${b.name} off`, 20); b.by = null; } } }); H.spats = scuffles(H); },
   step: new THREE.Group(), leaf: new THREE.Group(), parcel: new THREE.Group(),
   leafBox() { // the front door: seen from outside, so whoever stands on the step is in full view
     const g = new THREE.Group(), B = builder(H.step, 6), L = builder(H.leaf, 6), P = builder(H.parcel, 6); B.box(1.5, .16, .86, 0xa7a0a8, 0, -.24, .46, NC); B.box(1.4, .03, .76, 0xbab3b8, 0, -.08, .46, NC); for (const q of [-1, 1]) B.box(.1, 1.5, .12, TM.t, q * .52, -.05, .02); B.box(1.24, .12, .16, TM.t, 0, 1.42, .02); B.done();
     L.box(.92, 1.4, .06, TM.d, .46, 0, 0); L.box(.5, .4, .07, TM.t, .46, .82, 0, NC); L.box(.42, .32, .08, 0xbfe0ea, .46, .86, 0, NC); L.box(.04, .32, .085, TM.t, .46, .86, 0, NC); L.box(.6, .42, .07, TM.q, .46, .18, 0, NC); L.box(.52, .34, .08, TM.d, .46, .22, 0, NC); L.ball(.045, 0xf0c25a, .82, .68, .05); L.done(); H.leaf.position.set(-.46, 0, .02); H.step.add(H.leaf);
     P.box(.52, .36, .42, 0xc99a62, 0, 0, 0); P.box(.09, .365, .425, 0xe8d3a0, 0, 0, 0, NC); P.box(.18, .1, .43, 0xfbf2e4, .15, .12, 0, NC); P.box(.09, .06, .02, 0xe4576b, 0, .365, 0, NC); P.done(); H.parcel.position.set(.1, -.04, .5); H.parcel.rotation.y = .25; H.step.add(H.parcel); return g;
   },
+  /* the calendar hangs on the back wall, and is drawn again after each stamp */
+  paintCalendar() { wipeGroup(H.cal); if (!H.calAt) return; const B = builder(H.cal, 6); CALENDAR.draw(B, H.calAt.x, H.calAt.z); B.done(); },
   room(r, theme = G.house.theme) {
     H.shown = r; H.seen = theme; H.soft = null; paintTheme(theme); wipeGroup(H.shell); wipeGroup(H.grid); const P = houseNow(), M = mainNow(), X = P.w * SQ / 2, Z = P.d * SQ / 2, B = builder(H.shell, 6), L = builder(H.grid), big = M.w > 8, pat = THEMES[theme].pat, F = n => TM['f' + n % 3], out = (i, j) => squareIs(i, j) === '.'; H.step.position.set(toX(0, DOOR.x), 0, toZ(0, M.d));
     for (const a of P.areas) { const s = a !== P.main && a !== P.yard ? 1 : 0; B.box((a[2] + s) * SQ, .3, a[3] * SQ, TM.g, toX(r, a[0] - s + (a[2] + s) / 2), -.303, toZ(r, a[1] + a[3] / 2), NC); }
@@ -78,15 +80,15 @@ const H = {
       for (let i = 0; i < n; i++) at(-len / 2 + w * (i + .5), .75, w, HH - .75, .1, den ? TM.w1 : i % 2 ? TM.w0 : TM.w1, 0); at(0, 0, len, .75, .1, TM.v, 0); const m = Math.round(len / .49); for (let i = 0; i < m; i++) at(-len / 2 + len / m * (i + .5), .19, .36, .42, .03, TM.q, .055); at(0, .74, len, .06, .05, TM.t, .07); at(0, 0, len, .1, .04, TM.t, .07); at(0, HH, len + .1, .08, .18, TM.t, .01);
       const mine = P.wins.filter(q => q.left === left && q.at >= from && q.at < from + n0 && (left || !!den === (!!P.den && q.at >= P.den[0]))).map(q => (q.at - from) * SQ - len / 2);
       for (const u of mine) { const y = 1.25; at(u, y - .1, 1.75, 1.75, .04, TM.t, .06); at(u, y, 1.57, 1.55, .05, SKY, .07); at(u, y, 1.57, .4, .055, HILL, .072); at(u, y, .05, 1.55, .06, TM.t, .08); at(u, y + .8, 1.57, .05, .06, TM.t, .08); at(u, SILL - .07, 1.95, .07, .46, 0xf6e8d4, .27, {}); for (const q of [-.7, .7]) at(u + q, SILL - .22, .07, .15, .3, TM.t, .18, {}); if (theme || big) { for (const q of [-1, 1]) for (let i = 0; i < 3; i++) at(u + q * .95 + (i - 1) * .1, y - .1, .07, 1.95, .1, i % 2 ? TM.k0 : TM.k1, .1); at(u, y + 1.86, 2.4, .045, .045, 0x7a4a34, .12); } }
-      if (!big && !left) { at(-.35, 2.1, .56, .5, .02, 0xe4b4a2, .045); at(-.35, 2.66, .04, .04, .05, 0x5a3a30, .06); }
-      if (big) for (let i = 0; i <= mine.length; i++) { const a = i ? mine[i - 1] : -len / 2 - 1.1, b = mine[i] ?? len / 2 + 1.1; if (b - a > 3.4) framed(at, (a + b) / 2, i + (left ? 0 : 2) + (den ? 1 : 0)); }
+      if (!big && !left) { at(-.35, 2.1, .56, .5, .02, 0xe4b4a2, .045); at(-.35, 2.66, .04, .04, .05, 0x5a3a30, .06); H.calAt = { x: mid + .72, z: -Z }; }
+      if (big) for (let i = 0; i <= mine.length; i++) { const a = i ? mine[i - 1] : -len / 2 - 1.1, b = mine[i] ?? len / 2 + 1.1; if (!i && !left && !den) H.calAt = { x: mid + (a + b) / 2, z: -Z }; else if (b - a > 3.4) framed(at, (a + b) / 2, i + (left ? 0 : 2) + (den ? 1 : 0)); }
     }
     /* low walls between the areas, cut off so that nobody is hidden behind them */
     const low = (x0, z0, w, d, c) => { B.box(w, LOWALL - .06, d, c, x0, 0, z0); B.box(w + .06, .06, d + .06, TM.t, x0, LOWALL - .06, z0); }; const WT = 0xd3e8ea;
     for (let i = 0; i < P.w; i++) for (let j = 0; j < P.d; j++) if (squareIs(i, j) === '#') { let n = 1; if (squareIs(i, j - 1) === '#') continue; while (squareIs(i, j + n) === '#') n++; low(toX(r, i + .5), toZ(r, j + n / 2), .16, n * SQ, P.den && j < P.den[3] ? TM.v : WT); }
     if (P.wash) { const [x, z, w, d] = P.wash; low(toX(r, x + w / 2 - .5), toZ(r, z) - .08, (w + 1) * SQ, .16, WT); washThings(B, toX(r, x), toZ(r, z), w * SQ, d * SQ, toX(r, P.tub[0] + 1.5), toZ(r, P.tub[1] + 1)); }
     if (P.yard) yardThings(B, theme, P, r);
-    B.done(); L.done(); H.furnish(); H.dirtChanged(); plansChanged();
+    B.done(); L.done(); H.paintCalendar(); H.furnish(); H.dirtChanged(); plansChanged();
   },
   /* from far away the thin gaps in the floor would flicker, so they take almost the colour of the floor */
   soften(far) { if (H.soft === far) return; H.soft = far; const t = THEMES[H.seen]; setRow(TM.g.userData.i, shades(far ? mixHex(t.f[0], t.g, .15) : t.g)); },
