@@ -106,7 +106,7 @@ function buildItems(scene) {
         const s = Math.min(1.1, go * .7 + k * 2.5), now = (b.v.x * dx + b.v.z * dz) / d; if (now < s) push(b, wp.set(b.p.x, b.p.y + b.h.y * .5, b.p.z).clone(), v(dx / d, 0, dz / d).multiplyScalar((s - now) * b.m * .5)); }
       const h = dt / PHYS.steps;
       for (let k = 0; k < PHYS.steps; k++) {
-        for (const b of list) { if (b.held) { b.v.copy(within(b.to, b.size + .02)).sub(b.p).multiplyScalar(14).clampLength(0, 7); b.p.addScaledVector(b.v, h); b.q.slerp(b.level, 1 - Math.exp(-h * 9)); b.w.set(0, 0, 0); continue; }
+        for (const b of list) { if (b.held) { b.v.copy(within(b.to, b.size + .02)).sub(b.p).multiplyScalar(14).clampLength(0, 7); within(b.p.addScaledVector(b.v, h), b.size); b.q.slerp(b.level, 1 - Math.exp(-h * 9)); b.w.set(0, 0, 0); continue; }
           if (b.asleep) continue; b.v.y -= PHYS.g * h; const roll = b.rad ? .7 : .9, a0 = b.w.length(); b.w.multiplyScalar(Math.exp(-h * (b.touching ? roll * 2 : .3))).clampLength(0, 22); b.v.clampLength(0, 6); if (b.touching > 2 && b.v.length() < .35 && a0 < 1.6) b.w.multiplyScalar(Math.exp(-h * 10)); if (b.touching) { b.v.x *= Math.exp(-h * roll); b.v.z *= Math.exp(-h * roll); }
           b.p.addScaledVector(b.v, h); const a = b.w.length(); if (a > 1e-4) b.q.premultiply(qi.setFromAxisAngle(tmp.copy(b.w).divideScalar(a), a * h)).normalize(); }
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) pair(list[i], list[j]);
