@@ -14,13 +14,13 @@ function buildItems(scene) {
   const list = [], v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
   const part = (g, geo, c, x = 0, y = 0, z = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(geo, toon(c, TOY_ID)); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const cyl = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 12), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ball = r => new THREE.SphereGeometry(r, 12, 10);
-  /* h: half size of a box or upright cylinder; r: radius of a ball */
+  /* h: half size of a box or upright cylinder; r: radius of a ball. On the finished thing the radius is rad, because r is the room it is in */
   function item(name, o, home, build) {
     const g = new THREE.Group(); root.add(g); build(g); const h = o.r ? v(o.r, o.r, o.r) : v(...o.h), m = o.m || 1, pts = [];
     if (!o.r && !o.tube) for (const x of [-1, 0, 1]) for (const y of [-1, -.5, 0, .5, 1]) for (const z of [-1, 0, 1]) { if (x || Math.abs(y) === 1 || z) pts.push(v(x * h.x, y * h.y, z * h.z)); } // edges and faces too, so nothing hangs on a corner of the furniture
     if (o.tube) { for (let i = 0; i < 8; i += 2) pts.push(v(Math.cos(i * .785) * h.x, 0, Math.sin(i * .785) * h.z)); for (const y of [-1, 1]) { for (let i = 0; i < 8; i++) pts.push(v(Math.cos(i * .785) * h.x, y * h.y, Math.sin(i * .785) * h.z)); pts.push(v(0, y * h.y, 0)); } }
     const I = o.r ? v(1, 1, 1).multiplyScalar(.4 * o.r * o.r * m) : v(h.y * h.y + h.z * h.z, h.x * h.x + h.z * h.z, h.x * h.x + h.y * h.y).multiplyScalar(m / 3);
-    const b = { name, g, r: o.r || 0, h, m, pts, size: h.length(), thin: Math.min(h.x, h.z), im: 1 / m, ii: v(.7 / I.x, .7 / I.y, .7 / I.z), p: v(...home), q: new THREE.Quaternion(), v: v(), w: v(), home: v(...home), turn: o.turn || 0, still: 9, asleep: true, held: false, toy: !!o.toy, soft: !!o.soft, sound: o.sound || 'thud', spill: o.spill, fall: 0 };
+    const b = { name, g, rad: o.r || 0, h, m, pts, size: h.length(), thin: Math.min(h.x, h.z), im: 1 / m, ii: v(.7 / I.x, .7 / I.y, .7 / I.z), p: v(...home), q: new THREE.Quaternion(), v: v(), w: v(), home: v(...home), turn: o.turn || 0, still: 9, asleep: true, held: false, toy: !!o.toy, soft: !!o.soft, sound: o.sound || 'thud', spill: o.spill, fall: 0 };
     b.q.setFromAxisAngle(v(0, 1, 0), b.turn); list.push(b); return b;
   }
   /* the toys a player can own, and the small things that stand on tables until a cat has a look at them */
@@ -46,7 +46,7 @@ function buildItems(scene) {
     ra.copy(at).sub(a.p); vr.copy(a.w).cross(ra).add(a.v); if (b) { rb.copy(at).sub(b.p); vr.sub(c1.copy(b.w).cross(rb).add(b.v)); }
     const vn = vr.dot(n); if (vn > 0) return;
     const mass = d => { let k = a.im + spin(a, c1.copy(ra).cross(d), sp).cross(ra).dot(d); if (b) k += b.im + spin(b, c2.copy(rb).cross(d), sp).cross(rb).dot(d); return k; };
-    const hit = -vn, e = hit > .5 ? (a.soft ? .1 : a.r ? .5 : PHYS.bounce) : 0, j = (1 + e) * hit / mass(n) * few;
+    const hit = -vn, e = hit > .5 ? (a.soft ? .1 : a.rad ? .5 : PHYS.bounce) : 0, j = (1 + e) * hit / mass(n) * few;
     J.copy(n).multiplyScalar(j); t.copy(vr).addScaledVector(n, -vn); const s = t.length();
     if (s > 1e-4) { t.divideScalar(s); J.addScaledVector(t, -Math.min(PHYS.grip * j, s / mass(t) * few)); }
     a.v.addScaledVector(J, a.im); a.w.add(spin(a, c1.copy(ra).cross(J), sp)); if (b) { b.v.addScaledVector(J, -b.im); b.w.sub(spin(b, c1.copy(rb).cross(J), sp)); }
@@ -68,7 +68,7 @@ function buildItems(scene) {
       for (const [d, a, e, f] of planes(x, y, z, pad)) if (d < 0) found.push([-d, v(a, e, f), v(x - a * pad, y - e * pad, z - f * pad)]);
       for (const s of solids) { const d = out(x, y, z, s, pad); if (d > 0) found.push([d, n.clone(), v(x - n.x * pad, y - n.y * pad, z - n.z * pad)]); }
     };
-    if (b.r) at(b.p.x, b.p.y, b.p.z, b.r); else for (const q of b.pts) { wp.copy(q).applyQuaternion(b.q).add(b.p); at(wp.x, wp.y, wp.z, 0); }
+    if (b.rad) at(b.p.x, b.p.y, b.p.z, b.rad); else for (const q of b.pts) { wp.copy(q).applyQuaternion(b.q).add(b.p); at(wp.x, wp.y, wp.z, 0); }
     const few = found.length > 2 ? .55 : 1;
     for (const [d, m, p] of found) { touch(b, null, p, m, few); for (const k of 'xyz') if (Math.abs(m[k] * d) > Math.abs(fix[k])) fix[k] = m[k] * d; deep = Math.max(deep, d); }
     b.p.addScaledVector(fix, deep > .004 ? .5 : .1); return found.length;
@@ -76,10 +76,10 @@ function buildItems(scene) {
   function pair(a, b) {
     if (a.asleep && b.asleep || a.held && b.held || a.p.distanceTo(b.p) > a.size + b.size) return;
     const hits = [];
-    if (a.r && b.r) { const d = a.p.distanceTo(b.p), k = a.r + b.r - d; if (k > 0 && d > 1e-4) hits.push([a, b, k, a.p.clone().sub(b.p).divideScalar(d), b.p.clone().lerp(a.p, b.r / (a.r + b.r))]); }
-    else for (const [s, o] of [[a, b], [b, a]]) { if (o.r) continue;
+    if (a.rad && b.rad) { const d = a.p.distanceTo(b.p), k = a.rad + b.rad - d; if (k > 0 && d > 1e-4) hits.push([a, b, k, a.p.clone().sub(b.p).divideScalar(d), b.p.clone().lerp(a.p, b.rad / (a.rad + b.rad))]); }
+    else for (const [s, o] of [[a, b], [b, a]]) { if (o.rad) continue;
       const inv = o.q.clone().invert(), H = [-o.h.x, -o.h.y, -o.h.z, o.h.x, o.h.y, o.h.z];
-      for (const q of s.r ? [null] : s.pts) { wp.copy(q || tmp.set(0, 0, 0)).applyQuaternion(s.q).add(s.p).sub(o.p).applyQuaternion(inv); const d = out(wp.x, wp.y, wp.z, H, s.r); if (d > .0015) { const m = n.clone(); hits.push([s, o, d, m.clone().applyQuaternion(o.q), wp.clone().addScaledVector(m, -s.r).applyQuaternion(o.q).add(o.p)]); } }
+      for (const q of s.rad ? [null] : s.pts) { wp.copy(q || tmp.set(0, 0, 0)).applyQuaternion(s.q).add(s.p).sub(o.p).applyQuaternion(inv); const d = out(wp.x, wp.y, wp.z, H, s.rad); if (d > .0015) { const m = n.clone(); hits.push([s, o, d, m.clone().applyQuaternion(o.q), wp.clone().addScaledVector(m, -s.rad).applyQuaternion(o.q).add(o.p)]); } }
     }
     if (!hits.length) return; const live = c => !c.asleep && c.v.length() > .12;
     if (a.asleep || b.asleep) { if (!live(a) && !live(b)) return; wake(a); wake(b); }
@@ -90,6 +90,8 @@ function buildItems(scene) {
 
   /* how high the ground is at a place: the floor, or the top of a piece of furniture */
   const topAt = (x, z) => { let y = 0; for (const f of spotsIn(H.shown)) { const F = FURN[f.kind]; if (F.flat || f.kind === 'tunnel' || f.on != null) continue; const p = placeOf3(f), a = f.turn * Math.PI / 4, dx = x - p.x, dz = z - p.z, lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(lx) > F.w * SQ / 2 || Math.abs(lz) > F.d * SQ / 2) continue; const U = USES[f.kind] || {}, seat = U.nap || U.perch || U.box; y = Math.max(y, f.kind === 'boxes' ? (lx > .3 ? .56 : 1.08) : seat ? seat[1] : TOPS[f.kind] || Math.min(F.h, 1.1)); } return y; };
+  /* a hand can only carry things to where they can stay: not past the open edges, and not where there is no room */
+  function within(p, pad) { p.y = Math.min(p.y, 2.4); p.x = clamp(p.x, pad - RX, RX - pad); p.z = clamp(p.z, pad - RZ, RZ - pad); for (const s of solids) if (s.none && p.x > s[0] - pad && p.x < s[3] + pad && p.z > s[2] - pad && p.z < s[5] + pad) { const l = [[s[0] - pad, p.z], [s[3] + pad, p.z], [p.x, s[2] - pad], [p.x, s[5] + pad]].filter(([x, z]) => Math.abs(x) <= RX - pad + .001 && Math.abs(z) <= RZ - pad + .001).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z))[0]; if (l) { p.x = l[0]; p.z = l[1]; } } return p; }
   const api = {
     topAt,
     root, list, wake, push, reset, add(kind, home, o) { const b = MAKE[kind](home); b.kind = kind; Object.assign(b, o); return b; }, remove(b) { root.remove(b.g); list.splice(list.indexOf(b), 1); }, get: name => list.find(b => b.name === name),
@@ -99,13 +101,13 @@ function buildItems(scene) {
     /* cats shoulder things aside: bodies = [{x, y, z, r, vx, vz}] */
     step(dt, bodies) {
       for (const b of list) for (const c of bodies) { if (b.held) continue;
-        const dx = b.p.x - c.x, dz = b.p.z - c.z, d = Math.hypot(dx, dz) || .01, k = c.r + (b.r || b.thin) - d; if (k <= .01 || Math.abs(b.p.y - c.y) > .2 + b.h.y) continue;
+        const dx = b.p.x - c.x, dz = b.p.z - c.z, d = Math.hypot(dx, dz) || .01, k = c.r + (b.rad || b.thin) - d; if (k <= .01 || Math.abs(b.p.y - c.y) > .2 + b.h.y) continue;
         const go = Math.hypot(c.vx, c.vz); if (b.asleep && go < .15 && k < .05) continue; wake(b);
         const s = Math.min(1.1, go * .7 + k * 2.5), now = (b.v.x * dx + b.v.z * dz) / d; if (now < s) push(b, wp.set(b.p.x, b.p.y + b.h.y * .5, b.p.z).clone(), v(dx / d, 0, dz / d).multiplyScalar((s - now) * b.m * .5)); }
       const h = dt / PHYS.steps;
       for (let k = 0; k < PHYS.steps; k++) {
-        for (const b of list) { if (b.held) { b.v.copy(b.to).sub(b.p).multiplyScalar(14).clampLength(0, 7); b.p.addScaledVector(b.v, h); b.q.slerp(b.level, 1 - Math.exp(-h * 9)); b.w.set(0, 0, 0); continue; }
-          if (b.asleep) continue; b.v.y -= PHYS.g * h; const roll = b.r ? .7 : .9, a0 = b.w.length(); b.w.multiplyScalar(Math.exp(-h * (b.touching ? roll * 2 : .3))).clampLength(0, 22); b.v.clampLength(0, 6); if (b.touching > 2 && b.v.length() < .35 && a0 < 1.6) b.w.multiplyScalar(Math.exp(-h * 10)); if (b.touching) { b.v.x *= Math.exp(-h * roll); b.v.z *= Math.exp(-h * roll); }
+        for (const b of list) { if (b.held) { b.v.copy(within(b.to, b.size + .02)).sub(b.p).multiplyScalar(14).clampLength(0, 7); b.p.addScaledVector(b.v, h); b.q.slerp(b.level, 1 - Math.exp(-h * 9)); b.w.set(0, 0, 0); continue; }
+          if (b.asleep) continue; b.v.y -= PHYS.g * h; const roll = b.rad ? .7 : .9, a0 = b.w.length(); b.w.multiplyScalar(Math.exp(-h * (b.touching ? roll * 2 : .3))).clampLength(0, 22); b.v.clampLength(0, 6); if (b.touching > 2 && b.v.length() < .35 && a0 < 1.6) b.w.multiplyScalar(Math.exp(-h * 10)); if (b.touching) { b.v.x *= Math.exp(-h * roll); b.v.z *= Math.exp(-h * roll); }
           b.p.addScaledVector(b.v, h); const a = b.w.length(); if (a > 1e-4) b.q.premultiply(qi.setFromAxisAngle(tmp.copy(b.w).divideScalar(a), a * h)).normalize(); }
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) pair(list[i], list[j]);
         for (const b of list) if (!b.asleep && !b.held) b.touching = solve(b);
@@ -113,7 +115,7 @@ function buildItems(scene) {
       for (const b of list) {
         if (b.rang > 0) b.rang -= dt;
         if (!isFinite(b.p.x + b.p.y + b.p.z + b.q.x) || b.p.y < -.6 || b.p.y > 6) reset(b);
-        if (!b.asleep && !b.held) { const calmNow = b.touching && b.v.length() < .1 && b.w.length() < (b.r ? 1 : .9); b.still = calmNow ? b.still + dt : 0; b.up = b.v.length() < .35 ? (b.up || 0) + dt : 0; if (b.still > .45 || b.up > 2.5) { b.up = 0; b.asleep = true; b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.quiet = 0; } }
+        if (!b.asleep && !b.held) { const calmNow = b.touching && b.v.length() < .1 && b.w.length() < (b.rad ? 1 : .9); b.still = calmNow ? b.still + dt : 0; b.up = b.v.length() < .35 ? (b.up || 0) + dt : 0; if (b.still > .45 || b.up > 2.5) { b.up = 0; b.asleep = true; if (b.toy) b.home.copy(b.p); /* if it ever gets lost, it comes back to where it last lay */ b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.quiet = 0; } }
         b.g.position.copy(b.p); b.g.quaternion.copy(b.q);
       }
     },
