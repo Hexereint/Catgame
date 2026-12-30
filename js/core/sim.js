@@ -91,7 +91,7 @@ const houseRoom = () => HOUSE[G.house.size].cats - homeCats().length, cafeRoom =
 const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
-  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 0, spray: 0,
+  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0,
     cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, foods: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
@@ -147,16 +147,24 @@ function mark(c, k, when, n = 1) {
   if (!t.done && (t.meals || 0) >= 2 && t.drinks && (t.brush || t.pet || t.play) && c.where === 'home') { t.done = 1; c.care++; c.bond++; } goodDay(c, when);
   return t;
 }
-/* the box: every cat pees at least three times a real day and poops once. One bag of litter is good for 40 times: three cats for three days. Better boxes make it last longer (LITTER_FOR) */
-const LITTER_MAX = 40, PEE_EVERY = 7, POO_EVERY = 24, LEARNT = 5, SPOTS_MAX = 8, trays = () => G.house.items.filter(f => f.use != null);
+/* the box: every cat pees at least three times a real day and poops once. A simple box needs fresh litter after five visits, better ones later (LITTER_FOR). A bag fills a box eight times, so a day of litter costs what it always did */
+const LITTER_MAX = 5, PEE_EVERY = 7, POO_EVERY = 24, LEARNT = 5, SPOTS_MAX = 8, trays = () => G.house.items.filter(f => f.use != null);
 /* strays and adopted cats come untrained. Half the time they go on the floor, until five of those places were wiped and sprayed */
 const trained = c => (c.potty ?? LEARNT) >= LEARNT, dirtySpots = () => G.spots.filter(s => !s.dry);
-function needToGo(c, k) { const out = !trays().length || Math.random() < (trained(c) ? litterOld() ? .2 : 0 : .5); return { k, out: out && dirtySpots().length < SPOTS_MAX, at: 0 }; }
+/* a trained cat puts up with a full box while the player is away, and for an hour of play after that. Then some of them go next to it */
+const OLD_OK = 1;
+function needToGo(c, k) { const out = !trays().length || Math.random() < (trained(c) ? litterOld() && (G.oldFor || 0) > OLD_OK ? .2 : 0 : .5); return { k, out: out && dirtySpots().length < SPOTS_MAX, at: 0 }; }
 /* at: where the cat stands, in squares. While nobody looks, any free place will do, and places that were only wiped come first */
 function goPotty(c, n, t, at) {
-  c.need = null; if (!n.out) { const l = trays(); if (l.length) { const f = at?.f || l.reduce((a, b) => a.use / litterMax(a) < b.use / litterMax(b) ? a : b); f.use = Math.min(litterMax(f) + 12, f.use + 1); } return null; }
+  c.need = null; if (!n.out) { const l = trays(); if (l.length) { const f = at?.f || l.reduce((a, b) => a.use / litterMax(a) < b.use / litterMax(b) ? a : b); f.use = Math.min(litterMax(f) + 3, f.use + 1); } return null; }
   const again = at?.spot || !at && G.spots.find(s => s.dry), s = again || {}; if (!again) { Object.assign(s, at ? { x: at.x, z: at.z } : floorSquare(), { room: 0 }); G.spots.push(s); }
   Object.assign(s, { dry: 0, rub: 0, k: n.k, by: c.id, learn: trained(c) ? 0 : 1 }); logIt(n.k, c, t, trained(c) ? { odd: 1 } : {}); return s;
+}
+/* somebody goes to the box soon after the player comes in. It is a trip that was coming up anyway, so nobody goes more often for it. Gives back the cat */
+const BOX_AGAIN = HR / 2;
+function boxVisit(l, now) {
+  if (!trays().length || now - (G.boxAt || 0) < BOX_AGAIN) return null; const near = c => Math.max(c.pee || 0, c.poo || 0), c = l.filter(c => trained(c) && !c.need && !c.ill && !c.hurt && near(c) > .25).sort((a, b) => near(b) - near(a))[0]; if (!c) return null;
+  G.boxAt = now; const k = (c.poo || 0) >= (c.pee || 0) ? 'poo' : 'pee'; c[k]--; c.need = { k, out: false, at: 0 }; return c;
 }
 function floorSquare() { const M = HOUSE[G.house.size]; let p; for (let i = 0; i < 30; i++) { p = { x: .8 + Math.random() * (M.w - 2), z: .8 + Math.random() * (M.d - 2) }; if (typeof openAt !== 'function' || openAt(0, Math.floor(p.x), Math.floor(p.z)) && !G.spots.some(s => Math.hypot(s.x - p.x, s.z - p.z) < 1.2)) break; } return p; }
 /* spraying a wiped place: nobody goes there again, and the cat that did it learns. Gives back the cat if it learnt something */
@@ -211,6 +219,7 @@ function stepTime(ms, t, away) {
     if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { c.ill = 0; c.hurt = 0; c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
   }
   // litter
+  G.oldFor = away || !litterOld() ? 0 : (G.oldFor || 0) + h;
   for (const c of home) {
     c.pee = (c.pee ?? Math.random()) + h / PEE_EVERY; c.poo = (c.poo ?? Math.random()) + h / POO_EVERY; if (c.need) { if (away || (c.need.at += h) > .4) goPotty(c, c.need, t); else continue; }
     for (const [q, k] of [['pee', 'pee'], ['poo', 'poo']]) if (c[q] >= 1 && !c.need) { c[q]--; c.need = needToGo(c, k); if (away) goPotty(c, c.need, t); }
@@ -295,7 +304,7 @@ function toVet(c, now) { const p = vetPrice(c); if (!p || c.stay) return false; 
 function groomNow(c, now) { if (c.stay || !pay(GROOM)) return false; c.stay = { at: 'groom', to: now + 1.5 * HR }; return true; }
 
 /* ---------- help for a player with nothing left ---------- */
-function freeHelp(now) { if (G.gold >= 10 || Object.values(G.food).some(n => n > 0) || G.helpDay === dayKey(now)) return 0; G.helpDay = dayKey(now); const n = Math.max(1, G.cats.length); G.food.basic = (G.food.basic || 0) + n; if (litterOld() && G.litter < 1) G.litter++; return n; }
+function freeHelp(now) { if (G.gold >= 10 || Object.values(G.food).some(n => n > 0) || G.helpDay === dayKey(now)) return 0; G.helpDay = dayKey(now); const n = Math.max(1, G.cats.length); G.food.basic = (G.food.basic || 0) + n; if (litterOld() && G.litter < 1) G.litter += 4; return n; }
 
 /* ---------- strays ---------- */
 function feedStray(now) { const s = G.stray; if (!s || dayKey(s.last || 0) === dayKey(now) || !(G.food.basic > 0 || Object.values(G.food).some(n => n > 0))) return false; const k = G.food.basic > 0 ? 'basic' : Object.keys(G.food).find(q => G.food[q] > 0); G.food[k]--; s.last = now; s.days++; return true; }
@@ -369,7 +378,7 @@ const canReturn = (g, now) => now - g.at < 7 * DAY;
 function takeBack(g, where, now) { if (!canReturn(g, now) || (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1)) return false; G.given = G.given.filter(q => q !== g); g.cat.where = where; g.cat.food = g.cat.water = 80; joins(g.cat); if (where === 'cafe') putToWork(g.cat); return true; }
 
 /* ---------- the capsule arcade ---------- */
-const JUNK = [{ n: 'Three food packs and a bottle of milk', art: 'pack', give() { G.food.basic = (G.food.basic || 0) + 3; G.drink.milk = (G.drink.milk || 0) + 1; } }, { n: 'Two packs of rich chicken kibble', art: 'food', give() { G.food.rich = (G.food.rich || 0) + 2; } }, { n: 'Tuna', art: 'tuna', give() { G.food.tuna = (G.food.tuna || 0) + 2; } }, { n: 'Two bottles of cat milk', art: 'milk', give() { G.drink.milk = (G.drink.milk || 0) + 2; } }, { n: 'Two bags of litter', art: 'litter', give() { G.litter += 2; } }];
+const JUNK = [{ n: 'Three food packs and a bottle of milk', art: 'pack', give() { G.food.basic = (G.food.basic || 0) + 3; G.drink.milk = (G.drink.milk || 0) + 1; } }, { n: 'Two packs of rich chicken kibble', art: 'food', give() { G.food.rich = (G.food.rich || 0) + 2; } }, { n: 'Tuna', art: 'tuna', give() { G.food.tuna = (G.food.tuna || 0) + 2; } }, { n: 'Two bottles of cat milk', art: 'milk', give() { G.drink.milk = (G.drink.milk || 0) + 2; } }, { n: 'Two bags of litter', art: 'litter', give() { G.litter += 2 * CARE.litter.x; } }];
 const wearIds = t => Object.keys(WEARS).filter(k => WEARS[k].tier === t);
 /* one draw. After 50 without a big prize, the next one is a ticket to choose with */
 function draw(m, r = Math.random) {
@@ -438,6 +447,8 @@ function dailyXp(now) { for (const c of homeCats()) if (content(c) && c.gladDay 
 function fixSave(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.cats) || !s.house) return null; const old = G; newGame(s.made || Date.now(), []); const base = G; G = old;
   const fill = (a, b) => { for (const k in b) { if (a[k] === undefined) a[k] = b[k]; else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) fill(a[k], b[k]); } return a; };
+  /* from when a box was good for 40 visits and a bag for one filling: the litter is as old as it was, and the bags are worth as much */
+  if (!s.box5) { const was = [40, 40, 60, 90, 140]; if (s.uses) for (const f of s.house.items || []) if (f.use != null) f.use = Math.min(1, f.use / was[levelIs(f.kind)]) * litterMax(f); s.litter = (s.litter || 0) * CARE.litter.x; s.box5 = 1; }
   /* from before cats went several times a day: the litter counts in times now, and everybody who lives here for a while knows the box */
   if (!s.uses) { for (const f of s.house.items || []) if (f.use != null) f.use = f.use / 9 * LITTER_MAX; const now = s.last || Date.now(); for (const c of s.cats) if (c && c.potty == null) c.potty = c.moved > 1 && now - c.moved < 7 * DAY ? 0 : LEARNT; for (const c of [...(s.stock?.cats || []), ...(s.stray ? [s.stray.cat] : [])]) c.potty = 0; }
   /* from before Basic food came back: what was called basic is the chicken kibble of today, and there are more steps of quality */

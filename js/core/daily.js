@@ -17,7 +17,7 @@ function calendarNow(now) { const C = G.calendar, fresh = dayKey(now) > C.last, 
 /* what day i gives. Something you can only have once becomes gold */
 function dayPrize(v, i) { const [k, n] = CARDS[v.card].d[i]; return k === 'wear' ? { k: CARDS[v.card].wear + CARD_LOOKS[v.round % CARD_LOOKS.length], n, wear: 1 } : k === 'wand' && G.toys.includes(k) ? { k: 'gold', n: WAND_GOLD } : { k, n }; }
 function givePrize({ k, n, wear }) {
-  const into = b => { b[k] = (b[k] || 0) + n; }; if (wear) for (let i = 0; i < n; i++) addWear(k); else if (k === 'gold') G.gold += n; else if (k === 'turn') G.turns += n; else if (k === 'litter') G.litter += n; else if (k === 'spray') G.spray += n * CARE.spray.x; else if (TOYS[k]) G.toys.push(k);
+  const into = b => { b[k] = (b[k] || 0) + n; }; if (wear) for (let i = 0; i < n; i++) addWear(k); else if (k === 'gold') G.gold += n; else if (k === 'turn') G.turns += n; else if (k === 'litter') G.litter += n * CARE.litter.x; else if (k === 'spray') G.spray += n * CARE.spray.x; else if (TOYS[k]) G.toys.push(k);
   else if (PIECES_FOR_CATS[k]) for (let i = 0; i < n; i++) G.house.boxes.push(k); else if (FOODS[k]) into(G.food); else if (DRINKS[k]) into(G.drink); else if (TREATS[k]) into(G.treat); else if (EXTRAS[k]) into(G.extra);
 }
 /* one stamp a day. The last day is kept, so a clock that is set back gives nothing twice */

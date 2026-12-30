@@ -27,7 +27,7 @@ const TOYS = { // move: how the cats take it
   string: { n: 'String', p: 0, art: 'string' }, ball: { n: 'Ball', p: 40, art: 'ball', t: 'Rolls. Cats chase it.' }, yarn: { n: 'Yarn', p: 40, art: 'yarn', t: 'Soft, and rolls for ages.' }, mouse: { n: 'Toy mouse', p: 60, art: 'mouse', t: 'For pouncing.' }, wand: { n: 'Feather wand', p: 80, art: 'play', t: 'Every cat wants it.' }, feather: { n: 'Feather', p: 30, art: 'feather', t: 'Floats and drops.' }, spring: { n: 'Spring', p: 40, art: 'spring', t: 'Hops away when hit.' }, laser: { n: 'Light dot', p: 150, art: 'laser', t: 'Never caught.' }
 };
 const BRUSHES = { basic: { n: 'Basic brush', p: 0, art: 'brush' }, wide: { n: 'Wide comb', p: 150, art: 'comb', t: 'For long coats. The basic brush works half as well on them.' }, cloth: { n: 'Damp cloth', p: 0, art: 'cloth' } };
-const CARE = { litter: { n: 'Bag of litter', p: 30, art: 'litter', t: 'Fresh litter for one box.' }, spray: { n: 'Pee spray', p: 40, art: 'spray', t: 'Ten squirts, for potty training.', x: 10 } };
+const CARE = { litter: { n: 'Bag of litter', p: 30, art: 'litter', t: 'Enough to fill a litter box eight times.', x: 8 }, spray: { n: 'Pee spray', p: 40, art: 'spray', t: 'Ten squirts, for potty training.', x: 10 } };
 
 /* furniture: shop = who sells it, use = what cats do there, mess = can get messy. Shapes are in home/furniture.js */
 /* for cats: price, what cats do with it, the kind of piece, and its level: 1 basic, 2 good, 3 premium, 4 luxury.
@@ -53,7 +53,7 @@ const PIECES_FOR_CATS = {
 const CAT_KINDS = { litter: 'Litter boxes', bed: 'Beds', tree: 'Cat trees', tower: 'Cat towers', post: 'Scratching posts', tunnel: 'Tunnels', hammock: 'Hammocks', bowl: 'Food bowls', water: 'Water', feeder: 'Feeders', bath: 'Baths' };
 const kindIs = k => PIECES_FOR_CATS[k]?.[2] || (/^litter/.test(k) ? 'litter' : ''), levelIs = k => PIECES_FOR_CATS[k]?.[3] || (k === 'litter' ? 1 : 0);
 /* by level: how many visits a litter box is good for, how much a feeder holds, how often a cat picks it, how much love a stay is worth, and how many days it takes one cat to cover it in fur */
-const LITTER_FOR = [40, 40, 60, 90, 140], FEEDER_FOR = [1, 1, 1.5, 2, 3], PICKED = [1, 1.4, 2.4, 4, 7], JOY = [0, 1, 2.2, 3.6, 5.5], FUR_AFTER = [0, 6, 12, 21, 40], SHEDS = ['bed', 'tree', 'tower', 'hammock', 'tunnel'];
+const LITTER_FOR = [5, 5, 8, 12, 18], FEEDER_FOR = [1, 1, 1.5, 2, 3], PICKED = [1, 1.4, 2.4, 4, 7], JOY = [0, 1, 2.2, 3.6, 5.5], FUR_AFTER = [0, 6, 12, 21, 40], SHEDS = ['bed', 'tree', 'tower', 'hammock', 'tunnel'];
 /* what each bowl holds: food in packs, water compared to the first bowl. many: one go fills it up. steady: no cat tips it over */
 const BOWLS = { bowlplain: { k: 'food', max: 3 }, bowlraised: { k: 'food', max: 3 }, bowlslow: { k: 'food', max: 3, steady: 1, slow: 1 }, bowltrough: { k: 'food', max: 9, many: 1, steady: 1 }, waterbowl: { k: 'water', max: 1 }, waterwide: { k: 'water', max: 1.5 }, waterbottle: { k: 'water', max: 3, steady: 1 }, waterfount: { k: 'water', max: 2, steady: 1, runs: 1 } };
 const litterMax = f => LITTER_FOR[levelIs(f.kind)];
