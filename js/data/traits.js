@@ -43,6 +43,6 @@ function temper(cat) {
   if (has('curious')) { m('box watch', 3); m('spill', 2); } if (has('clever')) { m('watch', 2); } if (has('silly')) { m('tail stare bump sneeze', 9); m('joyhop vibe crab', 3); m('roll circles', 1.7); o.silly = 1; }
   if (has('clumsy')) { m('bump', 9); m('spill', 2); o.clumsy = 1; } if (has('climber')) m('perch', 4); if (has('hunter')) { m('stalk hunt bat toss', 2); m('gift', 9); } if (has('owl')) o.owl = 1;
   if (has('jealous')) { o.jealous = 1; m('beg', 2); o.picks = Math.max(o.picks, .15); } if (has('territorial')) { o.territorial = 1; o.picks = Math.max(o.picks, .35); o.stands = 1; } if (has('vain')) m('groom', 3); if (has('motherly')) o.motherly = 1;
-  if (kitten) { m('zoom dash roll circles stalk hunt tail belly bat bunny crab joyhop', 1.8); m('sleep nap', 1.4); o.playful = Math.max(o.playful, .8); }
+  if (kitten) { o.clumsy = 1; m('bump', 5); m('spill', 1.5); m('zoom dash roll circles stalk hunt tail belly bat bunny crab joyhop', 1.8); m('sleep nap', 1.4); o.playful = Math.max(o.playful, .8); }
   if (senior) { m('sleep nap', 1.5); m('zoom dash circles crab joyhop', .4); } o.gentle = has('gentle'); return o;
 }

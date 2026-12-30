@@ -20,6 +20,10 @@ const catName = c => c.name || lookName(c);
 /* age: the first year takes three days and every later one a day and a half, so 20 comes after about a month. Nobody gets older than 25, and nobody dies */
 const OLD = 20, AGE_TOP = 25, isKitten = c => c.age < 1, isSenior = c => c.age >= OLD;
 const growUp = (c, d) => { if (c.age < 1) { const need = (1 - c.age) * 3; if (d < need) { c.age += d / 3; return; } c.age = 1; d -= need; } c.age = Math.min(AGE_TOP, c.age + d / 1.5); };
+/* a kitten can't find its food yet: the player carries it to a bowl. While the player is away it only gets hungry, never famished, and that alone can't make it ill */
+const BABY_LOW = 25, BABY_FLOOR = 14, babyNeed = c => c.food <= BABY_LOW && c.food <= c.water ? 'food' : c.water <= BABY_LOW ? 'water' : c.food <= BABY_LOW ? 'food' : '';
+/* kittens that have been starving for ten minutes. Each is asked about again after 45 */
+const babiesCalling = now => homeCats().filter(c => isKitten(c) && !c.stay && !onHunt(c) && c.low && now - c.low >= 10 * 60e3 && !(now - (c.calledAt || 0) < 45 * 60e3));
 const kittenAge = r => (2 + Math.floor(r() * 4)) / 12;
 /* nearly every calico and tortoiseshell is female */
 const sexFor = (c, q) => ['calico', 'tortie'].includes(c.coat.pat) || q < .5 ? 'f' : 'm';
@@ -169,10 +173,10 @@ function stepTime(ms, t, away) {
   const h = ms / HR, d = ms / DAY, home = homeCats(), soft = G.house.items.filter(sheds), cosy = 1 - .08 * Math.max(0, ...soft.filter(f => !furry(f)).map(f => levelIs(f.kind))); for (const f of soft) f.fur = Math.min(1, (f.fur || 0) + d * home.length / soft.length / FUR_AFTER[levelIs(f.kind)]); for (const c of G.cats) { growUp(c, d); learn(c, d); }
   for (const c of home) {
     const greedy = c.traits.includes('greedy') ? 1.05 : 1, keep = KEEPS[c.keep || 1], sip = [1, 1, .8, .65][c.sip || 1];
-    c.food = Math.max(0, c.food - 5 * greedy * keep * h); c.water = Math.max(0, c.water - 6 * sip * h); c.love = Math.max(0, c.love - (c.traits.includes('independent') ? 1 : c.traits.includes('cuddly') ? 3 : 2) * cosy * h);
+    const baby = isKitten(c), low = n => baby && away ? Math.min(n, BABY_FLOOR) : 0; c.food = Math.max(low(c.food), c.food - 5 * greedy * keep * h); c.water = Math.max(low(c.water), c.water - 6 * sip * h); c.low = baby && babyNeed(c) ? c.low || t : 0; c.love = Math.max(0, c.love - (c.traits.includes('independent') ? 1 : c.traits.includes('cuddly') ? 3 : 2) * cosy * h);
     const until = c.shine || 0; c.dirt = t < until ? c.dirt : Math.min(6, c.dirt + dirtRate(c) * d);
-    if (away || c.quietEat) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
-    if (fedOf(c) === 3 || wetOf(c) === 3 || coatOf(c) === 4) { c.badH += h * (c.food <= 12 || c.water <= 12 ? 1 : 1); if (c.badH >= 48 && !c.ill) { c.ill = t; loseLove(c, 1.5); note(`${catName(c)} is ill.`, { cat: c.id }); } } else c.badH = Math.max(0, c.badH - h * 2);
+    if (!baby && (away || c.quietEat)) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
+    if (!(baby && away) && (fedOf(c) === 3 || wetOf(c) === 3) || coatOf(c) === 4) { c.badH += h * (c.food <= 12 || c.water <= 12 ? 1 : 1); if (c.badH >= 48 && !c.ill) { c.ill = t; loseLove(c, 1.5); note(`${catName(c)} is ill.`, { cat: c.id }); } } else c.badH = Math.max(0, c.badH - h * 2);
     goodDay(c, t); if (c.extra && t > c.extra.to) c.extra = null;
     if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { c.ill = 0; c.hurt = 0; c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
   }
