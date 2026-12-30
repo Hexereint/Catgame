@@ -119,7 +119,7 @@ class Cat {
   get limp() { return this.has('lazy') || this.has('calm') || this.has('cuddly'); }
   force(steps, why) { this.plan = steps; this.why = why; this.goal = null; this.next(); }
   grab(part, x, z) {
-    if (this.why === 'cross' && part !== 'neck') return this.strike(); const w = this.world, s = this.step; if (this.gone || this.why === 'gift' || ['jump', 'down', 'fall', 'tunnel', 'startle', 'pounce', 'out', 'land', 'strike'].includes(s?.n)) return false; const zz = this.asleep && !this.rouse(.35) ? s : null; w.spats.stop(this);
+    if (this.why === 'cross' && part !== 'neck') return this.strike(); const w = this.world, s = this.step; if (this.gone || this.why === 'gift' || ['jump', 'down', 'fall', 'tunnel', 'startle', 'pounce', 'out', 'land', 'strike', 'vault', 'kickoff'].includes(s?.n)) return false; const zz = this.asleep && !this.rouse(.35) ? s : null; w.spats.stop(this);
     const tail = part === 'tail', mean = this.has('feisty'), max = zz || (w.easy || this.baby) && !tail ? 1e9 : tail ? mean ? 1.1 : this.limp ? 5 : rnd(1.6, 2.6) : this.limp ? 1e9 : mean ? rnd(2.2, 3.5) : this.wary || this.has('shy') ? 3 : rnd(5, 8);
     this.force([{ n: 'pulled', part, zz, x, z, L: Math.max(.12, Math.hypot(this.x - x, this.z - z)), mad: 0, max, lag: 0, went: 0 }], 'held'); return true;
   }
@@ -171,7 +171,7 @@ class Cat {
 
   update(dt) {
     const s = this.step, w = this.world, c = this.save; this.t += dt; this.hopY = 0; this.claw += dt * 100 / this.mood.claw; this.peace -= dt; let T = POSE.stand, rate = 8, done = !!(s.d && this.t > s.d);
-    if (!this.busy && !this.spot && !(this.slip > 0) && !['eat', 'sleep', 'tunnel'].includes(s.n)) for (const o of this.others(.62)) if (!o.spot && !(o.slip > 0) && o.step?.n !== 'carried' && !(this.why === 'friend' || o.why === 'friend')) { const ex = this.x - o.x, ez = this.z - o.z, d = Math.hypot(ex, ez) || .01, m = Math.min(.62 - d, dt * (s.n !== 'go' && o.step?.n === 'go' ? .25 : 1)); this.moveTo(this.x + ex / d * m, this.z + ez / d * m); }
+    if (!this.busy && !this.spot && !(this.slip > 0) && !['eat', 'sleep', 'tunnel', ...ZOOMING].includes(s.n)) for (const o of this.others(.62)) if (!o.spot && !ZOOMING.includes(o.step?.n) && !(o.slip > 0) && o.step?.n !== 'carried' && !(this.why === 'friend' || o.why === 'friend')) { const ex = this.x - o.x, ez = this.z - o.z, d = Math.hypot(ex, ez) || .01, m = Math.min(.62 - d, dt * (s.n !== 'go' && o.step?.n === 'go' ? .25 : 1)); this.moveTo(this.x + ex / d * m, this.z + ez / d * m); }
     const wave = f => Math.sin(w.time * f + this.phase), sitting = () => pose({ ...POSE.sit, ...(this.rig?.sit() || {}) }); if (s.n !== 'go') { this.vel = 0; if (s.n !== 'jump') this.slip -= dt * 2; } const here = w.shown === this.r;
     switch (s.n) {
       case 'go': done = this.walk(dt, s); T = gait(this.ph, s.run && this.vel > .8, this.sad);
@@ -305,9 +305,9 @@ class Cat {
   }
   /* eyes follow mood: wide pupils when hunting or in the dark, half shut when settled, slow blinks when calm */
   look(dt, s) {
-    const w = this.world, c = this.save, hunting = ['attack', 'pounce', 'watch', 'watch2', 'swat', 'glare', 'warn', 'strike', 'startle', 'tail', 'dip', 'bat', 'crab', 'toss'].includes(s.n) || s.n === 'go' && (s.run || s.low), calmNow = ['sit', 'loaf', 'stay'].includes(s.n), slow = calmNow ? 1.1 : .16, sleepy = this.has('lazy') || this.has('calm');
+    const w = this.world, c = this.save, hunting = ['attack', 'pounce', 'watch', 'watch2', 'swat', 'glare', 'warn', 'strike', 'startle', 'tail', 'dip', 'bat', 'crab', 'toss', 'zoom', 'vault', 'kickoff'].includes(s.n) || s.n === 'go' && (s.run || s.low), calmNow = ['sit', 'loaf', 'stay'].includes(s.n), slow = calmNow ? 1.1 : .16, sleepy = this.has('lazy') || this.has('calm');
     this.blink -= dt; if (this.blink < 0) { this.blink = sleepy ? rnd(2.5, 5) : rnd(4, 10); this.drowsy = calmNow && Math.random() < (sleepy ? .6 : .15); } let lids = calmNow && this.drowsy ? .5 : 1; if (this.blink < slow) lids = Math.abs(this.blink / slow - .5) < .22 || !calmNow ? 0 : .5;
-    this.shown = Object.assign({}, this.P, { eye: hunting ? 1 : Math.min(this.P.eye, lids), wide: hunting || w.dark() }); this.rig.mouth.visible = this.mouthT > 0; this.holdT = (this.holdT || 0) - dt; if (!(this.holdT > 0)) { this.holdT = s.n === 'carried' || s.n === 'pulled' || s.n === 'land' || s.n === 'strike' || s.n === 'trip' ? 1 / 30 : ['joyhop', 'crab', 'bat', 'bunny'].includes(s.n) ? 1 / 16 : STILL.includes(s.n) || s.n === 'flop' ? 1 / 7 : 1 / 12; this.frame(); }
+    this.shown = Object.assign({}, this.P, { eye: hunting ? 1 : Math.min(this.P.eye, lids), wide: hunting || w.dark() }); this.rig.mouth.visible = this.mouthT > 0; this.holdT = (this.holdT || 0) - dt; if (!(this.holdT > 0)) { this.holdT = s.n === 'carried' || s.n === 'pulled' || s.n === 'land' || s.n === 'strike' || s.n === 'trip' || ZOOMING.includes(s.n) ? 1 / 30 : ['joyhop', 'crab', 'bat', 'bunny'].includes(s.n) ? 1 / 16 : STILL.includes(s.n) || s.n === 'flop' ? 1 / 7 : 1 / 12; this.frame(); }
     const k = coatOf(c); this.rig.setDirt(clamp((c.dirt - 1.9) / 3.4 * .85, 0, .85)); this.rig.setRough(k >= 3 ? 1 : 0); this.rig.setWet(clamp(this.wet * 1.7, 0, 1)); if (k === 0 && Math.random() < dt * .7) w.fx('shine', this); if (k === 4 && Math.random() < dt * 1.4) w.fx('fly', this); if (this.wet && Math.random() < dt * 3) w.fx('drip', this); if (c.ill && Math.random() < dt * .4) w.fx('sick', this);
   }
   /* one sprite frame: pose and place held until the next, turned in 16 directions, standing on whole pixels */
@@ -330,8 +330,7 @@ const IDEAS = {
   follow: (c, w) => [{ n: 'go', ...w.front(c), r: .25 }, { n: 'face', yaw: YAW_TO_YOU }, { n: 'sit', d: rnd(4, 8), look: 1 }],
   beg: (c, w) => { w.told(`${c.name} wants your attention`, 40); return [{ n: 'go', ...w.front(c), r: .25, run: Math.random() < .4 }, { n: 'face', yaw: YAW_TO_YOU }, { n: 'beg', d: rnd(3.5, 5) }, { n: 'sit', d: 2, look: 1 }, ...(c.has('chatty') || Math.random() < .3 ? [{ n: 'meow', d: 2 }] : [])]; },
   ignore: c => [{ n: 'go', ...freeSpot(c.r), r: .2 }, { n: 'face', yaw: YAW_TO_YOU + Math.PI + rnd(-.3, .3) }, { n: 'sit', d: rnd(6, 11), turned: 1 }],
-  zoom: c => Array.from({ length: 5 }, () => ({ n: 'go', ...freeSpot(c.r), r: .3, run: 1 })).concat({ n: 'sit', d: 2 }),
-  dash: (c, w) => { w.told(`${c.name} has the zoomies`, 60); return Array.from({ length: 8 }, (_, i) => ({ n: 'go', ...freeSpot(c.r), r: .35, run: 1, ...(i === 2 ? { done: () => w.fun('dash', c) } : {}) })).concat({ n: 'startle' }, { n: 'go', ...freeSpot(c.r), r: .3, run: 1 }, { n: 'flop', d: 5 }); },
+  /* zoom and dash: zoomies.js */
   circles: c => c.spot != null ? null : [{ n: 'go', ...roomy(c), r: .2 }, { n: 'circles', d: rnd(3, 6), R: rnd(.6, .85), dir: Math.random() < .5 ? 1 : -1 }, { n: 'flop', d: rnd(2, 4) }],
   tail: c => c.spot != null ? null : [{ n: 'go', ...roomy(c), r: .2 }, { n: 'tail', d: rnd(2.4, 4), dir: Math.random() < .5 ? 1 : -1 }, { n: 'sit', d: 1.5 }, ...(c.mood.silly ? [{ n: 'tail', d: 2, dir: -1 }, { n: 'bonk' }] : [])],
   bump: (c, w, f1) => { const f = f1 || some(itemsIn(c.r).filter(q => !FURN[q.kind].flat)); if (!f) return null; const q = c.upTo(f, []); return q && [{ ...q[0], run: 1 }, q[1], { n: 'bonk', hit: () => { w.jolt(f); w.told(`${c.name} walked into the ${FURN[f.kind].n.toLowerCase()}`, 50); w.fun('bump', c, { i: f.id, f: baseOf(f.kind) }); } }, { n: 'groom', d: rnd(3, 5) }]; },
