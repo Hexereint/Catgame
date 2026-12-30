@@ -37,6 +37,8 @@ const H = {
   toys: c => H.items.list.filter(b => b.toy && b.r === c.r && !b.held && b.p.y < .3 && openAt(c.r, ...sqAt(c.r, b.p.x, b.p.z))), loose: c => c.r === H.shown ? H.items.list.filter(b => !b.toy && b.r === c.r && !b.held && b.asleep) : [],
   kick(c, b, k = 1) { if (!b || b.r !== H.shown || Math.hypot(b.p.x - c.x, b.p.z - c.z) > 1.1) return; const a = Math.atan2(b.p.x - c.x, b.p.z - c.z) + rnd(-.5, .5), v = (b.toy ? rnd(1.1, 2.1) : .75 * k); H.items.push(b, V(b.p.x, b.p.y + b.h.y * .6, b.p.z), V(Math.sin(a) * v, b.toy ? rnd(.4, 1.1) : .15, Math.cos(a) * v).multiplyScalar(b.m)); b.by = c; if (b.toy) mark(c.save, 'toy', G.last); },
   front(c) { const p = HOME.pan || { x: 0, z: 0 }; return freeSpot(c.r, keepIn(c.r, p.x + rnd(.3, 1.2), p.z + rnd(.5, 1.3)), .5); },
+  /* where a cat stands to put a present down: just behind a place where the player can see it */
+  behindGift() { const p = H.giftSpot({ x: HOME.pan.x + rnd(-.4, .8), z: HOME.pan.z + rnd(-.4, .8) }); for (const d of [.7, .5]) { const q = { x: p.x - d * Math.SQRT1_2, z: p.z - d * Math.SQRT1_2 }; if (openAt(0, ...sqAt(0, q.x, q.z))) return q; } return p; },
   /* a loud thing wakes light sleepers nearby */
   noise(from, loud) { for (const c of H.cats) if (c !== from && c.r === from.r && Math.hypot(c.x - from.x, c.z - from.z) < 1 + loud * 3) c.rouse(loud, from); },
   purring(c, d) { if (c.r === H.shown) { H.purrT = d; sound('pat'); } }, fed(a, k) { HOME.refresh(); if (k) G.stats.fed++; H.looks(); }, moved() { HOME.refresh(); }, jolt(f) { const g = H.models.get(f.id); if (g) g.userData.jolt = .4; },
@@ -49,9 +51,30 @@ const H = {
   },
 
   /* ---------- gifts from outside ---------- */
-  takeGift(c) { c.gift = some(['mouse', 'mouse', 'bird', 'fish', 'moth', 'leaf', 'sock']); H.hold(c); H.told(`${c.name} is back, with something in its mouth`); },
-  hold(c) { if (!c.rig) return; if (c.hold) c.hold.parent?.remove(c.hold); c.hold = null; if (!c.gift) return; const g = c.hold = giftModel(c.gift); g.scale.setScalar(.8); g.position.set(0, HEAD[1] - .07 - BONES.head[1], HEAD[2] + .17 - BONES.head[2]); c.rig.bone.head.add(g); },
-  dropGift(c) { if (!c.gift) return; const a = c.yaw; (G.gifts ||= []).push({ kind: c.gift, x: c.x + Math.sin(a) * .5, z: c.z + Math.cos(a) * .5, room: c.r, by: c.save.id }); c.gift = null; H.hold(c); H.dirtChanged(); H.told({ mouse: `${c.name} brought you a dead mouse`, bird: `${c.name} brought you a dead bird`, fish: `${c.name} brought you somebody’s fish`, moth: `${c.name} caught you a moth`, leaf: `${c.name} brought you a leaf`, sock: `${c.name} brought you a stolen sock` }[G.gifts[G.gifts.length - 1].kind] + '. Use the Hand to take it'); },
+  /* a present is in the save from the moment the cat has it, so it never gets lost on the way */
+  takeGift(c) { c.gift = some(['mouse', 'mouse', 'bird', 'fish', 'moth', 'leaf', 'sock']); (G.gifts ||= []).push({ kind: c.gift, x: c.x, z: c.z, room: 0, by: c.save.id, mouth: 1 }); H.hold(c); saveGame(); H.told(`${c.name} is back, with something in its mouth`); if (c.plan[0]?.gift) Object.assign(c.plan[0], H.behindGift()); },
+  hold(c) { if (!c.rig) return; if (c.hold) c.hold.parent?.remove(c.hold); c.hold = null; if (!c.gift) return; const g = c.hold = giftModel(c.gift); g.scale.setScalar(.36); g.position.set(0, HEAD[1] - .07 - BONES.head[1], HEAD[2] + .17 - BONES.head[2]); c.rig.bone.head.add(g); },
+  dropGift(c) { const g = G.gifts?.find(g => g.mouth && g.by === c.save.id), a = c.yaw; if (g) H.layGift(g, { x: c.x + Math.sin(a) * .7, z: c.z + Math.cos(a) * .7 }); },
+  /* a present comes to lie on open floor, near a place or near the middle of the view */
+  layGift(g, near) {
+    delete g.mouth; const c = catBy(g.by), a = H.cats.find(q => q.save === c); if (a) { a.gift = null; H.hold(a); } const p = near && H.openFloor(near.x, near.z) && (HOME.mode === 'cat' || HOME.sees(near)) ? near : H.giftSpot(near, g); Object.assign(g, { x: p.x, z: p.z, room: 0 }); H.dirtChanged(); logIt('gift', c, G.last, { f: g.kind }); saveGame();
+    H.told(`${c ? numbered(c) : 'Somebody'} ${g.kind === 'moth' ? 'caught' : 'brought'} you ${GIFTS[g.kind].a}. ${HOME.mode === 'cat' ? 'It is on the floor in the house' : 'Clean it up with the Hand'}`); HOME.refresh();
+  },
+  /* a cat that was called away, or left the house, does not keep what it carried */
+  strayGifts() { for (const g of G.gifts || []) if (g.mouth) { const a = H.cats.find(c => c.save.id === g.by); if (!a || !a.gift || a.why !== 'gift' && !a.busy) return H.layGift(g, a && a.gift && a.spot == null ? { x: a.x, z: a.z } : null); } },
+  /* floor in the main room that nothing stands on, and nothing tall stands in front of */
+  openFloor: (x, z) => H.hides(x, z) === 0,
+  /* how much of what lies there is behind something: 0 is in plain sight, 99 is no place at all */
+  hides(x, z) {
+    let n = 0; const r = 0, [i, j] = sqAt(r, x, z); if (squareIs(i, j) !== 'm' || !openAt(r, i, j) || DOOR.squares.some(q => q[0] === i && q[1] === j) || !onFloor(r, x, z, .2)) return 99; const T = H.tallAt(), M = mainNow(), dx = toX(r, DOOR.x), dz = toZ(r, M.d);
+    for (const s of [-.2, 0, .2]) for (let d = .15; d < 3.4; d += .2) { const X = x + (d + s) * Math.SQRT1_2, Z = z + (d - s) * Math.SQRT1_2, q = sqAt(r, X, Z), h = Z > dz && Z < dz + .16 && Math.abs(X - dx) < .65 ? 1.55 : T.get(q + '') ?? ({ '#': .95, w: .95, y: .5 })[squareIs(...q)] ?? 0; if (h > d * Math.tan(TILT_HOME)) { n++; break; } }
+    return n;
+  },
+  tallAt() { if (H.tall?.v === walkV) return H.tall.m; const m = new Map(); for (const f of itemsIn(0)) if (f.on == null && !FURN[f.kind].flat) { const h = FURN[f.kind].h + (standing(f).length ? .5 : 0); for (const q of squares(f)) m.set(q + '', h); } H.tall = { v: walkV, m }; return m; },
+  giftSpot(near, not) {
+    const g = grid(0), P = near || HOME.pan, l = g.free.map(k => { const i = k % g.R.w; return { x: toX(0, i + .5), z: toZ(0, (k - i) / g.R.w + .5) }; }), far = p => Math.hypot(p.x - P.x, p.z - P.z) + (HOME.sees(p) ? 0 : 60) + ((G.gifts || []).some(q => q !== not && !q.mouth && Math.hypot(q.x - p.x, q.z - p.z) < .7) ? 20 : 0) + ([...G.mess.filter(m => m.set).map(m => [m.px, m.pz]), ...G.spots.map(s => [toX(0, s.x), toZ(0, s.z)])].some(q => Math.hypot(q[0] - p.x, q[1] - p.z) < .6) ? 10 : 0);
+    const open = l.filter(p => H.openFloor(p.x, p.z)), best = (open.length ? open : l).map(p => [far(p) + (open.length ? 0 : H.hides(p.x, p.z) * 9), p]).sort((a, b) => a[0] - b[0])[0]; return best ? best[1] : { x: P.x, z: P.z };
+  },
   pickGift() { }, messChanged() { H.dirtChanged(); HOME.refresh(); },
 
   /* ---------- drawing ---------- */
@@ -122,7 +145,7 @@ const H = {
   },
   dirtChanged() {
     wipeGroup(H.dirt); const B = builder(H.dirt, 8), r = H.shown; for (const m of G.mess) { const f = m.item && G.house.items.find(q => q.id === m.item); if ((m.room || 0) !== r) continue; if (!m.set) { const p = f ? placeOf3(f) : { x: toX(r, m.x), z: toZ(r, m.z) }, b = beside(r, p.x, p.z) || p; m.set = 1; m.px = b.x; m.pz = b.z; } const k = .4 + m.left * .2; if (m.wet) { B.cyl(.34 * k, .36 * k, .012, 0x8ecbe2, m.px, 0, m.pz, { ...NC, seg: 18 }); B.cyl(.15 * k, .16 * k, .014, 0xbfe6f4, m.px + .3 * k, 0, m.pz + .16 * k, { ...NC, seg: 14 }); } else for (let i = 0; i < 6 + m.left * 6; i++) { const a = i * 2.4, q = .06 * Math.sqrt(i) * 1.6; B.box(.06, .03, .06, m.food ? (i % 2 ? 0xb87843 : 0xd39a5e) : i % 2 ? 0x5a3a30 : 0x7a5440, m.px + Math.cos(a) * q, 0, m.pz + Math.sin(a) * q, { ry: a, ...NC }); } }
-    for (const s of G.spots) if ((s.room || 0) === r) { const x = toX(r, s.x), z = toZ(r, s.z); if (s.dry) { for (let i = 0; i < 5; i++) B.cyl(.035, .04, .01, 0xd8c67a, x + Math.cos(i * 2.4) * .055 * i, 0, z + Math.sin(i * 2.4) * .055 * i, { ...NC, seg: 8 }); } else if (s.k === 'poo') for (const [q, y, a] of [[.13, 0, 0], [.095, .075, .035], [.055, .14, -.015]]) B.ball(q, y ? 0x7a4e34 : 0x6b4330, x + a, y + .03, z); else B.cyl(.22, .24, .012, 0xe8d86a, x, 0, z, { ...NC, seg: 16 }); } B.done(); for (const g of G.gifts || []) if (g.room === r) { const m = giftModel(g.kind); m.position.set(g.x, .05, g.z); H.dirt.add(m); }
+    for (const s of G.spots) if ((s.room || 0) === r) { const x = toX(r, s.x), z = toZ(r, s.z); if (s.dry) { for (let i = 0; i < 5; i++) B.cyl(.035, .04, .01, 0xd8c67a, x + Math.cos(i * 2.4) * .055 * i, 0, z + Math.sin(i * 2.4) * .055 * i, { ...NC, seg: 8 }); } else if (s.k === 'poo') for (const [q, y, a] of [[.13, 0, 0], [.095, .075, .035], [.055, .14, -.015]]) B.ball(q, y ? 0x7a4e34 : 0x6b4330, x + a, y + .03, z); else B.cyl(.22, .24, .012, 0xe8d86a, x, 0, z, { ...NC, seg: 16 }); } B.done(); for (const g of G.gifts || []) if (!g.mouth && !g.room && r === 0) { if (!H.openFloor(g.x, g.z)) { const p = H.giftSpot(g, g); if (H.hides(p.x, p.z) < H.hides(g.x, g.z)) Object.assign(g, p); } /* something was put on it or in front of it */ const m = giftModel(g.kind); m.position.set(g.x, 0, g.z); m.rotation.y = YAW; m.scale.setScalar(1.3); H.dirt.add(m); }
   },
   sky() { const L = lightAt(hourOf(Date.now())); repaint(SKY, L.sky); repaint(HILL, L.hill); repaint(LAMP, new THREE.Color(L.night > .35 ? 0xffe9a8 : 0xe9cfa4)); view.back.set(L.back); this.back = view.back.clone(); return L; }
 };
@@ -151,5 +174,20 @@ function yardThings(B, t, P, r) {
   for (const [bx, bz] of P.bushes) { const x = toX(r, bx + 1), z = toZ(r, bz + 1), b = Y.bush, l = mixc(b, .16); if (t === 3) { B.ball(.46, b, x, .36, z); B.ball(.3, l, x + .1, .62, z - .05); } else for (const [q, w, y, s] of [[-.2, .12, .26, .32], [.2, .15, .28, .33], [0, -.18, .34, .36], [.05, .05, .5, .26]]) B.ball(s, s > .33 ? l : b, x + q, y, z + w); for (let i = 0; i < 6; i++) B.ball(.045, Y.dot, x + Math.cos(i * 2.1) * .33, .4 + (i % 3) * .13, z + Math.sin(i * 2.1) * .3 + .06, NC); }
   if (t === 1) for (const x of [x0, x1]) { B.box(.14, .2, .14, LAMP, x, FH, z1, NC); B.box(.2, .04, .2, 0x3f3450, x, FH + .2, z1); B.box(.18, .03, .18, 0x3f3450, x, FH - .02, z1); }
 }
-const giftModel = k => { const g = new THREE.Group(), B = builder(g, 8), Q = { id: TOY_ID }; ({ mouse() { B.put(new THREE.SphereGeometry(.07, 10, 8).scale(.8, .7, 1.5), 0x9a94a4, 0, 0, 0, Q); for (const q of [-1, 1]) B.ball(.028, 0xf0a9b0, q * .04, .04, .07, Q); B.box(.012, .012, .16, 0xf0a9b0, .02, -.03, -.16, { ...Q, ry: .4 }); }, bird() { B.put(new THREE.SphereGeometry(.075, 10, 8).scale(.8, .7, 1.4), 0x7f92b0, 0, 0, 0, Q); B.ball(.045, 0x5f7090, 0, 0, .11, Q); B.box(.02, .02, .05, 0xf0c25a, 0, 0, .16, Q); B.box(.2, .02, .08, 0x5f7090, 0, .02, -.01, Q); }, fish() { B.put(new THREE.SphereGeometry(.07, 10, 8).scale(.5, .8, 1.7), 0x8fb4cc, 0, 0, 0, Q); B.box(.02, .1, .06, 0x6a92ac, 0, -.05, -.14, Q); }, moth() { B.box(.03, .03, .1, 0xe9d9c0, 0, 0, 0, Q); for (const q of [-1, 1]) B.box(.1, .015, .08, 0xc98a6a, q * .06, .01, 0, Q); }, leaf() { B.box(.09, .015, .14, 0xc98a2c, 0, 0, 0, { ...Q, ry: .4 }); B.box(.01, .02, .2, 0x7a4a34, 0, 0, 0, { ...Q, ry: .4 }); }, sock() { B.box(.08, .05, .16, 0xe4576b, 0, 0, 0, Q); B.box(.08, .05, .08, 0xfbf2e4, .06, 0, .08, Q); } })[k]?.(); B.done(); return g; };
+/* what cats bring home: how it is called, what happens to it, and its model. It lies on its side with the belly to the player, so it reads well from far away */
+const GIFTS = {
+  mouse: { a: 'a dead mouse', n: 'dead mouse', end: 'The mouse goes outside' }, bird: { a: 'a dead bird', n: 'dead bird', end: 'The bird gets a small grave' }, fish: { a: 'somebody’s fish', n: 'fish', end: 'You hope nobody misses it' },
+  moth: { a: 'a moth', n: 'moth', end: 'It flies off after all' }, leaf: { a: 'a leaf', n: 'leaf', end: 'It goes on the shelf' }, sock: { a: 'a stolen sock', n: 'stolen sock', end: 'One neighbour has a cold foot' }
+};
+const giftModel = k => {
+  const g = new THREE.Group(), B = builder(g, 8), Q = { id: TOY_ID }, egg = (r, a, b, c, col, x, y, z, o) => B.put(new THREE.SphereGeometry(r, 12, 9).scale(a, b, c), col, x, y, z, { ...Q, ...o }), rod = (w, h, d, c, x, y, z, o) => B.box(w, h, d, c, x, y, z, { ...Q, ...o }), cross = (x, y, z) => { for (const q of [-1, 1]) rod(.06, .018, .018, 0x3a2430, x, y, z, { rz: q * .8 }); };
+  ({
+    mouse() { egg(.13, 1.35, .8, .95, 0xa9a3b4, -.02, .1, 0); egg(.1, 1.2, .7, .7, 0xe6e0ea, -.02, .09, .065); egg(.095, 1.15, .85, .95, 0xa9a3b4, .19, .09, .01); B.ball(.028, 0xf07f92, .3, .085, .02, Q); egg(.062, 1, 1, .5, 0xf0a9b0, .13, .18, -.02); cross(.21, .1, .1); for (const x of [-.13, -.05, .06]) rod(.03, .03, .1, 0xf0a9b0, x, .03, .15); [[-.23, .02, .06], [-.32, .05, .06], [-.4, .1, .05]].forEach(([x, z, w], i) => rod(.11, .035, .035, 0xf0a9b0, x, .02, z, { ry: -.3 * i })); },
+    bird() { egg(.13, 1.35, .8, .95, 0x5f8fc0, 0, .1, 0); egg(.1, 1.15, .75, .7, 0xf3ddc0, .02, .09, .065); egg(.09, 1, .95, 1, 0x5f8fc0, .19, .1, .01); rod(.09, .035, .045, 0xf0b23c, .3, .08, .02); cross(.2, .115, .105); rod(.17, .03, .1, 0x3f6796, -.23, .07, -.01, { ry: .25 }); rod(.2, .03, .13, 0x3f6796, -.04, .17, -.05, { ry: -.35 }); for (const x of [-.07, .02]) { rod(.022, .022, .13, 0xf0b23c, x, .1, .16); rod(.06, .022, .022, 0xf0b23c, x, .1, .225); } },
+    fish() { egg(.13, 1.6, .5, .95, 0x7fb6d6, .03, .07, 0); egg(.1, 1.6, .45, .55, 0xf0f4f2, .03, .07, .065); B.put(new THREE.ConeGeometry(.12, .16, 4), 0x4f8cb0, -.23, .07, 0, { ...Q, rz: -Math.PI / 2 }); rod(.13, .03, .06, 0x4f8cb0, .03, .08, -.13); cross(.16, .115, .06); },
+    moth() { egg(.05, 2.2, .9, .9, 0xf0e2c8, 0, .06, 0); for (const q of [-1, 1]) { egg(.12, 1, .16, 1.15, 0xd98a5a, .06, .05, q * .13); egg(.085, 1, .18, 1.1, 0xe9b584, -.09, .05, q * .11); B.ball(.032, 0x5a3a30, .07, .065, q * .15, Q); rod(.08, .015, .015, 0x5a3a30, .15, .07, q * .03, { ry: q * -.4 }); } },
+    leaf() { B.put(new THREE.CylinderGeometry(.15, .15, .03, 6).scale(1.35, 1, .8), 0xe08a2c, .02, .03, 0, Q); rod(.44, .025, .025, 0x8a4a2c, -.04, .04, 0); for (const x of [-.06, .06]) for (const q of [-1, 1]) rod(.1, .022, .02, 0x8a4a2c, x, .04, q * .045, { ry: q * -.8 }); },
+    sock() { rod(.3, .08, .13, 0xe4576b, .02, 0, -.06); rod(.13, .08, .2, 0xe4576b, .12, 0, .04); rod(.07, .09, .14, 0xfbf2e4, -.12, 0, -.06); rod(.05, .085, .135, 0xfbf2e4, 0, 0, -.06); rod(.135, .085, .05, 0xfbf2e4, .12, 0, .12); }
+  })[k]?.(); B.done(); return g;
+};
 const themePic = i => PIC['H' + i] ||= (() => { const r = H.shown, t = H.seen; planAs = 0; H.room(0, i); const c = studio(62, 58, s => { const up = [H.shell, H.step]; up.forEach(g => s.add(g)); view.turn(TILT_HOME, YAW); view.back.set(0xbfe0f2); view.aim(V(0, 1.15, 0), 9.4, 0); view.faces([]); }); H.scene.add(H.shell, H.step); planAs = null; H.room(r, t); return c; })();

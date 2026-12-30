@@ -1,5 +1,8 @@
 /* icons.js: hand-drawn pixel pictures, row by row. Each letter is a colour of INK in art.js, and a dot is nothing. */
 Object.assign(ART, {
+  bird: ['...kkkk....', '..kbbbbk...', '..kbkbbkkkk', 'kkkbbbbbbbk', 'kyybwwbbbk.', '.kkwwwbbk..', '...kwwkk...', '....kyk....', '....kyk....'],
+  moth: ['.kk.....kk.', 'kook...kook', 'koyokkkoyok', 'kooowkwoook', '.kookwkook.', '..kkkwkkk..', '.kookwkook.', '.kokkkkkok.', '..k.....k..'],
+  sock: ['.kkkkk...', '.kwwwk...', '.krrrk...', '.krrrk...', '.krrrkkk.', '.krrrrrrk', '.kRrrrrwk', '..kkkkkk.'],
   capsule: ['..kkkkk..', '.ktttttk.', 'kttwttttk', 'ktwtttttk', 'ktttttttk', 'kGGGGGGGk', 'kwwwwwwwk', 'kwwwwwwsk', 'kwwwwwwsk', '.kwwwwsk.', '..kkkkk..'],
   ticket: ['kkkkkkkkkkkkkkkkkkkk', 'kyyyyyyyyyyyyyyyyyyk', 'kywwwwwwwwwwwwwwwwyk', 'kywkkwwwkkwwwwwwwwyk', 'kywkykkkykwYYYYYwwyk', 'kywkyyyyykwwwwwwwwyk', 'kywkykykykwYYYYYwwyk', 'kywkyyyyykwwwwwwwwyk', 'kywwkkkkkwwYYYwwwwyk', 'kywwwwwwwwwwwwwwwwyk', 'kyyyyyyyyyyyyyyyyyyk', 'kkkkkkkkkkkkkkkkkkkk'],
   paw: ['..kk.kk..', '..kk.kk..', 'kk.....kk', 'kk.kkk.kk', '..kkkkk..', '.kkkkkkk.', '.kkkkkkk.', '..kk.kk..'],
