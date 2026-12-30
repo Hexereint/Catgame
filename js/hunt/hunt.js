@@ -9,16 +9,26 @@ const HUNTS = (() => {
   const fighter = c => ({ id: c.id, st: statsOf(c), shape: BREED_LIST[c.breed].shape, skill: BREED_LIST[c.breed].skill, fx: c.gear.map(i => G.gear.find(g => g.id === i)?.key).filter(k => k && GEARS[k].boss), wary: c.traits?.includes('wary') });
   const can = c => !c.stay && !c.ill && !c.hurt, why = c => c.stay ? (c.stay.at === 'vet' ? 'At the vet' : 'At the groomer') : c.ill ? 'Is ill' : c.hurt ? 'Is hurt' : fedOf(c) > 1 ? 'Hungry' : '';
   const team = () => { const l = (G.hunt.team || []).map(catBy).filter(c => c && can(c)), all = G.cats.filter(can).sort((a, b) => levelOf(b) - levelOf(a) || (b.where === 'home') - (a.where === 'home') || a.id - b.id); for (const c of all) if (l.length < 3 && !l.includes(c)) l.push(c); return l.slice(0, 3); };
-  let R = null, bot = {}, acc = 0, fast = 1;
+  let R = null, bot = {}, acc = 0, fast = 1, clock = 0, owed = 0, redo = false;
   const X = {
     fighter, can, why, team, get R() { return R; }, get bot() { return bot; }, get speed() { return fast; }, set speed(v) { fast = v; },
-    start(stage, auto) { const l = team(); if (l.length < 1 || G.run) return false; G.hunt.team = l.map(c => c.id); R = newRun({ stage, auto, cats: l.map(fighter) }); G.run = { party: l.map(c => c.id), stage, auto: !!auto, at: G.last, keep: keepRun(R) }; bot = {}; fast = 1; X.done = null; saveGame(); return true; },
+    start(stage, auto) { const l = team(); if (l.length < 1 || G.run) return false; G.hunt.team = l.map(c => c.id); R = newRun({ stage, auto, cats: l.map(fighter) }); G.run = { party: l.map(c => c.id), stage, auto: !!auto, at: Date.now(), keep: keepRun(R) }; bot = {}; fast = 1; clock = owed = 0; redo = false; X.done = null; saveGame(); return true; },
     /* a run that was going when the game was closed starts again at the same board */
     wake() { if (!G?.run || R) return R; const l = G.run.party.map(catBy); if (l.some(c => !c)) { G.run = null; return null; } R = openRun({ cats: l.map(fighter) }, G.run.keep); bot = {}; return R; },
-    step(dt, up) { acc = Math.min(.12, acc + dt); while (acc >= 1 / 60 && R) { acc -= 1 / 60; const n = R.auto && fast === 2 && X.seen ? 2 : 1; for (let i = 0; i < n && R; i++) { if (R.auto) autoPlay(R, bot, 1 / 60); else R.up = !!up; const l = R.level; stepRun(R, 1 / 60); if (G.run && !G.run.down && X.downed) { G.run.down = 1; saveGame(); } if (R.level !== l && G.run) { G.run.keep = keepRun(R); saveGame(); } if (R.state === 'won' && R.endT > 1.6 || R.state === 'lost' && R.endT > 1.8) { X.end(R.state === 'won'); return; } } if (!X.seen) R.ev.length = 0; } },
+    step(dt, up) { acc = Math.min(.12, acc + dt); while (acc >= 1 / 60 && R) { acc -= 1 / 60; const n = R.auto && fast === 2 && X.seen ? 2 : 1; for (let i = 0; i < n && R; i++) X.one(up); if (!X.seen && R) R.ev.length = 0; } },
+    one(up) { if (R.auto) autoPlay(R, bot, 1 / 60); else R.up = !!up; const l = R.level; stepRun(R, 1 / 60); if (G.run && !G.run.down && X.downed) { G.run.down = 1; saveGame(); } if (R.level !== l && G.run) { G.run.keep = keepRun(R); G.run.at = Date.now() - owed * 1000; saveGame(); } if (R.state === 'won' && R.endT > 1.6 || R.state === 'lost' && R.endT > 1.8) X.end(R.state === 'won'); },
     end(won, called, left) { const q = R, out = finishRun(G.run.party, { stage: q.stage, won, secs: q.secs, lost: q.lost, combo: q.best, waves: q.level, auto: q.auto, called, left, downed: X.downed, extraGold: won && !q.auto ? Math.min(30, q.gold) : 0 }, G.last); out.party = G.run.party; G.run = null; R = null; if (!called) X.done = out; saveGame(); X.onEnd?.(out); return out; },
     /* was any cat knocked out in this hunt? Written down at once, so that closing the game does not undo it */
     get downed() { return !!G.run?.down || !!R?.cats.some(c => c.boxes); },
+    /* a browser slows or stops everything in a hidden tab. So an auto-hunt goes by the clock: whatever time the pictures missed is played afterwards, by the same rules, a few milliseconds at a time.
+       used = the seconds this picture plays by itself, ms = how long it may take now. true: the hunt on screen is still catching up */
+    late(used, ms) {
+      const now = Date.now(), gap = clock ? (now - clock) / 1000 : 0; clock = now; if (!G?.run?.auto) { clock = owed = 0; redo = false; return false; }
+      if (!X.woke) { X.woke = 1; if (document.wasDiscarded && G.run.at) owed = (now - G.run.at) / 1000; } // the browser threw the hidden tab away and loaded it again
+      if (gap > (used ? 1 : 0)) owed += Math.max(0, gap - used) * (X.seen && fast === 2 ? 2 : 1); owed = Math.min(owed, 3600);
+      if (owed > 1 / 60 && (R || X.wake())) { redo = true; const till = performance.now() + ms, seen = X.seen; while (R && owed > 1 / 60 && performance.now() < till) for (let i = 0; i < 30 && R && owed > 1 / 60; i++) { owed -= 1 / 60; X.one(); if (R) R.ev.length = 0; } if (!R) { clock = owed = 0; redo = false; if (!seen) X.missed = 1; return false; } }
+      if (document.hidden || !X.seen) return false; if (owed > .05) return true; if (redo) { redo = false; X.onBack?.(); } return false;
+    },
     /* goes on in the background while another screen is open */
     behind(dt) { if (!G?.run?.auto || X.seen) return; if (!R) X.wake(); if (R) X.step(dt); }, seen: false, done: null
   };
@@ -153,8 +163,8 @@ const HUNTS = (() => {
   const xy = e => [e.clientX, e.clientY];
   const S = {
     load(o = {}) { const l = (G.run?.party || HUNTS.team().map(c => c.id)).map(catBy); const n = needCats(l), r = needBody('raccoon'); return n || r ? Promise.all([n, r]) : null; }, loadText: () => 'Sneaking out',
-    enter(o = {}) { over = null; paused = false; up = false; press = null; freeze = 0; R = HUNTS.R || HUNTS.wake(); if (o.result) { cats = o.result.party.map(id => { const s = catBy(id); return { s, r: rigFor(s), c: {} }; }); HUNTS.seen = false; results(o.result); } else { if (!R) return setTimeout(() => APP.go('huntmenu'), 0); HUNTS.seen = true; watching = R.auto; R.ev.length = 0; setup(); if (!R.auto && newHere()) teach(); } HUNTS.onEnd = out => { HUNTS.seen = false; if (!out.called) results(out); }; $('ui').onclick = clicks; if (o.first) tip(); },
-    leave() { lesson = 0; hold = false; slow = 1; HUNTS.seen = false; HUNTS.onEnd = null; tidyCats(); unbuild(); R = null; cats = []; $('ui').onclick = null; },
+    enter(o = {}) { over = null; paused = false; up = false; press = null; freeze = 0; R = HUNTS.R || HUNTS.wake(); if (o.result) { cats = o.result.party.map(id => { const s = catBy(id); return { s, r: rigFor(s), c: {} }; }); HUNTS.seen = false; results(o.result); } else { if (!R) return setTimeout(() => APP.go('huntmenu'), 0); HUNTS.seen = true; watching = R.auto; R.ev.length = 0; setup(); if (!R.auto && newHere()) teach(); } HUNTS.onBack = () => { R = HUNTS.R; if (!R) return; freeze = 0; unbuild(); setup(); }; HUNTS.onEnd = out => { HUNTS.seen = false; if (!out.called) results(out); }; $('ui').onclick = clicks; if (o.first) tip(); },
+    leave() { lesson = 0; hold = false; slow = 1; HUNTS.seen = false; HUNTS.onEnd = HUNTS.onBack = null; tidyCats(); unbuild(); R = null; cats = []; $('ui').onclick = null; },
     frame(dt) {
       T += dt; if (over) return crateFrame(dt); if (!R || !B) return; if (shake > 0) shake -= dt; watchLesson(); const stop = paused || freeze > 0 || hold || !!asked && !R.auto; if (freeze > 0) freeze -= dt; if (!stop) HUNTS.step(dt * slow, up); if (over) return crateFrame(dt); if (!R) return; for (let i = 0; i < R.ev.length; i++) { const [k, ...a] = R.ev[i]; ON[k]?.(...a); } R.ev.length = 0;
       const L = HUNT_LOOK[R.stage]; view.back.set(L.back); view.tint.set(L.tint); cam(); scene(stop ? 0 : dt); view.faces([...cats.filter(q => !q.c.box).flatMap(q => [...q.r.eyes, q.r.nose]), ...(coon?.group.parent === B.scene ? [...coon.eyes, coon.nose] : [])]); view.draw(B.scene); overlay(stop ? 0 : dt); if ((hud -= dt) <= 0) { hud = .1; paintHud(); tip(); }

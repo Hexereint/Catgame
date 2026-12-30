@@ -118,4 +118,5 @@ document.addEventListener('click', e => { if (e.target.closest('button')) sound(
 /* ---------- the loop ---------- */
 let last = 0, tickT = 0;
 function loopStep(dt) { APP.T += dt; if (!APP.cur || APP.moving) return; HUNTS.behind(dt); fx2.clearRect(0, 0, view.w, view.h); APP.cur.frame(dt); if ((tickT += dt) > 5) { tickT = 0; if (G && !APP.cur.still) { advanceTo(Date.now()); dailyXp(G.last); APP.cur.tick?.(); } if ((saveT += 5) >= 10) saveGame(); } }
-function loop(t) { requestAnimationFrame(loop); if (document.hidden || t - last < 31) return; const dt = Math.min(.1, (t - last) / 1000); last = t; loopStep(dt); }
+function loop(t) { requestAnimationFrame(loop); if (document.hidden || t - last < 31) return; const dt = Math.min(.1, (t - last) / 1000); last = t; if (HUNTS.late(dt, 20)) return; loopStep(dt); if (HUNTS.missed && !asked && !APP.moving && ['home', 'town'].includes(APP.name)) { HUNTS.missed = 0; if (HUNTS.done) ask({ title: 'The hunt is over', text: 'Your cats came back while you were away.', buttons: [['Later', null, 'alt'], ['See how it went', () => APP.go('huntmenu'), 'rose']] }); } }
+setInterval(() => { if (document.hidden && typeof HUNTS === 'object') HUNTS.late(0, 400); }, 1000); // no pictures in a hidden tab, but a timer still runs now and then

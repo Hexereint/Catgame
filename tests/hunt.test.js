@@ -37,3 +37,12 @@ if (!only) {
   say('no enemy ever stands where a cat cannot get to it', !lost, lost);
   let long = 0; for (let i = 0; i < 40; i++) { const R = ball(['muscle'], { x: -1.2 + i * .06, z: 1.2 + i % 5 * .2, vx: 4 - i % 9, vz: 2 }); let t = 0; for (; t < 40 && R.cats[0].z < 3; t += 1 / 480) X.physics(R, 1 / 480); long = Math.max(long, t); } say('slings never keep a cat for long', long < 15, `(${long.toFixed(1)} s at most)`);
 }
+
+/* an auto-hunt in a hidden tab: it goes by the clock, however rarely the browser lets it run */
+{
+  let now = 1.8e12, saves = 0; const w = vm.createContext({ console, Math, ART: {}, document: { hidden: true }, performance, Date: Object.assign(function () { return new Date(now); }, { now: () => now }), saveGame: () => saves++ }); vm.runInContext(['js/data/breeds.js', 'js/data/traits.js', 'js/data/goods.js', 'js/core/sim.js', 'js/hunt/layouts.js', 'js/hunt/rules.js'].map(at).join('\n').replace(/\bnew Date\(/g, 'new RealDate(') + at('js/hunt/hunt.js').split('/* ---------- the fight')[0] + '\nthis.Y = { HUNTS, newGame, makeCat, get G() { return G; } };', Object.assign(w, { RealDate: Date }));
+  const Y = w.Y, begin = auto => { Y.newGame(now, [0, 1, 2].map(() => { const q = Y.makeCat('mixed'); q.xp = 4000; return q; })); Y.HUNTS.done = null; Y.HUNTS.start('street', auto); Y.HUNTS.late(0, 500); };
+  begin(1); for (let i = 0; i < 20 && Y.HUNTS.R; i++) { now += 1000; Y.HUNTS.late(0, 500); } const t = Y.HUNTS.R?.t; say('an auto-hunt goes on in a hidden tab', Math.abs(t - 20) < .1, `(${t?.toFixed(1)} of 20 s)`);
+  now += 40 * 60e3; for (let i = 0; i < 40 && Y.G.run; i++) Y.HUNTS.late(0, 500); say('a long freeze is caught up to the end, and paid once', !Y.G.run && !!Y.HUNTS.done && Y.G.stats.hunts === 1);
+  begin(0); const at0 = Y.HUNTS.R.t; now += 60e3; Y.HUNTS.late(0, 500); say('a hunt played by hand waits', Y.HUNTS.R.t === at0 && !!Y.G.run);
+}
