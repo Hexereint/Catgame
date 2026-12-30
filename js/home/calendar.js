@@ -1,6 +1,6 @@
 /* calendar.js: the paper calendar on the wall, and the card with its 28 days. One of the cats presses the stamp. The rules and prizes are in core/daily.js. */
 ART.stamp = ART.paw.map(r => r.replaceAll('k', 'r')); ART.coinbag = ['...kk.kk...', '...kyyyk...', '....kyk....', '...kyyyk...', '..kyyyyyk..', '.kywwyyyyk.', '.kywyyyyyk.', 'kyyyyyyyyyk', 'kyyyyyyyyyk', '.kkkkkkkkk.'];
-ART.catarm = ['..kk.kk..', '.kwwkwwk.', 'kwwwkwwwk', 'kwwwwwwwk', 'kwwwwwwwk', 'kwwwwwwwk', ...Array(56).fill('.kwwwwwk.')];
+ART.catarm = ['....kkk....', '.kkkwwwkkk.', 'kwwkwwwkwwk', 'kwwkwwwkwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', ...Array(56).fill('.kwwwwwwwk.')];
 const CALENDAR = (() => {
   const TOP = ['#d9405a', '#8a5a3c', '#4c4279'], goods = k => FOODS[k] || DRINKS[k] || TREATS[k] || EXTRAS[k] || CARE[k] || TOYS[k];
   const nameOf = p => p.k === 'gold' ? `${p.n} gold` : p.k === 'turn' ? p.n > 1 ? `${p.n} free capsule turns` : 'A free capsule turn' : `${p.n > 1 ? p.n + ' × ' : ''}${p.wear ? WEARS[p.k].n : PIECES_FOR_CATS[p.k] ? FURN[p.k].n : goods(p.k).n}`;
