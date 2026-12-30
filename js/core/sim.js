@@ -56,8 +56,9 @@ function loseLove(c, n) { c.heart = Math.max(0, c.heart - n); if (c.glow && c.he
 const smiles = c => !!(c.glow && c.name && c.know >= 1 && !c.ill && !c.hurt && fedOf(c) < 3 && wetOf(c) < 3);
 
 /* ---------- the log: who ate, who made a mess, who fought ---------- */
+let onLog = null; // the cat camera listens (home/film.js)
 function logIt(k, c, t, o = {}) {
-  const L = G.log; L.push({ k, c: c ? c.id : 0, t, ...o }); if (L.length <= 600 && t - L[0].t <= 3 * DAY) return;
+  const L = G.log, q = { k, c: c ? c.id : 0, t, ...o }; L.push(q); onLog?.(q); if (L.length <= 600 && t - L[0].t <= 3 * DAY) return;
   let l = L.filter(q => t - q.t < 3 * DAY), over = l.length > 600 ? l.length - 500 : 0; if (over) l = l.filter(q => !(over > 0 && (q.k === 'ate' || q.k === 'drank') && over--)); G.log = l.slice(-550); // a full log forgets old meals first
 }
 /* a funny moment. The same cat does not do the same thing again for hours, and a day of watching never gives more than FUN_DAY of them. what: who else (o), with what (f), and at which piece (i) */
