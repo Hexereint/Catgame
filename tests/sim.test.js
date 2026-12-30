@@ -35,6 +35,11 @@ test('the calendar: three cards of 28 days with the same gold, one stamp a day, 
   for (const [r, w] of [[1, 'pawscarf2'], [2, 'pawscarf3'], [3, 'pawscarf']]) assert.equal(X.dayPrize({ card: 0, round: r }, 27).k, w);
   const old = JSON.parse(JSON.stringify(X.G)); delete old.calendar; delete old.turns; const s = X.fixSave(old); assert.equal(s.calendar.day, 0); assert.equal(s.calendar.card, 0); assert.equal(s.turns, 0);
 });
+test('the alien onesie costs 1000, covers what a onesie covers, and changes no other price', () => {
+  assert.deepEqual([X.WEARS.alien.k, X.WEARS.alien.p, X.WEARS.alien.n], ['onesie', 1000, 'Alien cat onesie']); assert.equal(['bee', 'pumpkin', 'dino', 'space'].map(k => X.WEARS[k].p).join(), '3000,4000,5000,20000');
+  start(); const c = X.G.cats[0], on = () => Object.keys(c.wear).sort().join(); for (const k of ['beanie', 'cloth', 'bell', 'knit', 'satchel', 'pink', 'round']) X.putOn(c, X.addWear(k)); assert.equal(on(), 'backpack,charm,collar,glasses,hat,mittens,ribbon');
+  X.putOn(c, X.addWear('alien')); assert.equal(on(), 'glasses,hat,onesie,ribbon'); assert.equal(X.G.wears.filter(w => w.on).length, 4, 'what came off is free again'); X.putOn(c, X.G.wears.find(w => w.key === 'cloth')); assert.equal(on(), 'collar,glasses,hat,ribbon');
+});
 test('a bought cat moves in once', () => { start(); X.G.gold = 99999; X.G.house.size = 2; const c = X.saleCats(T0)[0]; assert(X.adopt(c, 'home', T0)); assert.equal(X.saleCats(T0).length, 9); assert.equal(X.seeTraits(c), 3); assert(!X.adopt(c, 'home', T0)); });
 test('only a male and a female become a couple, one partner each', () => { start(); const [a, b, d] = X.G.cats; for (const q of [a, b, d]) q.age = 3; a.sex = b.sex = 'f'; d.sex = 'm'; for (let i = 0; i < 60; i++) { X.befriend(a, b, 2); } assert(!a.mate); for (let i = 0; i < 60; i++) X.befriend(a, d, 2); assert.equal(a.mate, d.id); for (let i = 0; i < 60; i++) X.befriend(b, d, 2); assert(!b.mate); X.giveAway(d, T0); assert.equal(a.mate, 0); });
 test('the log knows who ate, also while away', () => { start(); X.G.cats.forEach(plain); X.pourIn(X.holders('food')[0], 'basic'); X.pourIn(X.holders('water')[0], 'water'); X.advanceTo(T0 + 12 * HR); assert(X.G.log.some(q => q.k === 'ate' && q.c)); assert(X.G.log.some(q => q.k === 'drank')); X.advanceTo(T0 + 40 * DAY); assert(X.G.log.length <= 500); });

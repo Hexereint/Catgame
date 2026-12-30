@@ -23,6 +23,7 @@ Object.assign(ART, {
   bell: ['...kkk...', '...k.k...', '..kkkkk..', '.kywyyYk.', 'kywyyyyYk', 'kkkkkkkkk', 'kyyykyyYk', '.kyykyYk.', '..kkkkk..'],
   feather: ['.......kk', '.....kkwk', '....kwwsk', '...kwwsk.', '..kwwssk.', '..kwsskk.', '.kwsskk..', '.kkkk....', 'kk.......'],
   lid: ['....kk....', '.kkksskkk.', 'kswwssssok', 'kssssssook', 'kkkkkkkkkk'],
+  nothing: ['..rrrrrr..', '.rr....rr.', 'rr....rrrr', 'r....rr..r', 'r...rr...r', 'r..rr....r', 'rrrr....rr', '.rr....rr.', '..rrrrrr..'],
   lock: ['..kkkk..', '.kk..kk.', '.k....k.', 'kkkkkkkk', 'kyyyyyyk', 'kyykkyyk', 'kyykkyyk', 'kyyyyyyk', 'kkkkkkkk'],
   carton: ['.kkkkkkkkkk.', 'koyyykkyyyok', 'kkkkkkkkkkkk', 'kyyyyyyywyyk', 'kykkkkkkwyyk', 'kykykkykwyyk', 'kykkkkkkwyyk', 'kyyyyyyywyyk', 'kkkkkkkkkkkk'],
   couch: ['..kkkkkkkkk..', '.krrrrrrrrrk.', '.krrrrrrrrrk.', 'kkkrrrrrrrkkk', 'krrkkkkkkkrrk', 'krrkwwkwwkrrk', 'krrkkkkkkkrrk', 'kRRRRRRRRRRRk', 'kkkkkkkkkkkkk', '.kk.......kk.'],
