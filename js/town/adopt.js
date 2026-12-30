@@ -45,10 +45,12 @@ ROOMS.adopt = {
   enter() { ROOM.game.mode({ button: 'Bring a cat back or give one away', wide: 1, go: () => GIVE.list() }); }
 };
 const GIVE = {
+  /* asked twice: here first, and once more at the end of the short scene */
+  sure(c) { const n = esc(numbered(c)); ask({ title: `Is it ${n}?`, html: `<div class="bigcat">${pic('big', c.id)}</div>`, text: `Is ${n} the cat you want to leave here?`, buttons: [['No, go back', null, 'alt'], ['Yes, this one', () => APP.go('goodbye', c), 'rose']] }); },
   list() {
     ROOM.game.menu(null, card => { const head = el('header'); head.append(el('h2', '', 'Your cats'), el('button', 'close', 'Close', ROOM.game.unlook)); const list = el('div', 'rlist');
       if (G.given.length) { list.append(el('h3', '', 'Given away')); for (const g of G.given) { const ok = canReturn(g, G.last), d = el('div', 'gl', `${ok ? `<canvas class="pic-cat" data-pic="given:${G.given.indexOf(g)}"></canvas>` : art('home', 'big')}<span>${esc(g.cat.name || lookName(g.cat))}<small>${ok ? `Waits here for ${Math.max(1, Math.ceil((g.at + 7 * DAY - G.last) / DAY))} more days` : 'Has found a new home, and is happy there'}</small></span>`); if (ok) { const r = el('span', 'glb'); for (const [w, n, q] of [['home', 'To the house', houseRoom()], ['cafe', 'To the cafe', cafeRoom()]]) { const b = el('button', 'btn', n, () => { if (takeBack(g, w, G.last)) { sound('happy'); saveGame(); GIVE.list(); } }); b.disabled = q < 1; r.append(b); } d.append(r); } list.append(d); } }
-      list.append(el('h3', '', 'Give a cat away'), el('p', 'soft', 'The center takes it in for free, and it can come back for seven days.')); const r = el('div', 'cattiles'); for (const c of G.cats) { const no = canGive(c), b = catTile(c, 0, no || (c.where === 'cafe' ? 'At the cafe' : 'At home'), () => APP.go('goodbye', c)); b.disabled = !!no; r.append(b); } list.append(r); card.append(head, list); }); }
+      list.append(el('h3', '', 'Give a cat away'), el('p', 'soft', 'The center takes it in for free, and it can come back for seven days.')); const r = el('div', 'cattiles'); for (const c of G.cats) { const no = canGive(c), b = catTile(c, 0, no || (c.where === 'cafe' ? 'At the cafe' : 'At home'), () => GIVE.sure(c)); b.disabled = !!no; r.append(b); } list.append(r); card.append(head, list); }); }
 };
 PICS.given = i => { const g = G.given[+i]; return g && catPic(g.cat); };
 /* the goodbye: a quiet street at night with one lamp. The cat walks out of the light, stops and looks back */

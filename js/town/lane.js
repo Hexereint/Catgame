@@ -30,6 +30,7 @@ const LANE = (() => {
   const of = a => on.find(c => c.a === a), free = c => { for (const q of on) if (q !== c && q.mate === c) { q.mate = null; q.chase = q.flee = q.up = 0; if (q.act !== 'eat') idle(q); } c.mate = null; c.chase = c.flee = c.up = 0; };
   const BIN = { x: -1.3, z: -.3 };
   return {
+    about,
     load() { return Promise.all([needCats(fillAlley(G.last).map(a => a.cat)), needBody('raccoon')]); },
     enter(s, b) {
       scene = s; bin = b; on = []; guest = null; for (const a of G.alley) { const c = { a, save: a.cat, seed: rnd(0, 6) }; c.rig = rigFor(c.save); c.rig.setDirt(c.seed > 3 ? .3 : .1); scene.add(c.rig.group); on.push(c); const p = spot(c); Object.assign(c, { ...p, yaw: rnd(-.8, .8), ph: 0, up: 0, chase: 0, flee: 0, P: pose(POSE.sit) }); idle(c); }

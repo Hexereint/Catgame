@@ -63,7 +63,7 @@ const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
   G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 0, spray: 0,
-    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, foods: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
+    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, foods: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
   const b = findItem('bowls'); b.load = [{ id: 'basic', n: 0 }, { id: 'water', n: 0 }];
@@ -277,24 +277,28 @@ const mealsFor = a => FEEDS + (a.reg ? 1 : 0);
 const FEEDS = 3, FULL = HR, ALLEY_CATS = 4, REGULARS = 2, WARY = [ // how hard a cat is to feed: how wide the zone is, how fast it moves, how fast trust runs out
   { n: 'Friendly', w: .31, v: .2, drain: .11, odds: 5 }, { n: 'Careful', w: .27, v: .27, drain: .13, odds: 4 }, { n: 'Very shy', w: .235, v: .34, drain: .145, odds: 2 }];
 const waryFor = cat => cat.breed !== 'mixed' || cat.traits.includes('shy') ? 2 : cat.traits.includes('bold') || cat.traits.includes('greedy') ? 0 : weighted([0, 1, 2], i => WARY[i].odds, Math.random);
-const alleyCat = (cat, t, reg = 0) => ({ cat, reg, fed: 0, last: 0, at: 0, scared: 0, since: t, stays: (7 + Math.random() * 7) * DAY, wary: Math.max(reg, waryFor(cat)) });
+const alleyCat = (cat, t, reg = 0) => ({ cat, reg, fed: 0, last: 0, at: 0, scared: 0, since: t, from: t, wary: Math.max(reg, waryFor(cat)) });
+/* how many days a cat waits for food before it looks for another place: a new one, a regular, one that ate from your hand, and one that needs only one more meal */
+const STRAY_DAYS = { new: 2, reg: 4, fed: 5, near: 7 }, leavesAt = a => a.at ? Infinity : a.from + STRAY_DAYS[a.fed ? mealsFor(a) - a.fed < 2 ? 'near' : 'fed' : a.reg ? 'reg' : 'new'] * DAY;
+/* a stray that knows you is hungry again. Going to the alley clears it until the next meal. be: the player lets this one be */
+const alleyCalls = t => G.alley.some(a => a.fed && !a.be && a.told !== a.last && hungry(a, t) && t < leavesAt(a)), alleySeen = t => G.alley.forEach(a => { if (hungry(a, t)) a.told = a.last; });
 /* a new stray takes the place of the new one that was here longest and never ate from your hand */
 function newFace(cat, t) { const old = G.alley.filter(a => !a.fed && !a.reg).sort((a, b) => a.since - b.since)[0]; if (G.alley.length >= ALLEY_CATS) { if (!old) return; G.alley = G.alley.filter(a => a !== old); } G.alley.push(alleyCat(cat, t)); }
 function fillAlley(t) {
-  /* a new stray that nobody fed becomes a regular when there is room for one, or moves on */
-  G.alley = G.alley.filter(a => { if (a.reg || a.fed || t - a.since < a.stays) return true; if (G.alley.filter(q => q.reg).length >= REGULARS) return false; a.reg = 1; a.wary = Math.max(1, a.wary); return true; });
+  /* who got too hungry has left. The next one comes a few hours after that */
+  G.alley = G.alley.filter(a => { const l = leavesAt(a); if (t < l) return true; G.alleyLeft = [...G.alleyLeft, lookName(a.cat)].slice(-ALLEY_CATS); G.alleyNext.push(l + (2 + Math.random() * 4) * HR); return false; }); G.alleyNext = G.alleyNext.filter(q => q > t).sort((a, b) => a - b).slice(0, ALLEY_CATS - 2);
   /* an older save can have more cats. Those that ate from your hand all stay until they are won over, the others make room */
   const n = [0, 1].map(r => G.alley.filter(a => a.fed && !a.reg === !r).length); G.alley = G.alley.filter(a => { if (a.fed) return true; const r = a.reg ? 1 : 0; if (n[0] + n[1] >= ALLEY_CATS || n[r] >= (r ? REGULARS : ALLEY_CATS - REGULARS)) return false; n[r]++; return true; });
-  while (G.alley.length < ALLEY_CATS) { let c, n = 0; do c = makeCat('mixed', { moved: 0, potty: 0, age: Math.random() < .2 ? .5 : 1 + Math.floor(Math.random() * 12) }); while (G.alley.some(a => alike(a.cat, c)) && n++ < 20); G.alley.push(alleyCat(c, t, G.alley.filter(a => a.reg).length < REGULARS ? 1 : 0)); }
+  while (G.alley.length + G.alleyNext.length < ALLEY_CATS) { let c, n = 0; do c = makeCat('mixed', { moved: 0, potty: 0, age: Math.random() < .2 ? .5 : 1 + Math.floor(Math.random() * 12) }); while (G.alley.some(a => alike(a.cat, c)) && n++ < 20); G.alley.push(alleyCat(c, t, G.alley.filter(a => a.reg).length < REGULARS ? 1 : 0)); }
   if (!G.alley.some(a => a.wary === 0)) { const a = G.alley.find(a => !a.reg && !a.fed && a.cat.breed === 'mixed'); if (a) a.wary = 0; } return G.alley;
 }
 const cheapest = () => [...Object.keys(FOODS).sort((a, b) => FOODS[a].p - FOODS[b].p), ...Object.keys(G.food)].find(k => G.food[k] > 0);
 const hungry = (a, t) => !a.at && t - (a.last || 0) >= FULL && t >= (a.scared || 0);
 /* who walks up: cats that know your hand come more often, shy ones less. Now and then nobody does */
-function whoComes(t, r = Math.random) { const l = G.alley.filter(a => hungry(a, t)); return l.length && r() > .1 ? weighted(l, a => (3 - a.wary) * (a.fed ? 3 : 1), r) : null; }
+function whoComes(t, r = Math.random) { const l = G.alley.filter(a => hungry(a, t) && !a.be); return l.length && r() > .1 ? weighted(l, a => (3 - a.wary) * (a.fed ? 3 : 1), r) : null; }
 /* while one walks up, another hungry one may push in front of it, a bold one sooner than a shy one. The meal is for the cat that gets to the hand */
-function whoCutsIn(first, t, r = Math.random) { const l = G.alley.filter(a => a !== first && hungry(a, t)); return l.length && r() < .2 ? weighted(l, a => 3 - a.wary, r) : null; }
-function ateFromHand(a, t) { const k = cheapest(); if (!k || !hungry(a, t)) return false; G.food[k]--; a.fed++; a.last = t; if (a.fed >= mealsFor(a)) a.at = t + (1 + Math.random() * 2) * HR; return true; }
+function whoCutsIn(first, t, r = Math.random) { const l = G.alley.filter(a => a !== first && !a.be && hungry(a, t)); return l.length && r() < .2 ? weighted(l, a => 3 - a.wary, r) : null; }
+function ateFromHand(a, t) { const k = cheapest(); if (!k || !hungry(a, t)) return false; G.food[k]--; a.fed++; a.last = a.from = t; if (a.fed >= mealsFor(a)) a.at = t + (1 + Math.random() * 2) * HR; return true; }
 const ranOff = (a, t) => { a.scared = t + 5 * 60e3; };
 /* the bar. The hand drifts to the left and every tap pushes it to the right. The zone wanders at changing speeds. Trust grows inside the zone and runs out beside it */
 const newLure = (wary, reg = 0) => ({ wary, reg, w: WARY[wary].w * (reg ? .93 : 1), x: .4, v: 0, z: .4, zv: 0, zg: 0, turn: 1, trust: .35, t: 0, calm: 1.2, on: true, end: '' });
@@ -410,7 +414,7 @@ function fixSave(s) {
   if (s.set && s.set.buzz === undefined) s.set.buzz = s.set.calm ? 0 : 1; // vibration used to follow the movement setting
   /* from before the cafe had levels: every shift worked so far counts for one star, and the new places at work are filled if the old ones were */
   if (s.cafe && !s.cafe.got) { const c = s.cafe; c.stars = { shift: c.rounds || 0, pet: 0 }; c.got = {}; if (Array.isArray(c.work) && c.work.length >= [3, 4, 5, 6, 7][c.size]) for (const q of s.cats) if (q?.where === 'cafe' && c.work.length < CAFE[c.size].work && !c.work.includes(q.id)) c.work.push(q.id); }
-  s.guide ??= s.tut >= 5 ? -1 : -2; fill(s, base); if (!Array.isArray(s.alley)) s.alley = []; s.alley = s.alley.filter(a => a?.cat && BREED_LIST[a.cat.breed] && a.cat.coat);
+  s.guide ??= s.tut >= 5 ? -1 : -2; fill(s, base); if (!Array.isArray(s.alley)) s.alley = []; s.alley = s.alley.filter(a => a?.cat && BREED_LIST[a.cat.breed] && a.cat.coat); for (const a of s.alley) a.from ??= Math.max(s.last || 0, Date.now()); /* nobody leaves at once in an older save */
   /* alley cats from before regulars were told apart: whoever ate already is a new stray, the ones who are here longest are the regulars */
   { const l = s.alley.filter(a => a.reg === undefined), n = REGULARS - s.alley.filter(a => a.reg).length; l.filter(a => !a.fed).sort((a, b) => a.since - b.since).slice(0, Math.max(0, n)).forEach(a => { a.reg = 1; a.wary = Math.max(1, a.wary); }); for (const a of l) a.reg ||= 0; }
   /* a stray that hid in the alley, from before food was held out on a hand, is one of the alley cats now and keeps its meals */
