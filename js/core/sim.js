@@ -248,7 +248,7 @@ function petTreat(S) { if (S.treat || S.end) return false; S.treat = 1; S.w += .
 function strokeStep(S, dt, spot, tool) {
   if (S.end) return S; if (spot < 0) { S.v = Math.max(0, S.v - .05 * dt); return S; } const like = S.taste[spot];
   if (!like) { S.cross += dt; S.v = Math.max(0, S.v - .12 * dt); if (S.cross > 1.1) S.end = 'flick'; return S; }
-  S.v += dt * (like > 1 ? .36 : .22) * S.k * petPace(S, tool); if (S.v >= 1) { S.v = 1; S.end = 'flick'; } S.spot = spot; return S;
+  S.v += dt * (like > 1 ? .155 : .1) * S.k * petPace(S, tool); if (S.v >= 1) { S.v = 1; S.end = 'flick'; } S.spot = spot; return S;
 }
 /* the hand lifts: in the green is best, in the red just in time, and before that nothing happens yet */
 function strokeStop(S) { if (!S.end && S.v >= S.z) S.end = S.v <= S.z + S.w ? 'great' : 'late'; return S.end; }
