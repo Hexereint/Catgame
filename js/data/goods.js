@@ -64,7 +64,7 @@ const PIECES_FOR_HOME = {
   table: [480, 'Tables'], coffee: [420, 'Tables'], tsquare: [460, 'Tables'], toval: [440, 'Tables'], tside: [240, 'Tables'], lampo: [340, 'Lights'], lamps: [360, 'Lights'], plant: [320, 'Plants'], cactus: [300, 'Plants'], books: [650, 'Storage'], dresser: [780, 'Storage']
 };
 
-/* wearables: 12 plain, 8 cuter, 5 onesies, 3 rare, and two that only the arcade has. place = where on the cat */
+/* wearables: prices are in gold. place = where on the cat */
 const PLACES = { hat: 'Head', glasses: 'Face', collar: 'Neck', charm: 'Neck', backpack: 'Back', cape: 'Back', mittens: 'Paws', anklet: 'Paws', ribbon: 'Tail', lantern: 'Tail', onesie: 'Body', apron: 'Body' };
 const PLACE_ART = { Head: 'hat', Face: 'glasses', Neck: 'collar', Back: 'pack2', Paws: 'mitten', Tail: 'bowtie', Body: 'onesie' };
 const WEARS = {
@@ -72,6 +72,12 @@ const WEARS = {
   beanie: { n: 'Knitted hat', k: 'hat', p: 300, tier: 1 }, snow: { n: 'Snow mittens', k: 'mittens', p: 300, tier: 1 }, satchel: { n: 'School pack', k: 'backpack', p: 400, tier: 1 }, round: { n: 'Round glasses', k: 'glasses', p: 400, tier: 1 }, straw: { n: 'Straw hat', k: 'hat', p: 450, tier: 1 }, party: { n: 'Party hat', k: 'hat', p: 500, tier: 1 },
   heart: { n: 'Heart charm', k: 'charm', p: 1000, tier: 2 }, gold: { n: 'Gold ribbon', k: 'ribbon', p: 1200, tier: 2 }, shades: { n: 'Sunglasses', k: 'glasses', p: 1400, tier: 2 }, acorn: { n: 'Acorn cap', k: 'hat', p: 1500, tier: 2 }, flower: { n: 'Flower hat', k: 'hat', p: 1800, tier: 2 }, pilot: { n: 'Pilot glasses', k: 'glasses', p: 2000, tier: 2 }, leaf: { n: 'Turtle pack', k: 'backpack', p: 2200, tier: 2 }, wizard: { n: 'Star hat', k: 'hat', p: 2500, tier: 2 },
   alien: { n: 'Alien cat onesie', k: 'onesie', p: 1000, tier: 3 }, bluelynx: { n: 'Blue Lynx', k: 'onesie', p: 1500, tier: 3 }, bee: { n: 'Bee onesie', k: 'onesie', p: 3000, tier: 3 }, pumpkin: { n: 'Pumpkin onesie', k: 'onesie', p: 4000, tier: 3 }, dino: { n: 'Dinosaur onesie', k: 'onesie', p: 5000, tier: 3 },
+  dairycow: { n: 'Cow onesie', k: 'onesie', p: 1000, tier: 3 },
+  fortunecat: { n: 'Fortune Cat onesie', k: 'onesie', p: 2500, tier: 3 },
+  petalpounce: { n: 'Petal Pounce onesie', k: 'onesie', p: 3500, tier: 3 },
+  emberstripe: { n: 'Ember Stripe onesie', k: 'onesie', p: 5000, tier: 3 },
+  stormmane: { n: 'Storm Mane onesie', k: 'onesie', p: 7000, tier: 3 },
+  startail: { n: 'Star Tail', k: 'ribbon', p: 1200, tier: 2 },
   goldbell: { n: 'Golden bell collar', k: 'collar', p: 10000, tier: 4 }, moth: { n: 'Moth wings', k: 'backpack', p: 15000, tier: 4 }, space: { n: 'Space suit', k: 'onesie', p: 20000, tier: 4 },
   nightcape: { n: 'Night sky cape', k: 'cape', p: 0, tier: 5 }, firefly: { n: 'Firefly lantern', k: 'lantern', p: 0, tier: 5 },
   /* only from the calendar, in another colour each time round */

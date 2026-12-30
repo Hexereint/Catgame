@@ -11,6 +11,12 @@ const WEAR_LOOK = {
   spring: { m: 'spring', c: 0xc9ccd0 }, beads: { m: 'beads', c: 0xf7a8b4, d: 0x9fdcf2 },
   racer: { m: 'bow', c: 0x4c80a0, d: 0xfbf2e4 }, pink: { m: 'bow', c: 0xf7a8b4, d: 0xe4576b }, gold: { m: 'bow', c: 0xf0c25a, d: 0xfbf2e4 },
   goldbell: { m: 'goldbell', c: 0xd9405a, d: 0xf0c25a }, flower: { m: 'flower', c: 0xf0d080, d: 0x79ad6c }, pilot: { m: 'goggles', c: 0x9a6236, d: 0xf0c25a }, wizard: { m: 'wizard', c: 0x4c4279, d: 0xf0c25a },
+  dairycow: { m: 'dairycow', c: 0xfff6e5, d: 0x373345, trim: 0xf494a2 },
+  fortunecat: { m: 'fortunecat', c: 0xffe6b2, d: 0x277f78, trim: 0xffb936 },
+  petalpounce: { m: 'petalpounce', c: 0xf790b0, d: 0x8e406a, trim: 0xffedd1 },
+  emberstripe: { m: 'emberstripe', c: 0x492939, d: 0xf46736, trim: 0xffcb56 },
+  stormmane: { m: 'stormmane', c: 0x473a85, d: 0xffce42, trim: 0x7be7ed },
+  startail: { m: 'startail', c: 0xffcf45, d: 0xfff5aa },
   bluelynx: { m: 'lynx', c: 0x55b7ef, d: 0x30344e, trim: 0xf0c25a },
   alien: { m: 'alien', c: 0xa6d81c, d: 0x7fb814 }, bee: { m: 'bee', c: 0xf0c25a, d: 0x3b3646 }, pumpkin: { m: 'pumpkin', c: 0xe08a3c, d: 0xc56a2c }, dino: { m: 'dino', c: 0x79ad6c, d: 0xf0c25a }, space: { m: 'space', c: 0xf6f0e4, d: 0x4c80a0 }, moth: { m: 'moth', c: 0xe9d9c0, d: 0xc98a6a }, nightcape: { m: 'cape', c: 0 }, firefly: { m: 'lantern', c: 0 },
   pawscarf: { m: 'scarf', c: 0xd9405a, d: 0xfbf2e4 }, pawscarf2: { m: 'scarf', c: 0x4c80a0, d: 0xfbf2e4 }, pawscarf3: { m: 'scarf', c: 0x5f9a55, d: 0xfbf2e4 }, barista: { m: 'apron', c: 0x4f7d58, d: 0xf3e2b8 }, barista2: { m: 'apron', c: 0xa83f5c, d: 0xfbd0d8 }, barista3: { m: 'apron', c: 0x3a4668, d: 0xf0c25a },
@@ -70,7 +76,55 @@ function piece(key, b) {
   }
   if (p.k === 'onesie') { // the hood and what sits on it. The suit itself is cut from the cat's own shape by suit()
     const g = on('head', ...HEAD), R = hr * 1.17, a = (...q) => add(g, ...q), hood = new THREE.SphereGeometry(R, 22, 14, 0, 6.3, 0, 1.75); a(hood, c, 0, .004, -.012, [1.02, 1, 1.02], [-.95, 0, 0]); a(O(R * .97, .009, 26), p.m === 'space' ? 0xb9c3cf : d, 0, .018, .012, [1.02, 1, 1], [.62, 0, 0]); const back = on('chest', 0, .395 + .108 * b.fat + (b.fluff > .5 ? .03 : 0), 0), tl = on('hips', 0, .42, -.36);
+    // The four cat hoods share a soft ear base, scaled with the breed.
+    if (['fortunecat', 'petalpounce', 'emberstripe', 'stormmane'].includes(p.m)) {
+      two(q => {
+        const ear = new THREE.Group();
+        ear.position.set(q * .63 * R, .83 * R, -.012);
+        ear.rotation.z = -q * .34;
+        g.add(ear);
+        add(ear, C(.06 * R, .47 * R, .87 * R, 8), c, 0, .13 * R, 0, [1, 1, .72]);
+        add(ear, C(.02 * R, .31 * R, .58 * R, 8), p.trim, 0, .12 * R, .18 * R, [1, 1, .49]);
+      });
+    }
     ({
+      dairycow() {
+        two(q => {
+          a(S(.37 * R), q < 0 ? d : c, q * R, .5 * R, -.012, [1.18, .62, .6], [0, 0, -q * .38]);
+          a(S(.25 * R), p.trim, q * 1.07 * R, .48 * R, .003, [1.1, .52, .42], [0, 0, -q * .38]);
+          a(C(.04 * R, .21 * R, .52 * R), 0xe4b473, q * .56 * R, R, -.014, null, [0, 0, -q * .4]);
+        });
+        a(S(.38 * R), d, -.45 * R, .8 * R, -.022, [1.15, .56, 1], [0, 0, .45]);
+        a(S(.22 * R), d, .42 * R, .84 * R, -.043);
+      },
+      fortunecat() {
+        // A knotted teal bow with a round, square-holed lucky coin.
+        two(q => a(S(.19 * R), d, q * .17 * R, R, .006, [1.15, .88, .5], [0, 0, q * .38]));
+        a(C(.2 * R, .2 * R, .009), p.trim, 0, R, .021, null, [H, 0, 0]);
+        a(B(.14 * R, .14 * R, .012), d, 0, R, .022);
+      },
+      petalpounce() {
+        for (let j = 0; j < 5; j++) {
+          const t = j * 2 * Math.PI / 5;
+          a(S(.16 * R), p.trim, (.59 + .2 * Math.sin(t)) * R, (.81 + .2 * Math.cos(t)) * R, .028, [.85, 1.3, .6], [0, 0, -t]);
+        }
+        a(S(.145 * R), 0xffc544, .59 * R, .81 * R, .038);
+      },
+      emberstripe() {
+        // Three overlapping flames form a swept crest.
+        for (let j = -1; j <= 1; j++) {
+          const h = j ? .49 : .78;
+          a(C(0, .24 * R, h * R, 7), j ? d : p.trim, j * .24 * R, ( .89 + h * .35) * R, -.019, null, [-.43, 0, -.34 * j]);
+        }
+        two(q => a(S(.22 * R), d, q * .94 * R, .05 * R, -.01, [.95, 1.5, .62], [0, 0, q * .35]));
+      },
+      stormmane() {
+        for (let j = -4; j <= 4; j++) {
+          const t = j * .43;
+          a(C(0, .27 * R, (j % 2 ? .55 : .78) * R, 5), j % 2 ? p.trim : d,
+            Math.sin(t) * 1.09 * R, Math.cos(t) * 1.09 * R, -.046, [1, 1, .58], [0, 0, -t]);
+        }
+      },
       lynx() {
         two(q => {
           // Broad triangular ears with inset lining and long dark tips.
@@ -98,6 +152,23 @@ function piece(key, b) {
     if (p.m === 'moth') { g.wings = [1, -1].map(q => { const w = new THREE.Group(); w.position.set(q * .02, .02, 0); h.add(w); for (const [r, x, y, z, l] of [[.1, .1, .06, -.01, 1.25], [.07, .07, .03, -.12, 1.1]]) { add(w, S(r), c, q * x, y, z, [1, .12, l], [0, 0, q * .5]); add(w, S(r * .62), d, q * x, y + .008, z, [1, .14, l], [0, 0, q * .5]); add(w, S(r * .3), 0x4c4279, q * (x + .012), y + .02, z + .01, [1, .2, 1], [0, 0, q * .5]); } w.side = q; return w; }); a(S(.035), 0xf6f0e4, 0, .012, 0, [.8, .7, 1.6]); return out; }
     if (p.m === 'turtle') { a(S(.092), c, 0, .012, 0, [.95, .75, 1.15]); a(O(.088, .012), 0xf3e2b8, 0, .008, 0, [.95, 1.15, 1], [H, 0, 0]); for (const [x, z] of [[0, 0], [.045, .045], [-.045, .045], [.045, -.045], [-.045, -.045]]) a(S(.021), d, x, .074 - Math.abs(x) * .35, z, [1, .5, 1]); } else { a(B(.15, .085, .15), c, 0, .042, 0); a(B(.154, .03, .07), mixc(c, .18), 0, .075, .045); a(B(.1, .035, .07), mixc(c, .18), 0, .092, -.03); a(B(.03, .02, .03), d, 0, .115, -.0); a(O(.022, .007), d, 0, .055, .085, null, [0, 0, 0]); }
     for (const q of [1, -1]) add(g, O(.108 * f, .011, 30), d, 0, .392 - y + .004, .125 + q * .0, [.86 + (b.fluff > .5 ? .22 : 0), 1.1, 1], [0, 0, 0]);
+  }
+  if (p.m === 'startail') {
+    // A faceted five-point star on the last joint. Extend past long fur.
+    const g = on('t5', 0, .435, b.fur ? -.995 : -.954);
+    const shape = new THREE.Shape();
+    for (let j = 0; j < 10; j++) {
+      const t = j * Math.PI / 5, r = j % 2 ? .038 : .079;
+      const x = Math.sin(t) * r, y = Math.cos(t) * r;
+      if (j) shape.lineTo(x, y); else shape.moveTo(x, y);
+    }
+    shape.closePath();
+    const star = new THREE.ExtrudeGeometry(shape, { depth: .028, bevelThickness: .01, bevelSize: .007, bevelSegments: 2 });
+    star.center();
+    add(g, star, c, 0, 0, 0, null, [0, .55, 0]);
+    add(g, S(.027), d, 0, 0, 0, [1, 1, 1.25], [0, .55, 0]);
+    add(g, C(.026, .023, b.fur ? .099 : .055), c, 0, 0, b.fur ? .05 : .027, null, [H, 0, 0]);
+    return out;
   }
   if (p.k === 'ribbon') { const t = Math.max(.026, b.tailShape ? .078 : b.tail * (b.plume ? 1.08 : .9)), g = on('t2', 0, .435, -.6); add(g, O(t + .004, .011), c, 0, 0, 0); two(q => { add(g, new THREE.ConeGeometry(.036, .068, 12), c, q * .04, t + .02, 0, [1, 1, .6], [0, 0, q * H]); add(g, B(.02, .065, .012), d, q * .024, t - .02, -.022, null, [.3, 0, q * .45]); }); add(g, S(.018), d, 0, t + .02, 0); }
   return out;
@@ -144,8 +215,28 @@ function live(rig, t) { for (const g of rig.pieces || []) { g.wings?.forEach(w =
 /* a onesie is the cat's own skin, a little larger, without the face, paws and tail. So it bends exactly as the cat does */
 const SUIT = {}, SUIT_IN = new Set(['hips', 'chest', 'neck', 'flU', 'frU', 'hlU', 'hrU', 'flL', 'frL', 'hlL', 'hrL'].map(n => BONE_NAMES.indexOf(n)));
 function suit(rig, breed, key) {
-  const src = rig.mesh.geometry, P = src.attributes.position.array, N = src.attributes.normal.array, SI = src.attributes.skinIndex.array, SW = src.attributes.skinWeight.array, n = P.length / 3, p = WEAR_LOOK[key], pos = new Float32Array(P), rows = new Float32Array(n * 2), ok = new Uint8Array(n), c = row(p.c), d = row(p.d), white = row(0xfbf2e4), trim = p.m === 'lynx' ? row(p.trim) : c;
+  const src = rig.mesh.geometry, P = src.attributes.position.array, N = src.attributes.normal.array, SI = src.attributes.skinIndex.array, SW = src.attributes.skinWeight.array, n = P.length / 3, p = WEAR_LOOK[key], pos = new Float32Array(P), rows = new Float32Array(n * 2), ok = new Uint8Array(n), c = row(p.c), d = row(p.d), white = row(0xfbf2e4), trim = p.trim != null ? row(p.trim) : c;
   for (let v = 0; v < n; v++) { let w = 0; for (let k = 0; k < 4; k++) if (SUIT_IN.has(SI[v * 4 + k])) w += SW[v * 4 + k] / 255; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; ok[v] = w > .55 && !(y > .53 && z > .27); for (let k = 0; k < 3; k++) pos[v * 3 + k] += N[v * 3 + k] / 127 * .013; const leg = y < .28; let i = c; if (p.m === 'bee') i = !leg && z < .16 && Math.floor((z + 1) * 11) % 2 ? d : c; if (p.m === 'pumpkin') i = !leg && Math.abs(((Math.atan2(x, y - .39) * 3.2) % 1 + 1) % 1 - .5) > .38 ? d : c; if (p.m === 'dino') i = !leg && N[v * 3 + 1] < -70 ? d : c; if (p.m === 'space') i = y < .13 && y > .09 || Math.abs(z - .13) < .02 && !leg ? d : c; if (p.m === 'bee' && leg) i = d;
+    if (p.m === 'dairycow') {
+      const spots = Math.sin(26 * z + 7 * y) + Math.cos(29 * y - 6 * x) + Math.sin(22 * x + 9 * z);
+      i = leg ? (y < .125 ? d : c) : spots > .67 ? d : c;
+    }
+    if (p.m === 'fortunecat') {
+      const sash = Math.abs(z + .06 - .4 * x);
+      i = leg ? (y < .14 ? d : c) : sash < .034 ? trim : sash < .082 ? d : c;
+    }
+    if (p.m === 'petalpounce') {
+      const edge = .418 + .029 * Math.cos(z * 48);
+      i = leg ? (y < .14 ? trim : c) : y > edge ? c : y > edge - .037 ? d : trim;
+    }
+    if (p.m === 'emberstripe') {
+      const stripe = Math.cos(40 * z - 16 * Math.abs(x) + 6 * y);
+      i = leg ? (y < .15 ? d : c) : y < .34 ? trim : stripe > .28 ? d : c;
+    }
+    if (p.m === 'stormmane') {
+      const bolt = Math.abs(z + .04 + .048 * Math.sin(44 * y));
+      i = leg ? (y < .14 ? trim : c) : bolt < .032 ? trim : bolt < .085 || z > .175 ? d : c;
+    }
     if (p.m === 'lynx') {
       // Gold cuffs and a chevron across the saddle, following the skinned coat.
       const seam = z + .085 - .65 * Math.abs(x);
