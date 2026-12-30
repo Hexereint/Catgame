@@ -33,16 +33,18 @@ const wipeGroup = g => { while (g.children.length) { const o = g.children[0]; g.
 const H = {
   scene: new THREE.Scene(), shell: new THREE.Group(), cal: new THREE.Group(), things: new THREE.Group(), marks: new THREE.Group(), grid: new THREE.Group(), dirt: new THREE.Group(), shown: 0, time: 0, cats: [], tool: '', lure: null, seen: 0, models: new Map(), light: null, items: null,
   now: () => G.last, hour: () => hourOf(Date.now()), dark: () => isNight(Date.now()) && hourOf(Date.now()) > 20 || hourOf(Date.now()) < 6, snap: o => view.snap(o), sound: (k, f, base) => sound(k, f, base),
-  told(t, quiet = 0) { if (H.easy) return; if (quiet) { if ((H.quiet ||= {})[t] > H.time) return; H.quiet[t] = H.time + quiet; if (H.time < (H.next || 0)) return; } H.next = H.time + 7; if (APP.name === 'home') HOME.say(t); },
+  told(t, quiet = 0) { if (H.easy || H.replay) return; if (quiet) { if ((H.quiet ||= {})[t] > H.time) return; H.quiet[t] = H.time + quiet; if (H.time < (H.next || 0)) return; } H.next = H.time + 7; if (APP.name === 'home') HOME.say(t); },
   toys: c => H.items.list.filter(b => b.toy && b.r === c.r && !b.held && b.p.y < .3 && openAt(c.r, ...sqAt(c.r, b.p.x, b.p.z))), loose: c => c.r === H.shown ? H.items.list.filter(b => !b.toy && b.r === c.r && !b.held && b.asleep) : [],
   kick(c, b, k = 1) { if (!b || b.r !== H.shown || Math.hypot(b.p.x - c.x, b.p.z - c.z) > 1.1) return; const a = Math.atan2(b.p.x - c.x, b.p.z - c.z) + rnd(-.5, .5), v = (b.toy ? rnd(1.1, 2.1) : .75 * k); H.items.push(b, V(b.p.x, b.p.y + b.h.y * .6, b.p.z), V(Math.sin(a) * v, b.toy ? rnd(.4, 1.1) : .15, Math.cos(a) * v).multiplyScalar(b.m)); b.by = c; if (b.toy) mark(c.save, 'toy', G.last); },
   front(c) { const p = HOME.pan || { x: 0, z: 0 }; return freeSpot(c.r, keepIn(c.r, p.x + rnd(.3, 1.2), p.z + rnd(.5, 1.3)), .5); },
   /* where a cat stands to put a present down: just behind a place where the player can see it */
   behindGift() { const p = H.giftSpot({ x: HOME.pan.x + rnd(-.4, .8), z: HOME.pan.z + rnd(-.4, .8) }); for (const d of [.7, .5]) { const q = { x: p.x - d * Math.SQRT1_2, z: p.z - d * Math.SQRT1_2 }; if (openAt(0, ...sqAt(0, q.x, q.z))) return q; } return p; },
+  /* a funny moment that just happened goes into the log. The new ones are also said out loud */
+  fun(m, c, what = {}) { if (H.easy || H.replay) return; fun(m, c.save, G.last, what); if (SCENES[m].live && m !== 'miss') { const o = what.o && catBy(what.o); H.told(MOMENTS[m].say(numbered(c.save), o ? numbered(o) : '', what.f), 30); } },
   /* a loud thing wakes light sleepers nearby */
-  noise(from, loud) { for (const c of H.cats) if (c !== from && c.r === from.r && Math.hypot(c.x - from.x, c.z - from.z) < 1 + loud * 3) c.rouse(loud, from); },
+  noise(from, loud) { if (H.replay) return; for (const c of H.cats) if (c !== from && c.r === from.r && Math.hypot(c.x - from.x, c.z - from.z) < 1 + loud * 3) c.rouse(loud, from); },
   purring(c, d) { if (c.r === H.shown) { H.purrT = d; sound('pat'); } }, fed(a, k) { HOME.refresh(); if (k) G.stats.fed++; H.looks(); }, moved() { HOME.refresh(); }, jolt(f) { const g = H.models.get(f.id); if (g) g.userData.jolt = .4; },
-  ambush(c, o) { o.flinch = .25; const fun = palOf(c.save, o.save) > 0 || Math.random() > o.mood.stands * .6; if (fun) { befriend(c.save, o.save, 1); if (!o.busy) o.start([{ n: 'startle' }, { n: 'go', ...freeSpot(o.r), r: .3, run: 1 }], 'play'); H.told(`${c.name} ambushed ${o.name}`, 50); } else if (!H.spats.now) { befriend(c.save, o.save, -2); H.spats.begin(o, c); } },
+  ambush(c, o) { o.flinch = .25; const fun = palOf(c.save, o.save) > 0 || Math.random() > o.mood.stands * .6; if (fun) { befriend(c.save, o.save, 1); if (!o.busy) o.start([{ n: 'startle' }, { n: 'go', ...freeSpot(o.r), r: .3, run: 1 }], 'play'); H.fun('pounce', c, { o: o.save.id }); H.told(`${c.name} ambushed ${o.name}`, 50); } else if (!H.spats.now) { befriend(c.save, o.save, -2); H.spats.begin(o, c); } },
 
   /* ---------- little effects ---------- */
   fx(kind, c, n = 0) {
@@ -78,7 +80,7 @@ const H = {
   pickGift() { }, messChanged() { H.dirtChanged(); HOME.refresh(); },
 
   /* ---------- drawing ---------- */
-  setup() { firstColours(); H.light = sunLight(H.scene, 8); H.scene.add(H.shell, H.cal, H.things, H.marks, H.grid, H.dirt, H.step, H.leafBox()); H.items = buildItems(H.scene); H.items.onHit((b, hit) => { sound(b.soft ? 'pat' : b.sound); if (hit > 1.4) { H.noise({ x: b.p.x, z: b.p.z, r: b.r }, .4); if (!b.toy && b.by && b.p.y < .3) { H.told(`${b.by.name} knocked the ${b.name} off`, 20); b.by = null; } } }); H.spats = scuffles(H); },
+  setup() { firstColours(); H.light = sunLight(H.scene, 8); H.scene.add(H.shell, H.cal, H.things, H.marks, H.grid, H.dirt, H.step, H.leafBox()); H.items = buildItems(H.scene); H.items.onHit((b, hit) => { sound(b.soft ? 'pat' : b.sound); if (hit > 1.4) { H.noise({ x: b.p.x, z: b.p.z, r: b.r }, .4); if (!b.toy && b.by && b.p.y < .3 && !H.replay) { H.fun('knock', b.by, { i: b.on, f: b.name }); H.told(`${b.by.name} knocked the ${b.name} off`, 20); b.by = null; } } }); H.spats = scuffles(H); },
   step: new THREE.Group(), frame: new THREE.Group(), leaf: new THREE.Group(), parcel: new THREE.Group(),
   leafBox() { // the front door: seen from outside, so whoever stands on the step is in full view
     const g = new THREE.Group(), B = builder(H.step, 6), D = builder(H.frame, 6), L = builder(H.leaf, 6), P = builder(H.parcel, 6); B.box(1.5, .16, .86, 0xa7a0a8, 0, -.24, .46, NC); B.box(1.4, .03, .76, 0xbab3b8, 0, -.08, .46, NC); B.done(); for (const q of [-1, 1]) D.box(.1, 1.5, .12, TM.t, q * .52, -.05, .02); D.box(1.24, .12, .16, TM.t, 0, 1.42, .02); D.done(); H.step.add(H.frame);
@@ -147,7 +149,7 @@ const H = {
     wipeGroup(H.dirt); const B = builder(H.dirt, 8), r = H.shown; for (const m of G.mess) { const f = m.item && G.house.items.find(q => q.id === m.item); if ((m.room || 0) !== r) continue; if (!m.set) { const p = f ? placeOf3(f) : { x: toX(r, m.x), z: toZ(r, m.z) }, b = beside(r, p.x, p.z) || p; m.set = 1; m.px = b.x; m.pz = b.z; } const k = .4 + m.left * .2; if (m.wet) { B.cyl(.34 * k, .36 * k, .012, 0x8ecbe2, m.px, 0, m.pz, { ...NC, seg: 18 }); B.cyl(.15 * k, .16 * k, .014, 0xbfe6f4, m.px + .3 * k, 0, m.pz + .16 * k, { ...NC, seg: 14 }); } else for (let i = 0; i < 6 + m.left * 6; i++) { const a = i * 2.4, q = .06 * Math.sqrt(i) * 1.6; B.box(.06, .03, .06, m.food ? (i % 2 ? 0xb87843 : 0xd39a5e) : i % 2 ? 0x5a3a30 : 0x7a5440, m.px + Math.cos(a) * q, 0, m.pz + Math.sin(a) * q, { ry: a, ...NC }); } }
     for (const s of G.spots) if ((s.room || 0) === r) { const x = toX(r, s.x), z = toZ(r, s.z); if (s.dry) { for (let i = 0; i < 5; i++) B.cyl(.035, .04, .01, 0xd8c67a, x + Math.cos(i * 2.4) * .055 * i, 0, z + Math.sin(i * 2.4) * .055 * i, { ...NC, seg: 8 }); } else if (s.k === 'poo') for (const [q, y, a] of [[.13, 0, 0], [.095, .075, .035], [.055, .14, -.015]]) B.ball(q, y ? 0x7a4e34 : 0x6b4330, x + a, y + .03, z); else B.cyl(.22, .24, .012, 0xe8d86a, x, 0, z, { ...NC, seg: 16 }); } B.done(); for (const g of G.gifts || []) if (!g.mouth && !g.room && r === 0) { if (!H.openFloor(g.x, g.z)) { const p = H.giftSpot(g, g); if (H.hides(p.x, p.z) < H.hides(g.x, g.z)) Object.assign(g, p); } /* something was put on it or in front of it */ const m = giftModel(g.kind); m.position.set(g.x, 0, g.z); m.rotation.y = YAW; m.scale.setScalar(1.3); H.dirt.add(m); }
   },
-  sky() { const L = lightAt(hourOf(Date.now())); repaint(SKY, L.sky); repaint(HILL, L.hill); repaint(LAMP, new THREE.Color(L.night > .35 ? 0xffe9a8 : 0xe9cfa4)); view.back.set(L.back); this.back = view.back.clone(); return L; }
+  sky(t = Date.now()) { const L = lightAt(hourOf(t)); repaint(SKY, L.sky); repaint(HILL, L.hill); repaint(LAMP, new THREE.Color(L.night > .35 ? 0xffe9a8 : 0xe9cfa4)); view.back.set(L.back); this.back = view.back.clone(); return L; }
 };
 /* ---------- what stands around in the wash area and the yard ---------- */
 const SILL = 1.15, LOWALL = .95;
