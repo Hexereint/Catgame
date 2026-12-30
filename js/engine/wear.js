@@ -11,6 +11,7 @@ const WEAR_LOOK = {
   spring: { m: 'spring', c: 0xc9ccd0 }, beads: { m: 'beads', c: 0xf7a8b4, d: 0x9fdcf2 },
   racer: { m: 'bow', c: 0x4c80a0, d: 0xfbf2e4 }, pink: { m: 'bow', c: 0xf7a8b4, d: 0xe4576b }, gold: { m: 'bow', c: 0xf0c25a, d: 0xfbf2e4 },
   goldbell: { m: 'goldbell', c: 0xd9405a, d: 0xf0c25a }, flower: { m: 'flower', c: 0xf0d080, d: 0x79ad6c }, pilot: { m: 'goggles', c: 0x9a6236, d: 0xf0c25a }, wizard: { m: 'wizard', c: 0x4c4279, d: 0xf0c25a },
+  bluelynx: { m: 'lynx', c: 0x55b7ef, d: 0x30344e, trim: 0xf0c25a },
   alien: { m: 'alien', c: 0xa6d81c, d: 0x7fb814 }, bee: { m: 'bee', c: 0xf0c25a, d: 0x3b3646 }, pumpkin: { m: 'pumpkin', c: 0xe08a3c, d: 0xc56a2c }, dino: { m: 'dino', c: 0x79ad6c, d: 0xf0c25a }, space: { m: 'space', c: 0xf6f0e4, d: 0x4c80a0 }, moth: { m: 'moth', c: 0xe9d9c0, d: 0xc98a6a }, nightcape: { m: 'cape', c: 0 }, firefly: { m: 'lantern', c: 0 },
   pawscarf: { m: 'scarf', c: 0xd9405a, d: 0xfbf2e4 }, pawscarf2: { m: 'scarf', c: 0x4c80a0, d: 0xfbf2e4 }, pawscarf3: { m: 'scarf', c: 0x5f9a55, d: 0xfbf2e4 }, barista: { m: 'apron', c: 0x4f7d58, d: 0xf3e2b8 }, barista2: { m: 'apron', c: 0xa83f5c, d: 0xfbd0d8 }, barista3: { m: 'apron', c: 0x3a4668, d: 0xf0c25a },
   moonbell: { m: 'moonbell', c: 0x4c4279, d: 0xf0c25a }, moonbell2: { m: 'moonbell', c: 0xb8486e, d: 0xf6dfa0 }, moonbell3: { m: 'moonbell', c: 0x2c2a40, d: 0xd9dcea }
@@ -69,7 +70,25 @@ function piece(key, b) {
   }
   if (p.k === 'onesie') { // the hood and what sits on it. The suit itself is cut from the cat's own shape by suit()
     const g = on('head', ...HEAD), R = hr * 1.17, a = (...q) => add(g, ...q), hood = new THREE.SphereGeometry(R, 22, 14, 0, 6.3, 0, 1.75); a(hood, c, 0, .004, -.012, [1.02, 1, 1.02], [-.95, 0, 0]); a(O(R * .97, .009, 26), p.m === 'space' ? 0xb9c3cf : d, 0, .018, .012, [1.02, 1, 1], [.62, 0, 0]); const back = on('chest', 0, .395 + .108 * b.fat + (b.fluff > .5 ? .03 : 0), 0), tl = on('hips', 0, .42, -.36);
-    ({ alien() { // big pointed ears and two antennae, all in one green
+    ({
+      lynx() {
+        two(q => {
+          // Broad triangular ears with inset lining and long dark tips.
+          const ear = new THREE.Group();
+          ear.position.set(q * R * .59, R * .83, -.01);
+          ear.rotation.z = -q * .26;
+          g.add(ear);
+          add(ear, C(0, .46 * R, .93 * R, 8), d, 0, .13 * R, 0, [1, 1, .63]);
+          add(ear, C(0, .29 * R, .58 * R, 8), p.trim, 0, .12 * R, .16 * R, [1, 1, .44]);
+          add(ear, C(0, .09 * R, .47 * R, 6), d, 0, .71 * R, 0, null, [0, 0, -q * .15]);
+          // A pair of swept cheek tufts on each side of the hood.
+          for (const j of [0, 1]) a(C(0, .21 * R, .56 * R, 6), c,
+            q * R * (1.02 - .08 * j), R * (.04 - .23 * j), .004,
+            [1, 1, .68], [0, 0, -q * (1.82 + .2 * j)]);
+        });
+        a(B(.22 * R, .22 * R, .014), p.trim, 0, .018 + .79 * R, .019 + .56 * R, null, [.62, 0, Math.PI / 4]);
+      },
+      alien() { // big pointed ears and two antennae, all in one green
       two(q => { a(new THREE.ConeGeometry(.034, .06, 4), c, q * .058, R - .004, -.012, [1, 1, .6], [-.1, 0, -q * .4]); a(C(.007, .008, .1), d, q * .028, R + .045, .012, null, [.2, 0, -q * .3]); a(S(.025), 0x3f9e2f, q * .046, R + .1, .022); }); }, bee() { two(q => { a(C(.004, .004, .06), d, q * .03, R + .03, .01, null, [.2, 0, -q * .35]); a(S(.013), d, q * .042, R + .06, .015); add(back, S(.06), 0xdff2f8, q * .055, .045, -.01, [1, .18, .7], [0, q * .4, q * .55]); }); add(tl, new THREE.ConeGeometry(.018, .05, 8), d, 0, .03, -.03, null, [-2, 0, 0]); }, pumpkin() { a(C(.012, .018, .04), 0x5d7a3c, 0, R + .015, -.01, null, [.2, 0, .15]); two(q => a(S(.026), 0x79ad6c, q * .03, R, -.005, [1.2, .35, .8], [0, 0, -q * .3])); }, dino() { for (let i = 0; i < 4; i++) a(new THREE.ConeGeometry(.022 - Math.abs(i - 1.5) * .003, .05, 4), d, 0, Math.cos(i * .5 - .35) * R + .014, -Math.sin(i * .5 - .35) * R - .012, [.5, 1, 1], [-(i * .5 - .35), 0, 0]); for (let i = 0; i < 5; i++) add(back, new THREE.ConeGeometry(.028, .055, 4), d, 0, .016, .11 - i * .085, [.5, 1, 1]); }, space() { a(new THREE.SphereGeometry(R * 1.1, 20, 12, .5, 2.1, .75, .5), 0xbfe6f4, 0, .012, 0); two(q => a(C(.02, .02, .02), d, q * R, .005, 0, null, [0, 0, H])); add(back, B(.11, .06, .12), 0xb9c3cf, 0, .03, -.02); two(q => add(back, C(.022, .026, .13), 0xf6f0e4, q * .05, .05, -.02, null, [H, 0, 0])); add(back, B(.03, .02, .02), 0xe4576b, 0, .07, .03); } })[p.m]();
   }
   if (p.k === 'mittens') for (const q of [1, -1]) { const g = on(q > 0 ? 'flF' : 'frF', q * .055, .02, .195), k = b.leg, f = p.m === 'big' ? 1.3 : 1; add(g, S(.036 * k * f), c, 0, 0, .022, [1, .85, 1.25]); add(g, C(.034 * k, .036 * k * f, .05), c, 0, .035, -.002); add(g, C(.04 * k, .04 * k, .018), d, 0, .066, -.002); add(g, S(.014 * k * f), c, -q * .034 * k * f, .012, .02); }
@@ -125,8 +144,15 @@ function live(rig, t) { for (const g of rig.pieces || []) { g.wings?.forEach(w =
 /* a onesie is the cat's own skin, a little larger, without the face, paws and tail. So it bends exactly as the cat does */
 const SUIT = {}, SUIT_IN = new Set(['hips', 'chest', 'neck', 'flU', 'frU', 'hlU', 'hrU', 'flL', 'frL', 'hlL', 'hrL'].map(n => BONE_NAMES.indexOf(n)));
 function suit(rig, breed, key) {
-  const src = rig.mesh.geometry, P = src.attributes.position.array, N = src.attributes.normal.array, SI = src.attributes.skinIndex.array, SW = src.attributes.skinWeight.array, n = P.length / 3, p = WEAR_LOOK[key], pos = new Float32Array(P), rows = new Float32Array(n * 2), ok = new Uint8Array(n), c = row(p.c), d = row(p.d), white = row(0xfbf2e4);
-  for (let v = 0; v < n; v++) { let w = 0; for (let k = 0; k < 4; k++) if (SUIT_IN.has(SI[v * 4 + k])) w += SW[v * 4 + k] / 255; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; ok[v] = w > .55 && !(y > .53 && z > .27); for (let k = 0; k < 3; k++) pos[v * 3 + k] += N[v * 3 + k] / 127 * .013; const leg = y < .28; let i = c; if (p.m === 'bee') i = !leg && z < .16 && Math.floor((z + 1) * 11) % 2 ? d : c; if (p.m === 'pumpkin') i = !leg && Math.abs(((Math.atan2(x, y - .39) * 3.2) % 1 + 1) % 1 - .5) > .38 ? d : c; if (p.m === 'dino') i = !leg && N[v * 3 + 1] < -70 ? d : c; if (p.m === 'space') i = y < .13 && y > .09 || Math.abs(z - .13) < .02 && !leg ? d : c; if (p.m === 'bee' && leg) i = d; rows[v * 2] = rows[v * 2 + 1] = i; }
+  const src = rig.mesh.geometry, P = src.attributes.position.array, N = src.attributes.normal.array, SI = src.attributes.skinIndex.array, SW = src.attributes.skinWeight.array, n = P.length / 3, p = WEAR_LOOK[key], pos = new Float32Array(P), rows = new Float32Array(n * 2), ok = new Uint8Array(n), c = row(p.c), d = row(p.d), white = row(0xfbf2e4), trim = p.m === 'lynx' ? row(p.trim) : c;
+  for (let v = 0; v < n; v++) { let w = 0; for (let k = 0; k < 4; k++) if (SUIT_IN.has(SI[v * 4 + k])) w += SW[v * 4 + k] / 255; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; ok[v] = w > .55 && !(y > .53 && z > .27); for (let k = 0; k < 3; k++) pos[v * 3 + k] += N[v * 3 + k] / 127 * .013; const leg = y < .28; let i = c; if (p.m === 'bee') i = !leg && z < .16 && Math.floor((z + 1) * 11) % 2 ? d : c; if (p.m === 'pumpkin') i = !leg && Math.abs(((Math.atan2(x, y - .39) * 3.2) % 1 + 1) % 1 - .5) > .38 ? d : c; if (p.m === 'dino') i = !leg && N[v * 3 + 1] < -70 ? d : c; if (p.m === 'space') i = y < .13 && y > .09 || Math.abs(z - .13) < .02 && !leg ? d : c; if (p.m === 'bee' && leg) i = d;
+    if (p.m === 'lynx') {
+      // Gold cuffs and a chevron across the saddle, following the skinned coat.
+      const seam = z + .085 - .65 * Math.abs(x);
+      if (leg) i = z < 0 ? d : y > .095 && y < .15 ? trim : c;
+      else i = Math.abs(seam) < .023 ? trim : seam < 0 ? d : c;
+    }
+    rows[v * 2] = rows[v * 2 + 1] = i; }
   const I = src.index.array, idx = []; for (let i = 0; i < I.length; i += 3) if (ok[I[i]] && ok[I[i + 1]] && ok[I[i + 2]]) idx.push(I[i], I[i + 1], I[i + 2]); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); for (const a of ['normal', 'skinIndex', 'skinWeight']) G.setAttribute(a, src.attributes[a]); G.setAttribute('aRow', new THREE.BufferAttribute(rows, 2)); G.setAttribute('aDirt', new THREE.BufferAttribute(new Uint8Array(n).fill(255), 1, true)); G.setAttribute('aTip', new THREE.BufferAttribute(new Uint8Array(n), 1, true)); G.setIndex(idx);
   const m = new THREE.SkinnedMesh(G, coatMaterial(PIECE_ID.onesie, { value: 0 }, { value: new THREE.Vector3() })); m.bind(rig.mesh.skeleton, rig.mesh.bindMatrix); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; rig.group.add(m); return m;
 }
