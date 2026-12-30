@@ -15,15 +15,17 @@ const ROOM = (() => {
    /* a menu over the lower part of the room. The room fills it in itself */
    menu(o, fill, cls = '') { focus = o; game.talk(''); const e = card(); e.className = 'box rmenu ' + cls; e.replaceChildren(); fill(e); dressArt(e); drawPics(e); e.hidden = false; $('foot').hidden = true; stage.classList.add('near'); if (calm) camera(1e3); },
    unlook() { if (!card() || card().hidden) return; focus = null; game.talk(''); card().hidden = true; $('foot').hidden = false; stage.classList.remove('near'); if (calm) camera(1e3); const f = closing; closing = null; f?.(); },
+   grab: (e, o) => { if (!drag) dragged = false; grab(e, o); }, dragged: () => dragged,
    onClose(f) { closing = f; }, leave: () => APP.go('town'), kit: () => K, relay: () => { lay(); place(); }
  };
  function goal() {
+   if (R.eye) return R.eye(view.h / stage.clientHeight);
    const HH = stage.clientHeight, px = view.h / HH, sn = Math.sin(TILT), cs = Math.cos(TILT);
    if (speaker) { /* head and shoulders on the left, the bubble on the right */
      const bot = card().offsetHeight + 14, top = 62, free = Math.max(120, HH - top - bot), ppu = Math.min(view.phone * .42 / 1.25, free * px / 1.75, 92), y = speaker.neck.getWorldPosition(new THREE.Vector3()).y; return { p: V(speaker.x + view.phone * .27 / ppu, y - .02, speaker.z), ppu, shift: (bot - top) / 2 / HH };
    }
    if (focus) { const bot = card().offsetHeight + 14, top = 62, free = Math.max(140, HH - top - bot), h = focus.h || 1, w = focus.w || 1, ppu = Math.min(view.phone / (w + 1.15), free * px / (h * cs + .75), focus.max || (focus.isCat ? 64 : 100)); return { p: V(focus.x, focus.y + h * .5, focus.z), ppu, shift: (bot - top) / 2 / HH }; }
-   const bot = ($('foot').offsetHeight + 20) * px, ppu = view.phone / (2 * SIDE + .3), full = view.w / (2 * SIDE + .3), low = -FRONT * sn - .3, need = (R.wall || 3.3) * cs - BACK * sn - low, pu = clamp((view.h - bot - 62 * px) / need, ppu * .7, full), mid = low + (view.h / 2 - bot) / pu; return { p: V(0, 0, 0).addScaledVector(view.up, mid), ppu: pu, shift: 0 };
+   const bot = ($('foot').offsetHeight + 20) * px, ppu = view.phone / (2 * SIDE + .3), full = view.w / (2 * SIDE + .3), low = -FRONT * sn - .3, need = (R.wall || 3.3) * cs - BACK * sn - low, pu = clamp((view.h - bot - 62 * px) / need, ppu * (R.least?.() || .7), full), mid = low + (view.h / 2 - bot) / pu; return { p: V(0, 0, 0).addScaledVector(view.up, mid), ppu: pu, shift: 0 };
  }
  function camera(dt) { view.turn(TILT, 0); view.catScale = ROOM_CAT * (R.catK || 1); view.keep.value = R.keep ? 1 : 0; const g = goal(), q = dt > 100 || calm ? 1 : 1 - Math.exp(-dt * 7); eye.lerp(g.p, q); aim.ppu = Math.abs(g.ppu - aim.ppu) < .3 ? g.ppu : lerp(aim.ppu, g.ppu, q); aim.shift = lerp(aim.shift, g.shift, q); view.aim(eye, aim.ppu, aim.shift); }
  const draw = () => { view.faces(K.faces()); view.draw(K.scene); };
@@ -58,7 +60,7 @@ const ROOM = (() => {
  APP.screens.room = {
    load: a => { const l = ROOMS[a.id].cats?.() || []; return l.length && !l.flatMap(bodiesFor).every(k => BODY[k]) ? needCats(l) : null; }, loadText: a => `Stepping into the ${ROOMS[a.id].name.toLowerCase()}`,
    enter(a) {
-     now = a.id; R = ROOMS[now]; fitRoom(R.size || {}); parts.length = 0; focus = speaker = held = null; closing = null; stage.classList.remove('near');
+     now = a.id; R = ROOMS[now]; fitRoom((typeof R.size === 'function' ? R.size() : R.size) || {}); parts.length = 0; focus = speaker = held = null; closing = null; stage.classList.remove('near');
      $('ui').innerHTML = `<div class="rtop"><div class="pill box">${art('coin')}<span id="coins"></span></div><span class="grow"></span><div class="pill box">${art(R.icon)}${R.short || R.name}</div></div><div id="foot"><div id="mode" hidden><span id="modeText"></span><button id="modeBtn" class="btn" type="button"></button></div><div id="bar" class="box"><span id="carry" hidden></span><span id="rhint" role="status"></span><button id="bOut" type="button">To the street</button></div></div><div id="rsay" role="status" hidden></div><section id="rcard" class="box" hidden></section>`; dressArt($('ui')); $('bOut').onclick = () => R.out ? R.out() : game.leave(); game.gold();
      K = makeKit(game); R.build(K, a); K.T.done(); lay(); if (!$('rhint').textContent) game.say(typeof R.hint === 'function' ? R.hint() : R.hint); R.enter?.(a); view.tint.set(0xfffaf4); view.back.set(R.back ?? 0x40406e); H.sky(); view.back.set(R.back ?? 0x40406e); K.step(.03, APP.T, snap); camera(1e3); draw(); place(); bubble();
    },

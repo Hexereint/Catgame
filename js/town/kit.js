@@ -18,11 +18,11 @@ function makeKit(game) {
 
     /* walls and floor. The side walls are cut low so that you can see in */
     shell(o) {
-      const { box } = T, H = 9, n = o.stripes || 14, w = 2 * SIDE / n;
+      const { box } = T, H = 9, n = o.stripes || 14, w = 2 * SIDE / n, mid = (FRONT + BACK) / 2;
       if (o.b) for (let i = 0; i < n; i++) box(w + .004, H, .1, i % 2 ? o.a : o.b, -SIDE + w * (i + .5), 0, BACK - .05, NC); else box(2 * SIDE, H, .1, o.a, 0, 0, BACK - .05, NC);
       box(2 * SIDE, o.low, .06, o.wains, 0, 0, BACK + .02, NC); box(2 * SIDE, .09, .12, o.trim, 0, o.low, BACK + .05, NC); box(2 * SIDE, .16, .1, o.trim, 0, 0, BACK + .06, NC); box(2 * SIDE, .16, .2, o.trim, 0, H - .1, BACK, NC);
-      for (const q of [-1, 1]) { box(.13, .5, FRONT - BACK + .1, o.wains, q * (SIDE + .065), 0, 0, NC); box(.17, .07, FRONT - BACK + .14, o.trim, q * (SIDE + .065), .5, 0, NC); box(.17, H + .06, .14, o.trim, q * (SIDE + .065), 0, BACK, NC); }
-      const f = o.floor; box(2 * SIDE, .3, FRONT - BACK, f.gap, 0, -.31, 0, NC);
+      for (const q of [-1, 1]) { box(.13, .5, FRONT - BACK + .1, o.wains, q * (SIDE + .065), 0, mid, NC); box(.17, .07, FRONT - BACK + .14, o.trim, q * (SIDE + .065), .5, mid, NC); box(.17, H + .06, .14, o.trim, q * (SIDE + .065), 0, BACK, NC); }
+      const f = o.floor; box(2 * SIDE, .3, FRONT - BACK, f.gap, 0, -.31, mid, NC);
       if (f.wood) for (let i = 0; i < 12; i++) { const pw = 2 * SIDE / 12; let z = BACK - hash3(i, 1, 1) * 1.4; for (let j = 0; z < FRONT; j++) { const len = 1.5 + hash3(i, j, 4) * .9, a = Math.max(z, BACK), b = Math.min(z + len, FRONT); if (b > a) box(pw - .025, .04, b - a - .03, f.c[Math.floor(hash3(i, j, 2) * f.c.length)], -SIDE + pw * (i + .5), -.04, (a + b) / 2, NC); z += len; } }
       else { const nx = f.n || 7, s = 2 * SIDE / nx, nz = Math.ceil((FRONT - BACK) / s); for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const c = f.check ? f.c[(i + j) % 2] : f.c[Math.floor(hash3(i, j, 3) * f.c.length)], z = FRONT - s * (j + .5); if (z > BACK - s / 2) box(s - .03, .04, s - .03, c, -SIDE + s * (i + .5), -.04, z, NC); } }
       const lip = Math.round(SIDE / .35); for (let i = 0; i < lip; i++) box(2 * SIDE / lip - .02, .2, .04, f.c[i % f.c.length], -SIDE + (i + .5) * 2 * SIDE / lip, -.27, FRONT + .02, NC);

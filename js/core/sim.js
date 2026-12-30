@@ -63,7 +63,7 @@ const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
   G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 0, spray: 0,
-    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0 }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, foods: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
+    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, foods: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
   const b = findItem('bowls'); b.load = [{ id: 'basic', n: 0 }, { id: 'water', n: 0 }];
@@ -215,9 +215,47 @@ function accidentToday(now) {
 
 /* ---------- the cafe ---------- */
 const cafeWorkers = () => { const n = CAFE[G.cafe.size].work, l = G.cafe.work.map(catBy).filter(c => c && !c.stay && !onHunt(c)); return l.slice(0, n); };
-/* the first cafe gives 100g an hour with nobody special in it. Good company, full bowls and a better menu add to that */
-function cafeRate() { const w = cafeWorkers(); if (!w.length) return 0; const base = CAFE[G.cafe.size].g + MENU_UP[G.cafe.menu].g, nice = w.filter(c => c.traits.some(t => ['cuddly', 'gentle', 'calm'].includes(t))).length / w.length, fed = cafeCats().length ? G.cafe.feeder > 0 : true; return base * (1 + .1 * nice) * (fed ? 1 : .8); }
-const cafeCap = () => 8 * cafeRate();
+const cafeHas = k => !!G.cafe.got[k];
+/* shifts and petting rounds each have a level. The stars of every round fill the bar to the next one, and each level adds to what the cafe earns by itself, for good */
+const LEVEL_TOP = 10, LEVEL_GOLD = 3, starsFor = lv => { let n = 0; for (let i = 1; i < lv; i++) n += 3 + 3 * i; return n; }; // 6 stars for level 2, 9 more for level 3, and so on
+function cafeLevel(kind, stars = G.cafe.stars[kind]) { let lv = 1; while (lv < LEVEL_TOP && stars >= starsFor(lv + 1)) lv++; const top = lv === LEVEL_TOP, from = starsFor(lv); return { lv, top, have: stars - from, need: top ? 0 : starsFor(lv + 1) - from, gold: (lv - 1) * LEVEL_GOLD }; }
+function addStars(kind, n) { const a = cafeLevel(kind); G.cafe.stars[kind] += n; return cafeLevel(kind).lv - a.lv; }
+/* the first cafe gives 100g an hour with nobody special in it. Good company, full bowls, a better menu, the sign and both levels add to that */
+const cafeBase = () => CAFE[G.cafe.size].g + MENU_UP[G.cafe.menu].g + (cafeHas('sign') ? 8 : 0) + cafeLevel('shift').gold + cafeLevel('pet').gold;
+function cafeRate() { const w = cafeWorkers(); if (!w.length) return 0; const nice = w.filter(c => c.traits.some(t => ['cuddly', 'gentle', 'calm'].includes(t))).length / w.length, fed = cafeCats().length ? G.cafe.feeder > 0 : true; return cafeBase() * (1 + .1 * nice) * (fed ? 1 : .8); }
+const cafeHours = () => cafeHas('till') ? 10 : 8, cafeCap = () => cafeHours() * cafeRate(), tireAt = () => cafeHas('climb') ? .06 : .12; // how much a minute of a shift tires a cat
+/* k: 'size', 'menu' or a key of CAFE_UPS. why not: a word for what is missing, or nothing */
+const cafePrice = k => k === 'size' ? CAFE[G.cafe.size + 1]?.p : k === 'menu' ? MENU_UP[G.cafe.menu + 1]?.p : cafeHas(k) ? undefined : CAFE_UPS[k].p;
+const cafeLock = k => { const u = CAFE_UPS[k]; return !u || cafeHas(k) ? '' : u.size > G.cafe.size ? CAFE[u.size].cats + ' cats' : u.after && !cafeHas(u.after) ? CAFE_UPS[u.after].n : ''; };
+function buyCafe(k) { const p = cafePrice(k); if (p == null || cafeLock(k) || !pay(p)) return false; if (k === 'size') { G.cafe.size++; for (const c of cafeCats()) putToWork(c); } else if (k === 'menu') G.cafe.menu++; else G.cafe.got[k] = 1; return true; }
+
+/* ---------- petting rounds: five visitors, one minute ----------
+   each asks for a kind of cat. Then hold the hand on a spot: the purr grows, fastest on the favourite spot, and it has to stop in the green before the tail flicks */
+const PET_TIME = 60, PET_VISITORS = 5, PET_SPOTS = ['Cheeks', 'Back', 'Tummy'], PET_STARS = [40, 65, 85], petStars = n => PET_STARS.filter(q => n >= q).length;
+const NATURE = { calm: 'calm', lazy: 'calm', quiet: 'calm', gentle: 'calm', playful: 'playful', silly: 'playful', mischievous: 'playful', hunter: 'playful', clumsy: 'playful', cuddly: 'cuddly', motherly: 'cuddly', jealous: 'cuddly', chatty: 'cuddly', bold: 'bold', feisty: 'bold', territorial: 'bold', greedy: 'bold', curious: 'curious', clever: 'curious', climber: 'curious' };
+/* what a cat is like, in two words: its nature comes from its first trait that says something */
+const petWords = c => [NATURE[c.traits.find(t => NATURE[t])] || 'shy', c.coat.pat === 'skin' ? 'bald' : isLong(c) ? 'fluffy' : 'short-haired'];
+const petFits = (c, wish) => petWords(c).every((w, i) => w === wish[i]);
+/* cheeks, back, tummy: 2 loves it, 1 likes it, 0 not there. The same for good for each cat, so it pays to know them */
+const petTaste = c => { const n = ((c.coat.seed || 0) * 13 + c.id * 97) % 100; return n < 45 ? [2, 1, 0] : n < 85 ? [1, 2, 0] : [1, 0, 2]; };
+/* three cats to choose from. The wish fits at least one of them */
+function newVisitor(cats, last, r = Math.random) { const l = cats.filter(c => c !== last || cats.length < 4), out = []; while (l.length && out.length < 3) out.push(l.splice(Math.floor(r() * l.length), 1)[0]); return { cats: out, wish: petWords(out[Math.floor(r() * out.length)]) }; }
+/* v: how far the purr is, z to z + w: the green. n: how many visitors came before, which makes the green smaller */
+function newStroke(c, n, r = Math.random) { const w = .19 - n * .015; return { v: 0, w, z: .92 - w, k: .85 + r() * .3, cross: 0, end: '', taste: petTaste(c), words: petWords(c), treat: 0 }; }
+const petPace = (S, tool) => tool === 'brush' ? S.words[1] === 'fluffy' ? 1.3 : .85 : tool === 'feather' ? ['playful', 'curious', 'bold'].includes(S.words[0]) ? 1.3 : .85 : 1;
+function petTreat(S) { if (S.treat || S.end) return false; S.treat = 1; S.w += .07; S.z -= .07; return true; } // one each: the cat is in a better mood, so the green is wider
+/* spot: which one is stroked now, or -1 */
+function strokeStep(S, dt, spot, tool) {
+  if (S.end) return S; if (spot < 0) { S.v = Math.max(0, S.v - .05 * dt); return S; } const like = S.taste[spot];
+  if (!like) { S.cross += dt; S.v = Math.max(0, S.v - .12 * dt); if (S.cross > 1.1) S.end = 'flick'; return S; }
+  S.v += dt * (like > 1 ? .36 : .22) * S.k * petPace(S, tool); if (S.v >= 1) { S.v = 1; S.end = 'flick'; } S.spot = spot; return S;
+}
+/* the hand lifts: in the green is best, in the red just in time, and before that nothing happens yet */
+function strokeStop(S) { if (!S.end && S.v >= S.z) S.end = S.v <= S.z + S.w ? 'great' : 'late'; return S.end; }
+const petPoints = (S, fits) => (fits ? 4 : 1) + (S.end === 'flick' ? 1 : (S.end === 'great' ? 12 : 6) + (S.taste[S.spot] > 1 ? 4 : 2));
+/* full marks (100) pay 60g in the corner and 120g in the garden, and each tool adds its tip */
+const petTips = () => Object.keys(CAFE_UPS).reduce((n, k) => n + (CAFE_UPS[k].tip && cafeHas(k) ? CAFE_UPS[k].tip : 0), 0), petGold = n => Math.round(((G.cafe.size > 3 ? 120 : 60) + petTips()) * n / 100);
+function petDone(score) { const g = petGold(score), st = petStars(score), P = G.cafe.pet, best = P.best; earnCafe(g); P.rounds++; P.best = Math.max(P.best, g); G.stats.petting = (G.stats.petting || 0) + 1; return { gold: g, stars: st, best, up: addStars('pet', st) }; }
 function collectCafe() { const n = Math.floor(G.cafe.bank); G.cafe.bank -= n; return n ? earnCafe(n) : 0; }
 
 /* ---------- vet, groomer ---------- */
@@ -370,6 +408,8 @@ function fixSave(s) {
   /* from before Basic food came back: what was called basic is the chicken kibble of today, and there are more steps of quality */
   if (!s.foods) { const same = o => { if (o?.basic != null) { o.basicc = (o.basicc || 0) + o.basic; o.basic = 0; } }; same(s.food); for (const f of s.house.items || []) if (Array.isArray(f.load)) for (const l of f.load) if (l?.id === 'basic') l.id = 'basicc'; for (const q of Array.isArray(s.log) ? s.log : []) if (q.f === 'basic') q.f = 'basicc'; for (const c of [...s.cats, ...(s.given || []).map(g => g.cat)]) if (c) { if (c.ate?.basic) { c.ate.basicc = 1; delete c.ate.basic; } if (c.keep) c.keep = [0, 2, 3, 5][c.keep] || 2; } s.foods = 1; }
   if (s.set && s.set.buzz === undefined) s.set.buzz = s.set.calm ? 0 : 1; // vibration used to follow the movement setting
+  /* from before the cafe had levels: every shift worked so far counts for one star, and the new places at work are filled if the old ones were */
+  if (s.cafe && !s.cafe.got) { const c = s.cafe; c.stars = { shift: c.rounds || 0, pet: 0 }; c.got = {}; if (Array.isArray(c.work) && c.work.length >= [3, 4, 5, 6, 7][c.size]) for (const q of s.cats) if (q?.where === 'cafe' && c.work.length < CAFE[c.size].work && !c.work.includes(q.id)) c.work.push(q.id); }
   s.guide ??= s.tut >= 5 ? -1 : -2; fill(s, base); if (!Array.isArray(s.alley)) s.alley = []; s.alley = s.alley.filter(a => a?.cat && BREED_LIST[a.cat.breed] && a.cat.coat);
   /* alley cats from before regulars were told apart: whoever ate already is a new stray, the ones who are here longest are the regulars */
   { const l = s.alley.filter(a => a.reg === undefined), n = REGULARS - s.alley.filter(a => a.reg).length; l.filter(a => !a.fed).sort((a, b) => a.since - b.since).slice(0, Math.max(0, n)).forEach(a => { a.reg = 1; a.wary = Math.max(1, a.wary); }); for (const a of l) a.reg ||= 0; }
