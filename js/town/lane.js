@@ -6,12 +6,12 @@ const LANE = (() => {
   const turn = (c, yaw, dt) => { c.yaw += clamp(angle(c.yaw, yaw), -dt * 6, dt * 6); }, idle = c => { c.act = some(['sit', 'sit', 'groom', 'loaf', 'watch', 'stretch']); c.t = rnd(3, 8); c.to = null; c.face = rnd(-.9, .9); };
   const walk = (c, p, run, then) => { c.act = 'go'; c.to = p; c.run = run; c.then = then; c.t = 12; };
   /* two of them meet: they touch noses, then wash, rub or chase */
-  function meet(a, b) { const s = a.x < b.x ? -1 : 1; b.act = 'wait'; b.t = 9; b.mate = a; b.to = null; walk(a, { x: clamp(b.x + s * .62, ...ROOM.x), z: b.z + .02 }, false, () => { a.face = Math.atan2(b.x - a.x, b.z - a.z); b.face = Math.atan2(a.x - b.x, a.z - b.z); const k = some(['lick', 'rub', 'chase', 'nose']); a.act = k === 'chase' ? 'crouch' : k; a.t = k === 'chase' ? .7 : rnd(2.5, 4.5); a.mate = b; b.act = k === 'chase' ? 'startle' : 'purr'; b.t = k === 'chase' ? .6 : a.t; if (k === 'chase') a.chase = b.flee = 1; else if (Math.random() < .5) heart(b); }); }
+  function meet(a, b) { const s = a.x < b.x ? -1 : 1; b.act = 'wait'; b.t = 9; b.mate = a; a.mate = b; b.to = null; walk(a, { x: clamp(b.x + s * .62, ...ROOM.x), z: b.z + .02 }, false, () => { if (b.act !== 'wait' || b.mate !== a) { a.mate = null; return idle(a); } /* the other one has something better to do by now */ a.face = Math.atan2(b.x - a.x, b.z - a.z); b.face = Math.atan2(a.x - b.x, a.z - b.z); const k = some(['lick', 'rub', 'chase', 'nose']); a.act = k === 'chase' ? 'crouch' : k; a.t = k === 'chase' ? .7 : rnd(2.5, 4.5); a.mate = b; b.act = k === 'chase' ? 'startle' : 'purr'; b.t = k === 'chase' ? .6 : a.t; if (k === 'chase') a.chase = b.flee = 1; else if (Math.random() < .5) heart(b); }); }
   const about = a => { const n = lookName(a.cat); return a.at ? `${n} trusts you. Look at your door in a few hours.` : a.fed ? `${n} has eaten from your hand ${['', 'once', 'twice', 'three times'][a.fed]}.` : `${n}, ${a.reg ? 'one of the regulars' : 'new here'}. ${['It looks friendly.', 'It keeps an eye on you.', 'Very shy. It will be hard to feed.'][a.wary]}`; };
   const heart = c => FX.add('heart', V(...alleyPoint(c.x, .8, c.z)), {});
   function next(c) {
     if (c.shut) return idle(c);
-    if (c.flee) { c.flee = 0; return walk(c, spot(c), true, () => idle(c)); } if (c.chase) { c.chase = 0; const m = c.mate; return walk(c, m.to || spot(c), true, () => idle(c)); }
+    if (c.flee) { c.flee = 0; return walk(c, spot(c), true, () => idle(c)); } if (c.chase) { c.chase = 0; const m = c.mate; return walk(c, m?.to || spot(c), true, () => idle(c)); }
     const free = on.filter(q => q !== c && ['sit', 'loaf', 'watch'].includes(q.act)); if (free.length && !guest && Math.random() < .4) return meet(c, some(free)); if (Math.random() < .6) return walk(c, spot(c), false, () => idle(c)); idle(c);
   }
   const POSES = { sit: 'sit', watch: 'sit', wait: 'sit', nose: 'sit', loaf: 'loaf', purr: 'loaf', groom: 'groom', stretch: 'bow', crouch: 'crouch', lick: 'sit', rub: 'stand' };
@@ -27,7 +27,7 @@ const LANE = (() => {
     const s = ALLEY.at(z), p = alleyPoint(x, y, z), g = r.group, K = k * s; g.visible = true; g.scale.setScalar((r.b === BREEDS.raccoon ? 1 : r.size) * K); applyPose(r, P); const n = view.ppu * K; for (const e of [...r.eyes, r.nose]) e.size = n < 50 ? 0 : n < 76 ? 1 : 2; g.position.set(...p); g.rotation.order = 'XYZ'; g.rotation.set(tilt, yaw, 0); g.updateMatrixWorld(true); view.snap(g); return view.project(V(p[0], p[1] + .35 * K, p[2]));
   }
   const HAND_X = .1, FAR = -1.5, NEAR = -.12; // where a cat stands when it is not sure yet, and where it can reach the food
-  const of = a => on.find(c => c.a === a), free = c => { for (const q of on) if (q !== c && q.mate === c) { q.mate = null; idle(q); } c.mate = null; c.chase = c.flee = c.up = 0; };
+  const of = a => on.find(c => c.a === a), free = c => { for (const q of on) if (q !== c && q.mate === c) { q.mate = null; q.chase = q.flee = q.up = 0; if (q.act !== 'eat') idle(q); } c.mate = null; c.chase = c.flee = c.up = 0; };
   const BIN = { x: -1.3, z: -.3 };
   return {
     load() { return Promise.all([needCats(fillAlley(G.last).map(a => a.cat)), needBody('raccoon')]); },
@@ -39,9 +39,12 @@ const LANE = (() => {
     /* the cat walks up to the hand, holds back or comes closer, eats, or runs off */
     /* while food is held out the others give it room */
     room(yes) { guest = yes; if (yes) for (const c of on) if (c.z > -2.4 && c.act !== 'lure') { free(c); c.trot = 0; walk(c, spot(c), false, () => idle(c)); } },
-    call(a, then) { const c = of(a); if (!c) return false; free(c); c.trot = 1.5; walk(c, { x: HAND_X, z: lerp(FAR, NEAR, .35) }, false, () => { c.act = 'lure'; c.trust = .35; c.still = 1; then(); }); return true; },
+    call(a, then, run = false) { const c = of(a); if (!c) return false; free(c); c.trot = 1.5; walk(c, { x: HAND_X, z: lerp(FAR, NEAR, .35) }, run, () => { c.act = 'lure'; c.trust = .35; c.still = 1; then(); }); return true; },
+    /* another hungry cat pushes in front of the one that is on its way. That one jumps aside and runs back */
+    cut(a, b, then) { const c = of(a), d = of(b); if (!c || !d || c.act !== 'go') return false; free(c); c.trot = 0; c.act = 'startle'; c.t = .6; c.flee = 1; FX.add('bang', V(...alleyPoint(c.x, 1.3, c.z)), { life: .8, vy: .1, vx: 0 }); return this.call(b, then, true); },
     /* where the new strays are, for the tags above them */
     news: () => on.filter(c => !c.a.reg && !c.a.at && c.at).map(c => [c.a, view.project(V(...alleyPoint(c.x, 1.35, c.z)))]),
+    where(a) { const c = of(a); return c && { x: c.x, z: c.z, act: c.act }; }, HAND: { x: HAND_X, z: NEAR },
     trust(a, v) { const c = of(a); if (c) c.trust = v; },
     eat(a, s) { const c = of(a); if (!c) return; c.act = 'eat'; c.t = s; heart(c); },
     run(a) { const c = of(a); if (!c) return; c.trot = 0; c.act = 'startle'; c.t = .6; c.flee = 1; },

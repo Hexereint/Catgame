@@ -26,7 +26,7 @@ function buildItems(scene) {
   /* the toys a player can own, and the small things that stand on tables until a cat has a look at them */
   const MAKE = {
     ball: h => item('ball', { r: .068, toy: 1, m: .5 }, h, g => { part(g, ball(.068), 0xf0c25a); part(g, new THREE.TorusGeometry(.062, .016, 6, 14), 0xe4576b); }),
-    yarn: h => item('yarn', { r: .085, toy: 1, m: .5, soft: 1 }, h, g => { part(g, ball(.08), 0x7fb0a0); for (const [a, b] of [[0, 0], [1.2, .5], [.5, 1.3]]) part(g, new THREE.TorusGeometry(.078, .009, 5, 16), 0x5d9080, 0, 0, 0, a, b); }),
+    yarn: h => item('yarn', { r: .085, toy: 1, m: .5, soft: 1 }, h, g => { part(g, ball(.08), 0xe4576b); for (const [a, b] of [[0, 0], [1.2, .5], [.5, 1.3]]) part(g, new THREE.TorusGeometry(.078, .009, 5, 16), 0xb83b54, 0, 0, 0, a, b); }),
     mouse: h => item('mouse', { h: [.05, .036, .09], toy: 1, m: .4, soft: 1 }, h, g => { part(g, ball(.05), 0x9a94a4).scale.set(.95, .75, 1.75); for (const q of [-1, 1]) part(g, ball(.024), 0xf0a9b0, q * .036, .036, .035); part(g, box(.014, .014, .15), 0xf0a9b0, 0, -.015, -.14); }),
     feather: h => item('feather', { h: [.03, .02, .12], toy: 1, m: .2, soft: 1 }, h, g => { for (let i = -2; i < 3; i++) part(g, box(.07 - Math.abs(i) * .012, .016, .05), i % 2 ? 0xcdbfb4 : 0xfbf2e4, 0, 0, i * .05); part(g, box(.01, .02, .3), 0xa87c4a); }),
     spring: h => item('spring', { h: [.05, .07, .05], tube: 1, toy: 1, m: .4 }, h, g => { for (let i = 0; i < 5; i++) part(g, new THREE.TorusGeometry(.05, .011, 6, 12), 0x5aa39b, 0, -.055 + i * .027, 0, Math.PI / 2); }),

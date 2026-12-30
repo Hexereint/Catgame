@@ -254,6 +254,8 @@ const cheapest = () => [...Object.keys(FOODS).sort((a, b) => FOODS[a].p - FOODS[
 const hungry = (a, t) => !a.at && t - (a.last || 0) >= FULL && t >= (a.scared || 0);
 /* who walks up: cats that know your hand come more often, shy ones less. Now and then nobody does */
 function whoComes(t, r = Math.random) { const l = G.alley.filter(a => hungry(a, t)); return l.length && r() > .1 ? weighted(l, a => (3 - a.wary) * (a.fed ? 3 : 1), r) : null; }
+/* while one walks up, another hungry one may push in front of it, a bold one sooner than a shy one. The meal is for the cat that gets to the hand */
+function whoCutsIn(first, t, r = Math.random) { const l = G.alley.filter(a => a !== first && hungry(a, t)); return l.length && r() < .2 ? weighted(l, a => 3 - a.wary, r) : null; }
 function ateFromHand(a, t) { const k = cheapest(); if (!k || !hungry(a, t)) return false; G.food[k]--; a.fed++; a.last = t; if (a.fed >= mealsFor(a)) a.at = t + (1 + Math.random() * 2) * HR; return true; }
 const ranOff = (a, t) => { a.scared = t + 5 * 60e3; };
 /* the bar. The hand drifts to the left and every tap pushes it to the right. The zone wanders at changing speeds. Trust grows inside the zone and runs out beside it */
