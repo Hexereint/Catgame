@@ -78,7 +78,7 @@ function funnyAway(t, h, home) {
 }
 
 function makeCat(breed, o = {}, r = Math.random) {
-  const c = { id: G ? G.nextCat++ : 1, breed, ...randomCoat(breed, r), name: '', open: false, care: 0, bond: 0, where: 'home', food: 82, water: 85, dirt: 1, love: 60, badH: 0, ill: 0, hurt: 0, today: {}, day: 0, xp: 0, lean: [Math.floor(r() * 4), 0], gear: [0, 0], wear: {}, show: 'acc', born: 0, since: 0, know: 0, heart: 0, glow: 0, mate: 0, ...o };
+  const c = { id: G ? G.nextCat++ : 1, breed, ...randomCoat(breed, r), name: '', open: false, care: 0, bond: 0, where: 'home', food: 82, water: 85, dirt: 1, love: 60, badH: 0, ill: 0, hurt: 0, today: {}, day: 0, xp: 0, lean: [Math.floor(r() * 4), 0], gear: [0, 0, 0, 0], wear: {}, born: 0, since: 0, know: 0, heart: 0, glow: 0, mate: 0, ...o };
   if (G) for (let i = 0; i < 12 && [...G.cats, ...(o.near || [])].some(q => alike(q, c)); i++) Object.assign(c, randomCoat(breed, r)); delete c.near;
   c.traits = rollTraits(c, r); c.sex = o.sex || sexFor(c, r()); c.age = o.age ?? (r() < .1 ? 14 + Math.floor(r() * 4) : 1 + Math.floor(r() * 11)); c.lean[1] = (c.lean[0] + 1 + Math.floor(r() * 3)) % 4; c.palate = 1 + Math.floor(r() * 1e6);
   if (o.moved == null && !BREED_LIST[breed].stray) c.moved = 1; return c;
@@ -93,7 +93,7 @@ const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
   G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0,
-    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, foods: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
+    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
   const b = findItem('bowls'); b.load = [{ id: 'basic', n: 0 }, { id: 'water', n: 0 }];
@@ -374,7 +374,7 @@ function saleCats(now) {
 }
 function adopt(c, where, now) { if (![...G.stock.cats, ...G.sale.cats].includes(c)) return false; if (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1) return false; if (!pay(c.price)) return false; G.stock.cats = G.stock.cats.filter(q => q !== c); G.sale.cats = G.sale.cats.filter(q => q !== c); delete c.price; if (c.name && G.cats.some(q => q.name.toLowerCase() === c.name.toLowerCase())) c.name = ''; c.since = now; c.where = where; c.moved = 1; joins(c); if (isLong(c) && !G.brushes.includes('wide') && G.cats.length <= 3) G.brushes.push('wide'); if (c.coat.pat === 'skin' && !G.brushes.includes('cloth')) G.brushes.push('cloth'); if (where === 'cafe') putToWork(c); return true; }
 const canGive = c => G.cats.length < 2 ? 'This is your last cat.' : onHunt(c) ? 'Out on a hunt.' : c.stay ? 'Not at home right now.' : c.ill || c.hurt ? 'The vet has to see it first.' : '';
-function giveAway(c, now) { if (canGive(c)) return false; for (const i of [0, 1]) if (c.gear[i]) { const g = G.gear.find(q => q.id === c.gear[i]); if (g) g.on = 0; c.gear[i] = 0; } for (const k in c.wear) { const w = G.wears.find(q => q.id === c.wear[k]); if (w) w.on = 0; } c.wear = {}; const m = catBy(c.mate); if (m) m.mate = 0; c.mate = 0; G.cats = G.cats.filter(q => q !== c); G.cafe.work = G.cafe.work.filter(i => i !== c.id); G.groom = G.groom.filter(s => s.cat !== c.id); G.given.push({ cat: c, at: now }); return true; }
+function giveAway(c, now) { if (canGive(c)) return false; bareGear(c); for (const k in c.wear) { const w = G.wears.find(q => q.id === c.wear[k]); if (w) w.on = 0; } c.wear = {}; const m = catBy(c.mate); if (m) m.mate = 0; c.mate = 0; G.cats = G.cats.filter(q => q !== c); G.cafe.work = G.cafe.work.filter(i => i !== c.id); G.groom = G.groom.filter(s => s.cat !== c.id); G.given.push({ cat: c, at: now }); return true; }
 const canReturn = (g, now) => now - g.at < 7 * DAY;
 function takeBack(g, where, now) { if (!canReturn(g, now) || (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1)) return false; G.given = G.given.filter(q => q !== g); g.cat.where = where; g.cat.food = g.cat.water = 80; joins(g.cat); if (where === 'cafe') putToWork(g.cat); return true; }
 
@@ -398,19 +398,26 @@ function redeem(breed, where, now) { const i = G.tickets.indexOf(breed); if (i <
 const placeOf = key => WEARS[key].k;
 function putOn(c, w) { // one piece dresses one cat, and each place holds one piece
   if (w.on) { const o = catBy(w.on); if (o) for (const k in o.wear) if (o.wear[k] === w.id) delete o.wear[k]; } const k = placeOf(w.key), drop = q => { const o = G.wears.find(x => x.id === c.wear[q]); if (o) o.on = 0; delete c.wear[q]; };
-  drop(k); const p = PLACES[k]; for (const q of Object.keys(c.wear)) if (p !== 'Neck' && PLACES[q] === p) drop(q); if (p === 'Body') for (const q of Object.keys(c.wear)) if (['Neck', 'Back', 'Paws'].includes(PLACES[q])) drop(q); if (['Neck', 'Back', 'Paws'].includes(p)) for (const q of ['onesie', 'apron']) if (c.wear[q]) drop(q); c.wear[k] = w.id; w.on = c.id; c.show = 'acc';
+  drop(k); const p = PLACES[k]; for (const q of Object.keys(c.wear)) if (p !== 'Neck' && PLACES[q] === p) drop(q); if (p === 'Body') for (const q of Object.keys(c.wear)) if (['Neck', 'Back', 'Paws'].includes(PLACES[q])) drop(q); if (['Neck', 'Back', 'Paws'].includes(p)) for (const q of ['onesie', 'apron']) if (c.wear[q]) drop(q); c.wear[k] = w.id; w.on = c.id;
 }
 function takeOff(c, k) { const w = G.wears.find(q => q.id === c.wear[k]); if (w) w.on = 0; delete c.wear[k]; }
-function setGear(c, slot, g) { if (c.gear[slot]) { const o = G.gear.find(q => q.id === c.gear[slot]); if (o) o.on = 0; c.gear[slot] = 0; } if (!g) return true; const other = G.gear.find(q => q.id === c.gear[1 - slot]); if (other && other !== g && GEARS[other.key].k === GEARS[g.key].k) return false; if (g.on) { const o = catBy(g.on); if (o) o.gear = o.gear.map(i => i === g.id ? 0 : i); } g.on = c.id; c.gear[slot] = g.id; return true; }
-const wornKeys = c => c.show === 'none' ? [] : c.show === 'gear' ? c.gear.map(i => G.gear.find(g => g.id === i)?.key).filter(Boolean) : Object.values(c.wear).map(i => G.wears.find(w => w.id === i)?.key).filter(Boolean);
+/* the hunt gear of a cat: one piece for each slot, and a piece fits only its own slot */
+const gearOf = (c, slot) => c.gear[slot] ? G?.gear.find(g => g.id === c.gear[slot]) : undefined, gearsOf = c => GEAR_SLOTS.map((_, i) => gearOf(c, i)).filter(Boolean);
+function setGear(c, slot, g) { if (g && g.slot !== slot) return false; const o = gearOf(c, slot); if (o) o.on = 0; c.gear[slot] = 0; if (!g) return true; if (g.on) { const q = catBy(g.on); if (q) q.gear = q.gear.map(i => i === g.id ? 0 : i); } g.on = c.id; c.gear[slot] = g.id; return true; }
+function bareGear(c) { GEAR_SLOTS.forEach((_, i) => setGear(c, i, null)); }
+/* all lines a cat wears, added up for each stat */
+const gearSum = c => { const o = { atk: 0, hp: 0, skill: 0, hit: 0, charge: 0 }; for (const g of gearsOf(c)) for (const [k, n] of g.rolls) o[k] += n; return o; };
+/* sells spare pieces. What a cat wears stays */
+function sellGear(l) { const s = l.filter(g => !g.on && G.gear.includes(g)), n = s.reduce((a, g) => a + sellPrice(g), 0); G.gear = G.gear.filter(g => !s.includes(g)); G.gold += n; return n; }
+const wornKeys = c => Object.values(c.wear).map(i => G.wears.find(w => w.id === i)?.key).filter(Boolean);
 
 /* ---------- hunts: levels, stats, score, pay ---------- */
 /* runs needed for each level: 5 at level 5, 13 at 10, 24 at 15 and 90 at 30 */
 const RUNS = (() => { const k = [[1, 0], [5, 5], [10, 13], [15, 24], [30, 90]], out = [0, 0]; for (let l = 2; l <= 30; l++) { const j = k.findIndex(q => q[0] >= l), [a, x] = k[j - 1], [b, y] = k[j], t = (l - a) / (b - a); out[l] = x + (y - x) * (l > 15 ? (t + t * t) / 2 : t); } return out; })();
 const levelOf = c => { let l = 1; while (l < 30 && c.xp >= RUNS[l + 1] - 1e-9) l++; return l; }, levelPart = c => { const l = levelOf(c); return l >= 30 ? 1 : (c.xp - RUNS[l]) / (RUNS[l + 1] - RUNS[l]); };
-const stars = g => g.stars > 1 ? g.stars - 1 : 0;
+/* gear counts in percent of what the cat has by itself, so a cat with much HP and little attack gains much from HP lines and little from attack lines */
 function statsOf(c) {
-  const st = pointsOf(c), l = levelOf(c); return st.map((r, i) => { let v = 70 + 10 * r + (l - 1) * (1.25 + .75 * r) * (i === 3 ? .2 : 1); if (c.lean[0] === i) v *= 1.05; if (c.lean[1] === i) v *= .95; let more = 0; for (const id of c.gear) { const g = G?.gear.find(q => q.id === id); if (g) for (const [s, n] of g.rolls) if (s === i) more += n + stars(g); } return v * (1 + more / 100); });
+  const st = pointsOf(c), l = levelOf(c), more = gearSum(c); return st.map((r, i) => { let v = 70 + 10 * r + (l - 1) * (1.25 + .75 * r) * (i === 3 ? .2 : 1); if (c.lean[0] === i) v *= 1.05; if (c.lean[1] === i) v *= .95; return v * (1 + more[OLD_STATS[i]] / 100); });
 }
 const RANKS = [['S', 50000], ['A', 35000], ['B', 20000], ['C', 10000], ['D', 0]], rankOf = n => RANKS.find(r => n >= r[1])[0], RANK_GOLD = { S: 160, A: 120, B: 80, C: 50, D: 30 }, RANK_GOLD1 = { S: 180, A: 135, B: 90, C: 60, D: 35 }, RANK_GOLD2 = { S: 200, A: 150, B: 100, C: 70, D: 40 };
 const scoreOf = (secs, target, lost, combo) => { const a = Math.max(0, Math.round(20000 + (target - secs) * 150)), b = Math.max(0, Math.round(20000 - lost * 200)), c = combo * 100; return { speed: a, damage: b, combo: c, total: a + b + c }; };
@@ -421,6 +428,7 @@ const HUNT_STAGES = { street: { n: 'Street', boss: 'pigeon', bossN: 'Delinquent 
   lawn: { n: 'Park lawn', boss: 'goose', bossN: 'General Goose', lv: [23, 30], to: 25, waves: [23, 23, 24, 24, 25], bossLv: 25, target: 420, piece: 'general', pay: 1.3 } };
 const BOSS_STATUE = { pigeon: 'statue1', bandit: 'statue2', ratking: 'statue3', crazyfrog: 'statue4', sergeant: 'statue5', goose: 'statue6' };
 const stageOpen = k => k === 'street' || G.hunt.cleared.some(q => HUNT_STAGES[q]?.next === k);
+const GEAR_DROPS = { second: .5, rare: .6, epic: .35, unique: .2, sure: 6, legendary: .2, high: ['pond', 'woods', 'lawn'] };
 /* the end of a run. o = {stage, won, secs, lost, combo, waves, auto, called, left, downed}. Who leaves before any cat was knocked out gets everybody home safe */
 function finishRun(party, o, now, r = Math.random) {
   const S = HUNT_STAGES[o.stage], H = G.hunt, cats = party.map(catBy).filter(Boolean), out = { ...o, gold: 0, drops: [], xp: 0, score: { speed: 0, damage: 0, combo: 0, total: 0 }, rank: 'F' }; G.stats.hunts++;
@@ -431,20 +439,33 @@ function finishRun(party, o, now, r = Math.random) {
   out.score = scoreOf(o.secs, S.target, o.lost, o.combo); out.rank = rankOf(out.score.total); let g = S.pay ? Math.round(RANK_GOLD2[out.rank] * S.pay) : (S.gold || RANK_GOLD)[out.rank]; if (o.auto) g = Math.round(g / 2); else if (bonusLeft(now) > 0) { H.bonus--; g *= 2; out.bonus = 1; } if (o.extraGold) g += o.extraGold; G.gold += g; out.gold = g;
   if (!H.cleared.includes(o.stage)) { H.cleared.push(o.stage); out.first = 1; out.opens = S.next; G.house.store.push(BOSS_STATUE[S.boss]); }
   { const b = H.best[o.stage]; if (!b || out.score.total > b.score) { out.best = true; H.best[o.stage] = { score: out.score.total, rank: out.rank }; } /* an auto-hunt counts too. The gold frame is only for a hunt played by hand */ if (!o.auto && out.rank === 'S') H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), gold: 1 }; }
-  H.miss[S.boss] = (H.miss[S.boss] || 0) + 1; if (H.miss[S.boss] >= 6 || r() < .2) { H.miss[S.boss] = 0; out.drops.push({ gear: addGear(rollGear(S.piece, r)) }); H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), got: 1 }; }
-  if (r() < .2) { if (r() < .5) out.drops.push({ gear: addGear(rollGear(oneOf(Object.keys(GEARS).filter(k => !GEARS[k].boss), r), r)) }); else out.drops.push({ wear: addWear(oneOf(wearIds(1), r)) }); }
+  /* gear: a common piece for certain, better ones with luck. The boss gives its own Unique, by the sixth win at the latest, and with it the thing it wore */
+  const drop = grade => out.drops.push({ gear: addGear(rollGear(grade, Math.floor(r() * 4), r)) }), D = GEAR_DROPS;
+  H.miss[S.boss] = (H.miss[S.boss] || 0) + 1; if (H.miss[S.boss] >= D.sure || r() < D.unique) { H.miss[S.boss] = 0; out.drops.push({ gear: addGear(rollBoss(S.boss, r)) }, { wear: addWear(S.piece) }); H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), got: 1 }; }
+  if (D.high.includes(o.stage) && r() < D.legendary) drop(GR.legendary); if (r() < D.epic) drop(GR.epic); if (r() < D.rare) drop(GR.rare); if (r() < D.second) drop(GR.common); drop(GR.common);
+  if (r() < .1) out.drops.push({ wear: addWear(oneOf(wearIds(1), r)) });
   if (r() < .12) { const l = ['feather', 'ball', 'yarn', 'spring', 'mouse'].filter(t => !G.toys.includes(t)); if (l.length) { const t = oneOf(l, r); G.toys.push(t); out.drops.push({ toy: t }); } }
   return out;
 }
-/* spare boss pieces make one better: 2, 4, 6 and 8 for the four stars */
-const starCost = g => g.stars * 2, spares = g => G.gear.filter(q => q !== g && q.key === g.key && !q.on);
-function addStar(g) { if (!GEARS[g.key].boss || g.stars >= 5) return false; const s = spares(g).sort((a, b) => a.stars - b.stars).slice(0, starCost(g)); if (s.length < starCost(g)) return false; G.gear = G.gear.filter(q => !s.includes(q)); g.stars++; return true; }
-function gearStock(now) { const d = dayKey(now); if (G.gearDay !== d) { G.gearDay = d; const r = seeded(d + G.made % 9999), l = Object.keys(GEARS).filter(k => !GEARS[k].boss); G.gearStock = l.map(k => rollGear(k, r)); } return G.gearStock; }
+/* four Rare pieces a day in the pet shop, one for each slot */
+function gearStock(now) { const d = dayKey(now); if (G.gearDay !== d) { G.gearDay = d; const r = seeded(d + G.made % 9999); G.gearStock = GEAR_SLOTS.map((_, i) => rollGear(GR.rare, i, r)); } return G.gearStock; }
 /* a very satisfied cat learns a little on its own, once a day */
 function dailyXp(now) { for (const c of homeCats()) if (content(c) && c.gladDay !== dayKey(now)) { c.gladDay = dayKey(now); c.xp = Math.min(RUNS[30], c.xp + .1); } }
 
 /* ---------- saves ---------- */
 /* every new version adds what an old save does not have yet, so no cat is ever lost */
+/* from before hunt gear had colours. Each old piece is a thing to wear now, and beside it comes a new piece in the same place on the same cat: Rare for a plain one, the Unique of its boss for the others, with what it did before. More than one star gives the best rolls.
+   A cat keeps the look it had: with its gear shown it still wears that, and with nothing shown it wears nothing. What it takes off is in the wardrobe. This runs once */
+function newGear(s) {
+  const cats = [...s.cats, ...(s.given || []).map(g => g?.cat)].filter(Boolean), old = (Array.isArray(s.gear) ? s.gear : []).filter(g => g && OLD_GEAR[g.key] !== undefined); s.wears ||= []; s.gear = []; s.nextItem = Math.max(s.nextItem || 1, ...old.map(g => g.id + 1), ...s.wears.map(w => w.id + 1));
+  for (const c of cats) { const had = Array.isArray(c.gear) ? c.gear : []; c.gear = [0, 0, 0, 0]; c.wear ||= {}; if (s.cats.includes(c) && (c.show === 'none' || c.show === 'gear' && had.some(i => old.some(g => g.id === i)))) { for (const w of s.wears) if (w.on === c.id) w.on = 0; c.wear = {}; } }
+  for (const o of old) {
+    const to = OLD_GEAR[o.key], boss = typeof to === 'string' && to, slot = boss ? BOSS_GEAR[boss].slot : to, grade = boss ? GR.unique : GR.rare, { from, to: top } = GRADES[grade], best = o.stars > 1, r = seeded(o.id * 7919 + 13), n = boss ? 2 : 3;
+    const lines = (o.rolls || []).filter(q => OLD_STATS[q[0]]).slice(0, n).map(([k]) => [OLD_STATS[k], from + Math.floor(r() * (top - from + 1))]), rolls = rollLines(slot, grade, n, r, lines).map(([k, v]) => [k, best ? top : v]), g = { id: o.id, slot, grade, rolls, on: 0, ...(boss ? { boss } : {}) }, w = { id: s.nextItem++, key: o.key, on: 0 }, c = o.on && s.cats.find(q => q.id === o.on);
+    s.gear.push(g); s.wears.push(w); if (!c) continue; { const q = c.gear[slot] && s.gear.find(q => q.id === c.gear[slot]); if (!q || !q.boss && boss) { if (q) q.on = 0; c.gear[slot] = g.id; g.on = c.id; } } /* two in one slot: the one of a boss stays on */ if (c.show === 'gear' && !c.wear[WEARS[o.key].k]) { c.wear[WEARS[o.key].k] = w.id; w.on = c.id; }
+  }
+  for (const c of cats) delete c.show; s.gearDay = 0; s.gearStock = []; s.gear4 = 1; s.gearNews = old.length;
+}
 function fixSave(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.cats) || !s.house) return null; const old = G; newGame(s.made || Date.now(), []); const base = G; G = old;
   const fill = (a, b) => { for (const k in b) { if (a[k] === undefined) a[k] = b[k]; else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) fill(a[k], b[k]); } return a; };
@@ -454,6 +475,9 @@ function fixSave(s) {
   if (!s.uses) { for (const f of s.house.items || []) if (f.use != null) f.use = f.use / 9 * LITTER_MAX; const now = s.last || Date.now(); for (const c of s.cats) if (c && c.potty == null) c.potty = c.moved > 1 && now - c.moved < 7 * DAY ? 0 : LEARNT; for (const c of [...(s.stock?.cats || []), ...(s.stray ? [s.stray.cat] : [])]) c.potty = 0; }
   /* from before Basic food came back: what was called basic is the chicken kibble of today, and there are more steps of quality */
   if (!s.foods) { const same = o => { if (o?.basic != null) { o.basicc = (o.basicc || 0) + o.basic; o.basic = 0; } }; same(s.food); for (const f of s.house.items || []) if (Array.isArray(f.load)) for (const l of f.load) if (l?.id === 'basic') l.id = 'basicc'; for (const q of Array.isArray(s.log) ? s.log : []) if (q.f === 'basic') q.f = 'basicc'; for (const c of [...s.cats, ...(s.given || []).map(g => g.cat)]) if (c) { if (c.ate?.basic) { c.ate.basicc = 1; delete c.ate.basic; } if (c.keep) c.keep = [0, 2, 3, 5][c.keep] || 2; } s.foods = 1; }
+  if (!s.gear4) newGear(s);
+  /* from before the calendar had tickets: a card that was begun remembers how far it was, see dayPrize() */
+  if (s.calendar && s.calendar.from === undefined) s.calendar.from = s.calendar.day || 0;
   if (s.set && s.set.buzz === undefined) s.set.buzz = s.set.calm ? 0 : 1; // vibration used to follow the movement setting
   /* from before the cafe had levels: every shift worked so far counts for one star, and the new places at work are filled if the old ones were */
   if (s.cafe && !s.cafe.got) { const c = s.cafe; c.stars = { shift: c.rounds || 0, pet: 0 }; c.got = {}; if (Array.isArray(c.work) && c.work.length >= [3, 4, 5, 6, 7][c.size]) for (const q of s.cats) if (q?.where === 'cafe' && c.work.length < CAFE[c.size].work && !c.work.includes(q.id)) c.work.push(q.id); }
@@ -462,7 +486,7 @@ function fixSave(s) {
   { const l = s.alley.filter(a => a.reg === undefined), n = REGULARS - s.alley.filter(a => a.reg).length; l.filter(a => !a.fed).sort((a, b) => a.since - b.since).slice(0, Math.max(0, n)).forEach(a => { a.reg = 1; a.wary = Math.max(1, a.wary); }); for (const a of l) a.reg ||= 0; }
   /* a stray that hid in the alley, from before food was held out on a hand, is one of the alley cats now and keeps its meals */
   if (s.stray && s.stray.place !== 'door') { const o = s.stray, t = s.last || Date.now(); s.alley.push({ ...alleyCat(o.cat, t), fed: Math.min(FEEDS, o.days || 0), at: o.days >= FEEDS ? t : 0 }); s.stray = null; s.strayAt = Math.max(s.strayAt || 0, t + 4 * DAY); }
-  s.cats = s.cats.filter(c => c && BREED_LIST[c.breed] && c.coat && Array.isArray(c.traits)); for (const c of s.cats) { fill(c, { name: '', where: 'home', food: 60, water: 60, dirt: 1.5, love: 50, badH: 0, today: {}, xp: 0, lean: [0, 1], gear: [0, 0], wear: {}, show: 'acc', care: 0, bond: 0 }); for (const k of ['food', 'water', 'dirt', 'love', 'xp']) if (!Number.isFinite(c[k])) c[k] = 50 * (k !== 'dirt' && k !== 'xp'); }
+  s.cats = s.cats.filter(c => c && BREED_LIST[c.breed] && c.coat && Array.isArray(c.traits)); for (const c of s.cats) { fill(c, { name: '', where: 'home', food: 60, water: 60, dirt: 1.5, love: 50, badH: 0, today: {}, xp: 0, lean: [0, 1], gear: [0, 0, 0, 0], wear: {}, care: 0, bond: 0 }); for (const k of ['food', 'water', 'dirt', 'love', 'xp']) if (!Number.isFinite(c[k])) c[k] = 50 * (k !== 'dirt' && k !== 'xp'); }
   /* cats from before gender, ages that move and slow love. The coat decides the gender, so it is the same every time */
   for (const c of [...s.cats, ...(s.stock.cats || []), ...(s.sale.cats || []), ...(s.stray ? [s.stray.cat] : []), ...s.alley.map(a => a.cat), ...(s.given || []).map(g => g.cat)]) { c.sex ||= sexFor(c, (c.coat.seed % 1000) / 1000); if (!Number.isFinite(c.age)) c.age = 3; c.since ||= s.made || s.last || Date.now(); c.know ??= c.open ? 1 : Math.min(.9, .3 * (c.care || 0)); if (c.know >= 1) c.open = true; c.heart ??= Math.min(6, Math.floor(c.care || 0)); c.glow ||= 0; c.mate ||= 0; c.palate ||= 1 + ((c.coat.seed || 0) * 31 + c.id * 7919) % 1e6; }
   /* cats from the arcade always have papers, and the Catalogue knows every breed that ever lived here */

@@ -118,3 +118,17 @@ recolour('pack', 'y', { o: 'y', r: 'R' }); recolour('pack', 'b', { o: 'b', r: 'b
 recolour('dried', 'y', { r: 'y', R: 'Y', y: 'r' }); recolour('dried', 'b', { r: 'b', R: 'k' }); recolour('feast', 'y', { r: 'o' }); recolour('feast', 'b', { r: 'b' });
 recolour('treat', 'y', { o: 'y', R: 'Y' }); recolour('treat', 'b', { o: 's', R: 'b' }); recolour('tuna', 'y', { b: 'y', y: 'r' }); recolour('tuna', 'r', { b: 'r' }); recolour('milk', 'g', { b: 'g' }); recolour('milk', 'y', { b: 'y' });
 recolour('soup', 'b', { r: 'b' }); recolour('soup', 'y', { r: 'y', y: 'w' }); recolour('puree', 'y', { r: 'y' }); recolour('puree', 'b', { r: 'b' }); recolour('puree', 'p', { r: 'p' });
+/* hunt gear: one picture for each slot, and a small head for each boss */
+Object.assign(ART, {
+  gclaws: ['..k...k...k.....', '.kwk.kwk.kwk....', '.kwk.kwk.kwk....', '.kwskkwskkwskk..', '..kwskkwskkwsk..', '..kwskkwskkwsk..', '...kkkkkkkkkkkk.', '..knnnnnnnnnnnnk', '..knyynnyynnyynk', '..knnnnnnnnnnnnk', '...kooooooooook.', '...kooooooooook.', '....kkkkkkkkkk..'],
+  gvest: ['..kkk....kkk..', '.kbbbk..kbbbk.', '.kbbbbkkbbbbk.', 'kkbbbbbbbbbbkk', 'kbkbbbbbbbbkbk', 'kbkbbBBBBbbkbk', 'kkkbbBwwBbbkkk', '..kbbBwwBbbk..', '..kbbBBBBbbk..', '..kyyyyyyyyk..', '..knnnyynnnk..', '..kbbbbbbbbk..', '..kbbbbbbbbk..', '...kkkkkkkk...'],
+  gcharm: ['...kkkkkk...', '..k......k..', '.k........k.', '.k........k.', '..k......k..', '...kkyykk...', '....kyyk....', '...kkkkkk...', '..ktwttttk..', '.ktwttttttk.', '.kttttttttk.', '.kttttttttk.', '..kttttttk..', '...kttttk...', '....kkkk....'],
+  gboots: ['.kkkkk..kkkkk.', '.kwwwk..kwwwk.', '.kkkkk..kkkkk.', '.krrrk..krrrk.', '.krrrk..krrrk.', '.krrrk..krrrk.', '.krrrkk.krrrkk', '.krrrrrkkrrrrk', '.krrrrwkkrrrwk', '.kkkkkkkkkkkkk', '.knnnnnknnnnnk', '.kkkkkkkkkkkkk'],
+  bpigeon: ['..kkkkk..', '.kbbbbbk.', 'kbbbbbbbk', 'kbwkbwkbk', 'kbkkbkkbk', 'kbbyyybbk', '.kGyyyvk.', '..kGvGk..', '...kkk...'],
+  bbandit: ['kk.....kk', 'kskkkkksk', 'ksssssssk', 'kkkkskkkk', 'kkwkskwkk', 'kkkkwkkkk', '.kwwkwwk.', '..kwwwk..', '...kkk...'],
+  bratking: ['.y..y..y.', '.yyyyyyy.', 'kkkkkkkkk', 'kpkssskpk', 'kkssssskk', '.kskskskk', '.kssssssk', '..kspskk.', '...kkk...'],
+  bcrazyfrog: ['.kk...kk.', 'kwwk.kwwk', 'kwkkkkwkk', 'kgggggggk', 'kgggggggk', 'kgkkkkkgk', 'kggrrrggk', '.kgggggk.', '..kkkkk..'],
+  bsergeant: ['..kkkkk..', '.kGGGGGk.', 'kGGGyGGGk', 'kkkkkkkkk', 'koooooook', 'kokoookok', 'koookoook', '.kowwwok.', '..kkkkk..'],
+  bgoose: ['..kkkkk..', '.kRRRRRk.', 'kRRyyyRRk', 'kkkkkkkkk', '.kwkwkwk.', '.kwwwwwk.', '.kyyyyyk.', '..kyyyk..', '...kkk...'],
+  tick: ['.......kk', '......kwk', 'kk...kwk.', 'kwk.kwk..', '.kwkwk...', '..kwk....', '...k.....']
+});

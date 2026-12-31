@@ -85,18 +85,40 @@ const WEARS = {
   barista: { n: 'Barista apron', k: 'apron', p: 0, tier: 6 }, barista2: { n: 'Berry barista apron', k: 'apron', p: 0, tier: 6 }, barista3: { n: 'Midnight barista apron', k: 'apron', p: 0, tier: 6 },
   moonbell: { n: 'Moon bell collar', k: 'collar', p: 0, tier: 6 }, moonbell2: { n: 'Rose moon bell collar', k: 'collar', p: 0, tier: 6 }, moonbell3: { n: 'Silver moon bell collar', k: 'collar', p: 0, tier: 6 }
 };
-/* hunt gear: two slots of different kinds. Plain pieces roll stats, boss pieces also have an effect */
-const GEARS = {
-  helmet: { n: 'Pot helmet', k: 'hat' }, goggles: { n: 'Night goggles', k: 'glasses' }, padded: { n: 'Padded collar', k: 'collar' }, fish: { n: 'Fish charm', k: 'charm' }, boxing: { n: 'Boxing mittens', k: 'mittens' }, snack: { n: 'Snack pack', k: 'backpack' }, spring: { n: 'Spring anklet', k: 'anklet' }, racer: { n: 'Racing ribbon', k: 'ribbon' },
-  cap: { n: 'Delinquent cap', k: 'hat', boss: 'pigeon', fx: 'The first hit on each enemy is stronger.', t: 'Worn by a bird who never once went to school.' },
-  bandana: { n: 'Bandit’s bandana', k: 'collar', boss: 'bandit', fx: 'Dashes hit harder.', t: 'Smells of fish, bins and freedom.' },
-  crown: { n: 'Bottle cap crown', k: 'hat', boss: 'ratking', fx: 'A hit also hurts the enemy closest to it.', t: 'Five rats fought over it. A cat won.' },
-  lily: { n: 'Lily pad hat', k: 'hat', boss: 'crazyfrog', fx: 'Hits fill this cat’s skill faster.', t: 'Still a bit wet. It croaks when you squeeze it.' },
-  whistle: { n: 'Sergeant’s whistle', k: 'charm', boss: 'sergeant', fx: 'Swipes hit harder.', t: 'One blow, and every squirrel in the park stands up straight.' },
-  general: { n: 'General’s hat', k: 'hat', boss: 'goose', fx: 'Enemies hurt this cat less.', t: 'Won in the great battle for the bread crusts.' }
+/* what bosses and old hunts left behind. These were hunt gear once and are only worn for looks now. Tier 7 and 8 are never drawn or dropped at random */
+Object.assign(WEARS, {
+  helmet: { n: 'Pot helmet', k: 'hat', p: 400, tier: 7 }, goggles: { n: 'Night goggles', k: 'glasses', p: 400, tier: 7 }, padded: { n: 'Padded collar', k: 'collar', p: 300, tier: 7 }, fish: { n: 'Fish charm', k: 'charm', p: 300, tier: 7 }, boxing: { n: 'Boxing mittens', k: 'mittens', p: 350, tier: 7 }, snack: { n: 'Snack pack', k: 'backpack', p: 450, tier: 7 }, spring: { n: 'Spring anklet', k: 'anklet', p: 300, tier: 7 }, racer: { n: 'Racing ribbon', k: 'ribbon', p: 300, tier: 7 },
+  cap: { n: 'Delinquent cap', k: 'hat', p: 0, tier: 8, boss: 'pigeon', t: 'Worn by a bird who never once went to school.' },
+  bandana: { n: 'Bandit’s bandana', k: 'collar', p: 0, tier: 8, boss: 'bandit', t: 'Smells of fish, bins and freedom.' },
+  crown: { n: 'Bottle cap crown', k: 'hat', p: 0, tier: 8, boss: 'ratking', t: 'Five rats fought over it. A cat won.' },
+  lily: { n: 'Lily pad hat', k: 'hat', p: 0, tier: 8, boss: 'crazyfrog', t: 'Still a bit wet. It croaks when you squeeze it.' },
+  whistle: { n: 'Sergeant’s whistle', k: 'charm', p: 0, tier: 8, boss: 'sergeant', t: 'One blow, and every squirrel in the park stands up straight.' },
+  general: { n: 'General’s hat', k: 'hat', p: 0, tier: 8, boss: 'goose', t: 'Won in the great battle for the bread crusts.' }
+});
+
+/* hunt gear. Each cat has four slots, and none of it is drawn on the cat. A piece is { id, slot, grade, rolls: [[stat, percent]], boss, on }.
+   odds: how likely each stat is in that slot. A stat is never there twice on one piece */
+const GEAR_SLOTS = [
+  { n: 'Claws', one: 'claws', art: 'gclaws', odds: { atk: 40, hit: 28, skill: 18, charge: 11, hp: 3 } }, { n: 'Vest', one: 'vest', art: 'gvest', odds: { hp: 45, charge: 22, skill: 18, hit: 12, atk: 3 } },
+  { n: 'Charm', one: 'charm', art: 'gcharm', odds: { skill: 36, charge: 34, hp: 14, atk: 8, hit: 8 } }, { n: 'Boots', one: 'boots', art: 'gboots', odds: { hit: 38, charge: 20, atk: 18, hp: 18, skill: 6 } }
+];
+const GEAR_STATS = { atk: 'Attack', hp: 'HP', skill: 'Skill damage', hit: 'Attack speed', charge: 'Charge speed' };
+/* from and to: the percent of one line. sell: what the shop gives for a spare one */
+const GRADES = [{ n: 'Common', from: 2, to: 3, sell: 1 }, { n: 'Rare', from: 4, to: 5, sell: 4 }, { n: 'Epic', from: 6, to: 7, sell: 10 }, { n: 'Unique', from: 8, to: 9, sell: 25 }, { n: 'Legendary', from: 10, to: 12, sell: 60 }];
+const GR = { common: 0, rare: 1, epic: 2, unique: 3, legendary: 4 };
+const BOSS_GEAR = {
+  pigeon: { n: 'Pigeon Claws', slot: 0, art: 'bpigeon', bossN: 'Delinquent Pigeon', fx: 'The first hit on each enemy is 60% stronger.' }, bandit: { n: 'Bandit Boots', slot: 3, art: 'bbandit', bossN: 'Old Bandit', fx: 'Dashes hit 40% harder.' }, ratking: { n: 'Rat King Claws', slot: 0, art: 'bratking', bossN: 'Rat King', fx: 'A hit also hurts the nearest enemy.' },
+  crazyfrog: { n: 'Crazy Frog Charm', slot: 2, art: 'bcrazyfrog', bossN: 'Crazy Frog', fx: 'The skill gauge fills 20% faster.' }, sergeant: { n: 'Sergeant Boots', slot: 3, art: 'bsergeant', bossN: 'Sergeant Squirrel', fx: 'Swipes hit 30% harder.' }, goose: { n: 'General Vest', slot: 1, art: 'bgoose', bossN: 'General Goose', fx: 'Enemies hurt this cat 15% less.' }
 };
-const GEAR_PRICE = 200, SELL_PRICE = 10, STATS = ['Attack power', 'HP', 'Skill power', 'Attack speed'];
-const rollGear = (key, r = Math.random) => { const boss = GEARS[key].boss, n = boss ? 2 : r() < .5 ? 1 : 2, left = [0, 1, 2, 3], rolls = []; for (let i = 0; i < n; i++) { const s = left.splice(Math.floor(r() * left.length), 1)[0], [a, b] = boss ? [6, 8] : n === 1 ? [6, 10] : [3, 5]; rolls.push([s, a + Math.floor(r() * (b - a + 1))]); } return { key, rolls, stars: boss ? 1 : 0 }; };
+/* n lines for a slot. have: lines that are there already */
+function rollLines(slot, grade, n, r = Math.random, have = []) { const { odds } = GEAR_SLOTS[slot], { from, to } = GRADES[grade], rolls = have.map(q => [...q]); while (rolls.length < n) { const left = Object.keys(odds).filter(k => !rolls.some(q => q[0] === k)); let at = r() * left.reduce((a, k) => a + odds[k], 0), k = left[left.length - 1]; for (const q of left) if ((at -= odds[q]) < 0) { k = q; break; } rolls.push([k, from + Math.floor(r() * (to - from + 1))]); } return rolls; }
+const rollGear = (grade, slot, r = Math.random) => ({ slot, grade, rolls: rollLines(slot, grade, 3, r) }), rollBoss = (boss, r = Math.random) => ({ slot: BOSS_GEAR[boss].slot, grade: GR.unique, boss, rolls: rollLines(BOSS_GEAR[boss].slot, GR.unique, 2, r) });
+const gearName = g => g.boss ? BOSS_GEAR[g.boss].n : `${GRADES[g.grade].n} ${GEAR_SLOTS[g.slot].one}`, gearWorth = g => g.rolls.reduce((a, q) => a + q[1], 0), sellPrice = g => GRADES[g.grade].sell;
+/* best first: the colour, then all lines together */
+const byBest = (a, b) => b.grade - a.grade || gearWorth(b) - gearWorth(a) || b.id - a.id;
+/* what the 14 pieces from before became: in which slot, and which stat was which */
+const OLD_GEAR = { helmet: 1, goggles: 0, padded: 1, fish: 2, boxing: 0, snack: 2, spring: 3, racer: 3, cap: 'pigeon', bandana: 'bandit', crown: 'ratking', lily: 'crazyfrog', whistle: 'sergeant', general: 'goose' }, OLD_STATS = ['atk', 'hp', 'skill', 'hit'];
+const GEAR_PRICE = 200, STATS = ['Attack power', 'HP', 'Skill power', 'Attack speed'];
 
 /* the house and the cafe */
 /* the house is one room. Each size is about twice as big as the one before; w and d count squares */

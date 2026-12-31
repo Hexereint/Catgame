@@ -3,9 +3,9 @@ ART.stamp = ART.paw.map(r => r.replaceAll('k', 'r')); ART.coinbag = ['...kk.kk..
 ART.catarm = ['....kkk....', '.kkkwwwkkk.', 'kwwkwwwkwwk', 'kwwkwwwkwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', 'kwwwwwwwwwk', ...Array(56).fill('.kwwwwwwwk.')];
 const CALENDAR = (() => {
   const TOP = ['#d9405a', '#8a5a3c', '#4c4279'], goods = k => FOODS[k] || DRINKS[k] || TREATS[k] || EXTRAS[k] || CARE[k] || TOYS[k];
-  const nameOf = p => p.k === 'gold' ? `${p.n} gold` : p.k === 'turn' ? p.n > 1 ? `${p.n} free capsule turns` : 'A free capsule turn' : `${p.n > 1 ? p.n + ' × ' : ''}${p.wear ? WEARS[p.k].n : PIECES_FOR_CATS[p.k] ? FURN[p.k].n : goods(p.k).n}`;
-  const whereIs = p => p.k === 'gold' ? '' : p.k === 'turn' ? 'Use it at the capsule arcade in town.' : p.wear ? 'It is in the wardrobe.' : PIECES_FOR_CATS[p.k] ? 'It is in the box at your door.' : TOYS[p.k] ? 'Find it under Play.' : p.n > 1 ? 'They are in your bag.' : 'It is in your bag.';
-  const picOf = p => p.k === 'gold' ? art(p.n > 100 ? 'coinbag' : 'coin') : p.k === 'turn' ? art('capsule') : p.wear ? pic('wear', p.k) : PIECES_FOR_CATS[p.k] ? pic('thing', p.k) : art(goods(p.k).art), ready = () => calendarNow(Date.now()).ready;
+  const nameOf = p => p.k === 'gold' ? `${p.n} gold` : p.k === 'turn' ? p.n > 1 ? `${p.n} gacha tickets` : 'A gacha ticket' : `${p.n > 1 ? p.n + ' × ' : ''}${p.wear ? WEARS[p.k].n : PIECES_FOR_CATS[p.k] ? FURN[p.k].n : goods(p.k).n}`;
+  const whereIs = p => p.k === 'gold' ? '' : p.k === 'turn' ? 'It is good for one capsule at the arcade in town.' : p.wear ? 'It is in the wardrobe.' : PIECES_FOR_CATS[p.k] ? 'It is in the box at your door.' : TOYS[p.k] ? 'Find it under Play.' : p.n > 1 ? 'They are in your bag.' : 'It is in your bag.';
+  const picOf = p => p.k === 'gold' ? art(p.n > 100 ? 'coinbag' : 'coin') : p.k === 'turn' ? art('ticket') : p.wear ? pic('wear', p.k) : PIECES_FOR_CATS[p.k] ? pic('thing', p.k) : art(goods(p.k).art), ready = () => calendarNow(Date.now()).ready;
   /* who presses the stamp today, and the colour of that paw */
   const helper = () => { const l = homeCats().filter(c => !c.stay && !onHunt(c)); return l.length ? oneOf(l, Math.random) : null; }, hex = n => '#' + n.toString(16).padStart(6, '0'), pawOf = c => hex(!c || c.coat.white ? 0xfbf2e4 : FURS[c.coat.fur]?.[1] ?? 0xe8d0ac);
   let busy = false;

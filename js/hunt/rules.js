@@ -1,6 +1,6 @@
 /* rules.js: the hunt without any drawing, so that the computer can play it too: in the background, and thousands of times as a test.
    newRun() starts a run, stepRun() moves it on by a moment, and R.ev lists what happened for whoever draws it. */
-const HUNT = { gravity: 4.1, launch: 9.4, cap: 10.4, zoomCap: 12.2, foeKick: 4.7, padKick: 5.9, slingKick: 5.4, near: .95, zoomies: 7, zoomBonus: 1.6, dashRest: 1.5, reach: 2, far: 3, stuck: 5, power: [8, 16, 24], box: 8, fall: 9, groups: 5, bite: { street: 1.6, alley: .8, sewers: .72, pond: .58, woods: .5, lawn: .4 }, breath: 2, start: 2.75 };
+const HUNT = { gravity: 4.1, launch: 9.4, cap: 10.4, zoomCap: 12.2, foeKick: 4.7, padKick: 5.9, slingKick: 5.4, near: .95, zoomies: 7, zoomBonus: 1.6, dashRest: 1.5, reach: 2, far: 3, stuck: 5, power: [8, 16, 24], box: 8, fall: 9, groups: 5, bite: { street: 1.6, alley: .9, sewers: 1.08, pond: .7, woods: .64, lawn: .52 }, below: { hit: .06, hp: .04 }, breath: 2, start: 2.75 };
 const FOES = { // hp, size, seconds between shots
   beetle: { n: 'Beetle', hp: 54, r: .2 }, moth: { n: 'Dust moth', hp: 40, r: .19, shoot: 4.4, fan: [0], hit: 5, fly: 1 }, burr: { n: 'Hedgehog', hp: 96, r: .24, shoot: 5.2, fan: [-.45, 0, .45], hit: 5, spike: 2 }, sparrow: { n: 'Sparrow', hp: 46, r: .19, hop: 1, shoot: 6, fan: [0], hit: 4, fly: 1 },
   rat: { n: 'Rat', hp: 64, r: .2, run: 1.5, bite: 5 }, roach: { n: 'Cockroach', hp: 44, r: .17, run: 2.4 }, frog: { n: 'Frog', hp: 80, r: .21, hop: 2, shoot: 4.6, fan: [-.2, .2], hit: 5 }, thief: { n: 'Gold thief', hp: 44, r: .2, bite: 0 },
@@ -31,13 +31,15 @@ function tableOf(L) {
 }
 function toLine(x, z, w) { const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], t = Math.max(0, Math.min(1, ((x - w.a[0]) * dx + (z - w.a[1]) * dz) / (dx * dx + dz * dz))), px = w.a[0] + dx * t, pz = w.a[1] + dz * t; return [px, pz, flat2(x - px, z - pz)]; }
 
-/* o = {stage, cats: [{id, st: [attack, hp, skill, speed], shape, skill}], auto, r} */
+/* o = {stage, cats: [{id, st: [attack, hp, skill, speed], shape, skill, lv, fx, charge, hits}], auto, r}. st has the gear in it. fx: the bosses whose gear it wears. charge and hits: percent from gear, for the skill gauge and for extra hits */
 function newRun(o) {
-  const cats = o.cats.map((c, i) => { const s = styleOf(c.shape), max = Math.round(100 * c.st[1] / 100 * (s.hp || 1)); return { ...c, i, s, max, hp: max, bounce: 29 * c.st[0] / 100 * (s.bounce || 1), swipe: 9.5 * c.st[0] / 100, every: .62 * 100 / c.st[3], sp: c.st[2] / 100, fill: s.fill || 1, charge: 0, x: 0, z: 0, yaw: Math.PI, cool: Math.random() * .4, v: 0, hurt: 0, box: null, boxes: 0, chain: 0, chainT: 0, fx: c.fx || [] }; });
+  const cats = o.cats.map((c, i) => { const s = styleOf(c.shape), max = Math.round(100 * c.st[1] / 100 * (s.hp || 1)); return { ...c, i, s, max, hp: max, bounce: 29 * c.st[0] / 100 * (s.bounce || 1), swipe: 9.5 * c.st[0] / 100, every: .62 * 100 / c.st[3], sp: c.st[2] / 100, fill: s.fill || 1, charge: 0, x: 0, z: 0, yaw: Math.PI, cool: Math.random() * .4, v: 0, hurt: 0, box: null, boxes: 0, chain: 0, chainT: 0, fx: c.fx || [], gain: 1 + (c.charge || 0) / 100, extra: (c.hits || 0) / 100, more: 0 }; });
   const R = { stage: o.stage, auto: !!o.auto, rnd: o.r || Math.random, cats, line: [...cats], level: -1, secs: 0, lost: 0, best: 0, combo: 0, meter: 0, pow: null, zoom: 0, zoomT: 0, dashT: 0, foes: [], shots: [], ev: [], state: 'aim', t: 0, gold: 0, up: false, ang: 0, vx: 0, vz: 0, path: [], buff: {}, id: 0, full: cats.reduce((a, c) => a + c.max, 0) };
   nextBoard(R); return R;
 }
 const stageLv = R => { const S = HUNT_STAGES[R.stage]; return R.level < S.waves.length ? S.waves[R.level] : S.bossLv; };
+/* how many levels the three cats are below an enemy, on average */
+const below = (R, L) => { const l = R.cats.filter(c => c.lv); return l.length ? Math.max(0, L - l.reduce((a, c) => a + c.lv, 0) / l.length) : 0; };
 const awake = R => R.line.filter(c => !c.box), lead = R => R.line.find(c => !c.box), bossOf = R => R.foes.find(e => e.T.boss), say2 = (R, ...e) => R.ev.push(e);
 function nextBoard(R, at) {
   R.level = at ?? R.level + 1; R.L = LAYOUTS[R.stage][R.level]; R.S = tableOf(R.L); R.foes = []; R.shots = []; R.group = 0; R.gapT = 0; R.combo = R.meter = 0; R.pow = null; R.wall = 0; R.boardT = R.idle = 0; R.panther = R.star = R.cones = R.hold = null; R.falling = []; R.claws = []; R.curse = null; for (const c of R.cats) c.flash = null;
@@ -48,7 +50,7 @@ const keepRun = R => ({ stage: R.stage, auto: R.auto, level: R.level, secs: R.se
 function openRun(o, k) { const R = newRun({ ...o, stage: k.stage, auto: k.auto }); Object.assign(R, { secs: k.secs, lost: k.lost, best: k.best, gold: k.gold || 0, zoom: k.zoom || 0 }); R.cats.forEach((c, i) => { const q = k.cats[i]; if (!q) return; c.hp = Math.max(1, Math.min(c.max, q.hp)); c.charge = q.charge; c.boxes = q.boxes; if (q.box) c.hp = Math.round(c.max / 2); }); nextBoard(R, Math.min(k.level, LAYOUTS[k.stage].length - 1)); return R; }
 function clearAt(R, x, z, r, foes = true) { if (Math.abs(x) > BOARD.half - r - .1 || z < BOARD.top + r + .1) return false; const S = R.S; if (S.round && z < -2.2 && flat2(x, z + 2.2) > 2.3 - r) return false; /* behind the round end no cat gets to it */ if (S.inside?.some(([a, b, w, h]) => Math.abs(x - a) < w && Math.abs(z - b) < h)) return false; for (const p of [...S.pads, ...S.pegs]) { if (!p.on && p.on !== undefined) continue; const w = p.slide ? 0 : flat2(p.x - x, p.z - z); if (p.slide ? Math.abs(p.z - z) < p.r + r + .05 && Math.abs(x) < p.slide + .4 : w < p.r + r + .07) return false; } for (const w of S.walls) if (toLine(x, z, w)[2] < w.r + r + .07) return false; if (S.wheel && flat2(S.wheel.x - x, S.wheel.z - z) < S.wheel.len + r + .1) return false; for (const p of S.pipes) if (flat2(p.x - x, p.z - z) < .5 || flat2(p.u - x, p.v - z) < .45) return false; if (foes) for (const e of R.foes) if (flat2(e.x - x, e.z - z) < e.T.r + r + (e.kind === 'ratking' ? 1.3 : .28)) return false; return true; }
 function openSpot(R, r, z0 = -4.2, z1 = -.1) { for (let i = 0; i < 90; i++) { const x = (R.rnd() - .5) * 4.5, z = z0 + R.rnd() * (z1 - z0); if (clearAt(R, x, z, r)) return [x, z]; } return [(R.rnd() - .5) * 2, -1 + R.rnd()]; }
-function newFoe(R, kind, x, z) { const T = FOES[kind], L = stageLv(R), k = 1 + .044 * (L - 1); return { id: ++R.id, kind, T, x, z, hx: x, hz: z, hp: T.hp * k, max: T.hp * k, hitK: (1 + .035 * (L - 1)) * HUNT.bite[R.stage], t: R.rnd() * 6, shootT: 1.5 + R.rnd() * 3, hopT: 2 + R.rnd() * 3, cool: 0, hurt: 0, stun: 0, dir: R.rnd() < .5 ? -1 : 1, yaw: 0, born: R.t }; }
+function newFoe(R, kind, x, z) { const T = FOES[kind], L = stageLv(R), D = below(R, L), k = (1 + .044 * (L - 1)) * (1 + D * HUNT.below.hp); return { id: ++R.id, kind, T, x, z, hx: x, hz: z, hp: T.hp * k, max: T.hp * k, hitK: (1 + .035 * (L - 1)) * HUNT.bite[R.stage] * (1 + D * HUNT.below.hit), t: R.rnd() * 6, shootT: 1.5 + R.rnd() * 3, hopT: 2 + R.rnd() * 3, cool: 0, hurt: 0, stun: 0, dir: R.rnd() < .5 ? -1 : 1, yaw: 0, born: R.t }; }
 /* a level has five groups of enemies, a boss calls his own */
 const moreGroups = R => !R.L.boss && R.group < HUNT.groups;
 function addGroup(R) { const g = R.L.foes[R.group % R.L.foes.length]; R.group++; for (const k of g) R.foes.push(newFoe(R, k, ...openSpot(R, FOES[k].r))); }
@@ -61,16 +63,16 @@ function power(R) { return (R.zoomT > 0 ? HUNT.zoomBonus : 1) * (R.pow ? 1.45 : 
 function strike(R, e, c, dmg, how = 'bounce', part) {
   if (e.hp <= 0 || e.gone) return; const bounce = how === 'bounce' || how === 'dash';
   if (c.s.chain && how !== 'curse') { c.chain = c.chainT > 0 ? Math.min(6, c.chain + 1) : 0; c.chainT = 1.5; dmg *= 1 + c.chain * c.s.chain; }
-  if (c.fx.includes('cap') && !e.capped && how !== 'curse') { e.capped = 1; dmg *= 1.6; } if (how === 'dash' && c.fx.includes('bandana')) dmg *= 1.4; if (c.pillow > 0 && how === 'bounce') { c.pillow--; dmg *= 2; }
+  if (c.fx.includes('pigeon') && !e.capped && how !== 'curse') { e.capped = 1; dmg *= 1.6; } if (how === 'dash' && c.fx.includes('bandit')) dmg *= 1.4; if (c.pillow > 0 && how === 'bounce') { c.pillow--; dmg *= 2; }
   dmg *= power(R) * (.88 + R.rnd() * .24) * (e.stun > 0 ? 1.1 : 1);
   if (e.kind === 'ratking') { const open = e.rats.filter(r => r.dizzy > 0).length > 1; if (part) { part.take += dmg; if (part.take > KING.dizzy * e.hitK && !(part.dizzy > 0)) { part.dizzy = 9; part.take = 0; say2(R, 'dizzy', part.i); } dmg *= .7; } else dmg *= open ? 1.7 : .35; }
   if (e.kind === 'pigeon' && (R.pow || how === 'dash' || how === 'skill') && !(e.blind > 0)) { e.blind = 4.5; e.calling = 0; say2(R, 'cap'); }
-  if (e.kind === 'sergeant' && R.foes.some(q => q.kind === 'squirrel' && !q.gone)) dmg *= .7; if (e.kind === 'goose' && e.way === 3) dmg *= 1.5; if (how === 'swipe' && c.fx.includes('whistle')) dmg *= 1.3;
+  if (e.kind === 'sergeant' && R.foes.some(q => q.kind === 'squirrel' && !q.gone)) dmg *= .7; if (e.kind === 'goose' && e.way === 3) dmg *= 1.5; if (how === 'swipe' && c.fx.includes('sergeant')) dmg *= 1.3;
   /* the curse works by itself: it fills no bar and counts for no combo */
   if (how === 'curse') { dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; say2(R, 'sting', e.x, e.z, dmg, e.T.r); if (e.hp <= 0) beaten(R, e); return; }
   dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; e.hurt = .16; R.combo++; R.idle = 0; R.meter++; R.best = Math.max(R.best, R.combo); const big = e.T.boss ? 1 : .38;
-  if (R.zoomT <= 0) R.zoom = Math.min(100, R.zoom + (bounce ? 4.2 : 1.3) * big * c.fill); c.charge = Math.min(100, c.charge + (bounce ? 5.5 : 2) * c.fill * (c.fx.includes('lily') ? 1.2 : 1));
-  const at = part ? ratAt(e, part.i) : [e.x, e.z]; say2(R, 'hit', at[0], at[1], dmg, bounce, e.T.r); if (c.fx.includes('crown') && how !== 'more') { const n = near(R, e.x, e.z, 1.6, e)[0]; if (n) strike(R, n, c, 9 * c.st[0] / 100, 'more'); }
+  if (R.zoomT <= 0) R.zoom = Math.min(100, R.zoom + (bounce ? 4.2 : 1.3) * big * c.fill); c.charge = Math.min(100, c.charge + (bounce ? 5.5 : 2) * c.fill * c.gain * (c.fx.includes('crazyfrog') ? 1.2 : 1));
+  const at = part ? ratAt(e, part.i) : [e.x, e.z]; say2(R, 'hit', at[0], at[1], dmg, bounce, e.T.r); if (c.fx.includes('ratking') && how !== 'more') { const n = near(R, e.x, e.z, 1.6, e)[0]; if (n) strike(R, n, c, 9 * c.st[0] / 100, 'more'); }
   if (e.T.hop === 1 && e.hp > 0 && !e.T.boss) e.hopT = Math.min(e.hopT, .12); if (e.hp <= 0) beaten(R, e);
 }
 const CURSE = { every: .5, foe: 7, boss: 8, jump: 26 };
@@ -79,7 +81,7 @@ function beaten(R, e) { e.hp = 0; e.gone = 1; say2(R, 'down', e.x, e.z, e.T.boss
 const near = (R, x, z, d, not) => R.foes.filter(e => !e.gone && e !== not && flat2(e.x - x, e.z - z) - e.T.r < d).sort((a, b) => flat2(a.x - x, a.z - z) - flat2(b.x - x, b.z - z));
 const ratAt = (e, i) => { const a = e.a + i * 1.2566; return [e.x + Math.sin(a) * KING.ring, e.z + Math.cos(a) * KING.ring]; };
 function wound(R, c, n, fall) {
-  if (c.box || R.buff.coat > 0 && !fall || c.hide > 0) { if (!c.box) say2(R, 'block', c.x, c.z); return; } if (c.wary && !fall) n *= .9; if (!fall && c.fx.includes('general')) n *= .85; n = Math.max(1, Math.round(n)); if (fall) n = Math.min(n, c.hp - 1); if (n <= 0) return; R.lost += Math.min(n, c.hp) / R.full * 100; c.hp -= n; c.hurt = .35; say2(R, 'ouch', c.x, c.z, n);
+  if (c.box || R.buff.coat > 0 && !fall || c.hide > 0) { if (!c.box) say2(R, 'block', c.x, c.z); return; } if (c.wary && !fall) n *= .9; if (!fall && c.fx.includes('goose')) n *= .85; n = Math.max(1, Math.round(n)); if (fall) n = Math.min(n, c.hp - 1); if (n <= 0) return; R.lost += Math.min(n, c.hp) / R.full * 100; c.hp -= n; c.hurt = .35; say2(R, 'ouch', c.x, c.z, n);
   if (c.hp <= 0) { c.hp = 0; intoBox(R, c); }
 }
 /* a cat without health hides in a cardboard box, which drops onto the board */
@@ -153,7 +155,7 @@ function physics(R, h) {
   if (R.wall > 0 && c.z > 4.05 && R.vz > 0) { c.z = 4.05; R.vz = -Math.max(7.5, R.vz); R.vx *= .8; say2(R, 'soft', c.x, c.z); }
   const last = R.path[0]; if (!last || flat2(c.x - last[0], c.z - last[1]) > .05) { R.path.unshift([c.x, c.z]); if (R.path.length > 60) R.path.pop(); }
 }
-function hitFoe(R, e, c, part) { e.cool = .16; act2(R, c, 'pounce', e); const dashing = R.dashLead > 0; R.dashLead = 0; strike(R, e, c, c.bounce * (dashing ? 1.3 : 1), dashing ? 'dash' : 'bounce', part); if (e.T.spike && c.skill !== 'slide') wound(R, c, e.T.spike * e.hitK); if (R.pow?.lv > 2 && !R.pow.wave) { R.pow.wave = 1; say2(R, 'ring', e.x, e.z, 1.5); for (const q of near(R, e.x, e.z, 1.5, e)) strike(R, q, c, c.bounce * .8, 'more'); } }
+function hitFoe(R, e, c, part) { e.cool = .16; act2(R, c, 'pounce', e); const dashing = R.dashLead > 0; R.dashLead = 0; strike(R, e, c, c.bounce * (dashing ? 1.3 : 1), dashing ? 'dash' : 'bounce', part); /* attack speed from gear: 20% is one more hit for every five times it touches an enemy */ if ((c.more += c.extra) >= 1) { c.more--; strike(R, e, c, c.bounce, 'bounce', part); } if (e.T.spike && c.skill !== 'slide') wound(R, c, e.T.spike * e.hitK); if (R.pow?.lv > 2 && !R.pow.wave) { R.pow.wave = 1; say2(R, 'ring', e.x, e.z, 1.5); for (const q of near(R, e.x, e.z, 1.5, e)) strike(R, q, c, c.bounce * .8, 'more'); } }
 /* Rat King turns like a wheel: five rats to hit, and a knot in the middle once two of them are dizzy */
 function king(R, e, c) { const r = BOARD.r; for (const p of e.rats) { const [x, z] = ratAt(e, p.i), ex = c.x - x, ez = c.z - z, d = flat2(ex, ez) || .001; if (d >= KING.r + r) continue; c.x = x + ex / d * (KING.r + r); c.z = z + ez / d * (KING.r + r); bounce2(R, ex / d, ez / d, .85, HUNT.foeKick); if (!(p.cool > 0)) { p.cool = .18; hitFoe(R, e, c, p); } return; } const ex = c.x - e.x, ez = c.z - e.z, d = flat2(ex, ez) || .001; if (d < e.T.r + r) { c.x = e.x + ex / d * (e.T.r + r); c.z = e.z + ez / d * (e.T.r + r); bounce2(R, ex / d, ez / d, .85, HUNT.foeKick + 1); if (e.cool <= 0) hitFoe(R, e, c); } }
 function boxHit(R, q) { q.box.left--; say2(R, 'thump', q.box.x, q.box.z); if (q.box.left <= 0) outOfBox(R, q); }

@@ -22,7 +22,7 @@ const WEAR_LOOK = {
   pawscarf: { m: 'scarf', c: 0xd9405a, d: 0xfbf2e4 }, pawscarf2: { m: 'scarf', c: 0x4c80a0, d: 0xfbf2e4 }, pawscarf3: { m: 'scarf', c: 0x5f9a55, d: 0xfbf2e4 }, barista: { m: 'apron', c: 0x4f7d58, d: 0xf3e2b8 }, barista2: { m: 'apron', c: 0xa83f5c, d: 0xfbd0d8 }, barista3: { m: 'apron', c: 0x3a4668, d: 0xf0c25a },
   moonbell: { m: 'moonbell', c: 0x4c4279, d: 0xf0c25a }, moonbell2: { m: 'moonbell', c: 0xb8486e, d: 0xf6dfa0 }, moonbell3: { m: 'moonbell', c: 0x2c2a40, d: 0xd9dcea }
 };
-const kindOf = k => (WEARS[k] || GEARS[k]).k, KIND_NAME = { hat: 'Hat', glasses: 'Glasses', collar: 'Collar', charm: 'Charm', mittens: 'Mittens', backpack: 'Backpack', anklet: 'Anklet', ribbon: 'Tail ribbon', onesie: 'Onesie', apron: 'Apron', cape: 'Cape', lantern: 'Tail lantern' };
+const kindOf = k => WEARS[k].k, KIND_NAME = { hat: 'Hat', glasses: 'Glasses', collar: 'Collar', charm: 'Charm', mittens: 'Mittens', backpack: 'Backpack', anklet: 'Anklet', ribbon: 'Tail ribbon', onesie: 'Onesie', apron: 'Apron', cape: 'Cape', lantern: 'Tail lantern' };
 const PIECE_ID = { hat: .97, glasses: .94, collar: .9, charm: .87, mittens: .84, backpack: .31, anklet: .27, ribbon: .23, onesie: .35, apron: .34, cape: .33, lantern: .29 };
 /* returns [bone, group] pairs. Points are given where the cat stands in its resting pose; b holds the breed's measures */
 function piece(key, b) {
