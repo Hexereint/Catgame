@@ -156,12 +156,13 @@ function pixelRenderer(canvas) {
       vec3 iris=vI,pupil=vL*.6,shine=vec3(1.,.98,.94);
       vec3 e=v<1.5?vL:v<2.5?iris:v<3.5?pupil:v<4.5?iris:v<5.5?iris*vec3(.8,.72,.7):v<6.5?(flip?iris:shine):v<7.5?(flip?shine:iris):v<8.5?(flip?pupil:shine):v<9.5?(flip?shine:pupil):v<10.5?mix(vL,vec3(.86,.68,.52),.5):iris*vec3(.6,.62,.72);
       gl_FragColor=vec4(e*mix(vec3(1.),tint,.6),see);}` });
+  let near2 = null; // the same squares, larger, for a camera right in front of a cat (close-face.js)
   const points = new THREE.Points(SG, face), ps = new THREE.Scene(); points.frustumCulled = false; ps.add(points); let shown = 0;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), clean), qs = new THREE.Scene(); quad.frustumCulled = false; qs.add(quad);
   // 30 degrees up and 45 round: floor and wall edges run exactly two pixels across for one down
   const dir = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), v3 = new THREE.Vector3(), q4 = new THREE.Quaternion();
   const self = {
-    gl, cam, catScale: 1, w: 8, h: 8, ppu: 40, back: back.value, tint: tint.value, right, up, dir, keep, // keep: leave one-pixel lettering and wires alone
+    gl, cam, catScale: 1, close: '', w: 8, h: 8, ppu: 40, back: back.value, tint: tint.value, right, up, dir, keep, // keep: leave one-pixel lettering and wires alone
     size(w, h) { self.w = w; self.h = h; gl.setSize(w, h, false); A.setSize(w, h); B.setSize(w, h); res.value.set(w, h); },
     /* look down from el radians above the floor, az radians round from the front */
     turn(el, az) { dir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)); right.set(Math.cos(az), 0, -Math.sin(az)); up.crossVectors(dir, right); },
@@ -176,6 +177,7 @@ function pixelRenderer(canvas) {
     snap(o) { const px = 1 / self.ppu, a = o.position.dot(right), b = o.position.dot(up); o.position.addScaledVector(right, Math.round(a / px) * px - a).addScaledVector(up, Math.round(b / px) * px - b); },
     /* faces: list of {node, breed, left, state, color, lid} */
     faces(list) { self.last = list; list = list.filter(f => !f.off);
+      const close = self.close && self.ppu > CLOSE.from; if (close) { near2 ||= closeMaterial(face.uniforms, face.vertexShader); near2.uniforms.st.value = closeSheet(self.close); } points.material = close ? near2 : face;
       const seen = self.ppu * self.catScale, size = seen < 60 ? 0 : seen < 88 ? 1 : 2;
       shown = 0;
       for (const f of list) {
@@ -184,7 +186,7 @@ function pixelRenderer(canvas) {
         if (face < .18) continue; f.node.getWorldPosition(v3); const z = -v3.clone().applyMatrix4(cam.matrixWorldInverse).z - near, p = v3.project(cam); if (Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1) continue; const i = shown++;
         SA.position.setXYZ(i, Math.floor((p.x + 1) / 2 * self.w), Math.floor((p.y + 1) / 2 * self.h), z);
         const st = f.nose ? +(face < .62) : face < .6 ? (f.state === 'shut' || f.state === 'relaxed' ? 3 : 1) : EYE_STATES.indexOf(f.state || 'open');
-        SA.cell.setXYZ(i, st, FACE_ROWS[f.nose ? 'nose' : f.breed] + (f.size ?? size), (f.nose ? side < 0 : f.left) ? 1 : 0); SA.col.setXYZ(i, f.color.r, f.color.g, f.color.b); if (f.lid) SA.lid.setXYZ(i, f.lid.r, f.lid.g, f.lid.b);
+        if (close) SA.cell.setXYZ(i, ...closeCell(f, face, self.ppu * self.catScale), 0); else SA.cell.setXYZ(i, st, FACE_ROWS[f.nose ? 'nose' : f.breed] + (f.size ?? size), (f.nose ? side < 0 : f.left) ? 1 : 0); SA.col.setXYZ(i, f.color.r, f.color.g, f.color.b); if (f.lid) SA.lid.setXYZ(i, f.lid.r, f.lid.g, f.lid.b);
       }
       for (const n in SA) SA[n].needsUpdate = true; SG.setDrawRange(0, shown);
     },
