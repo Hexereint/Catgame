@@ -55,25 +55,21 @@ function caption(word) {
 const TEXTS = [1, 1.15, 1.3];
 function applySet() { const s = G?.set || {}, t = TEXTS[s.text || 0], k = s.plain ? .78 : 1, r = document.documentElement; calm = !!s.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; r.style.setProperty('--ts', t * k); r.style.setProperty('--tn', s.plain ? .72 : 1); r.style.setProperty('--tt', k * (1 + (t - 1) * .4)); r.classList.toggle('plain', !!s.plain); r.classList.toggle('contrast', !!s.contrast); r.classList.toggle('calm', calm); r.classList.toggle('bigtext', !!s.text); mix(); refit(); }
 
-/* ---------- long cat names in small boxes: smaller letters first, then two lines. It looks at every new piece of the screen, so no screen has to ask for it ---------- */
-/* where names stand, and whether there is room for two lines */
-const NAME_BOXES = [['.colroll .chip>span', 2], ['.cattile>span', 2], ['.catlist button>span', 2], ['.slot>b', 2], ['.bench button>span', 2], ['.xp>span', 2], ['.wname h2', 1], ['.pc .nm', 1], ['.gtile em', 1], ['.wtray .card>b', 1]], nameInk = document.createElement('canvas').getContext('2d');
-/* how a name goes into a box: how big the letters are, and where it breaks (0: it stays on one line). A space is the best place for a break, unless one half gets much longer. wide(text) is the width at full size */
-function fitName(name, room, size, lines, wide) {
-  const one = Math.min(size, size * room / wide(name)); if (one >= size * (name.includes(' ') ? .85 : .62) || lines < 2 || name.length < 4) return { size: Math.floor(one * 2) / 2, at: 0 };
-  const cuts = []; for (let i = 2; i < name.length - 1; i++) cuts.push({ at: i, w: Math.max(wide(name.slice(0, i).trim()), wide(name.slice(i).trim())) * (name[i - 1] === ' ' ? 1 : 1.35) }); const c = cuts.sort((a, b) => a.w - b.w)[0], w = Math.max(wide(name.slice(0, c.at).trim()), wide(name.slice(c.at).trim())), two = Math.min(size, size * room / w);
-  return two > one * 1.1 ? { size: Math.floor(two * 2) / 2, at: c.at } : { size: Math.floor(one * 2) / 2, at: 0 };
-}
-function fitNames() {
-  for (const [where, lines] of NAME_BOXES) for (const e of stage.querySelectorAll(where)) {
-    const t = e.firstChild; if (t?.nodeType !== 3 || e.fitted === e.textContent) continue; const s = getComputedStyle(e), room = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 1; if (room < 8) continue;
-    const size = parseFloat(s.fontSize), name = t.data.trim(); nameInk.font = `${size}px ${s.fontFamily}`; const f = fitName(name, room, size, lines, q => nameInk.measureText(q).width); e.nameWas = name;
-    if (f.size < size) e.style.fontSize = f.size + 'px'; e.style.whiteSpace = 'nowrap'; e.classList.toggle('halved', !!f.at); if (f.at) { t.data = name.slice(0, f.at); const b = document.createElement('br'); t.after(b); b.after(name.slice(f.at)); } e.fitted = e.textContent;
-  }
+/* ---------- long cat names in small boxes: a name that does not fit waits, slides slowly to the left until its end shows, waits again and starts over ----------
+   It looks at every new piece of the screen, so no screen has to ask for it. With less movement on, such a name ends in dots */
+const NAME_BOXES = '.colroll .chip>span,.cattile>span,.catlist button>span,.slot>b,.bench button>span,.xp>span,.wname h2,.pc .nm,.gtile em,.wtray .card>b';
+const slidePlan = far => { const wait = 1600, go = far / 16 * 1000, ms = wait * 2 + go; return { ms, frames: [[0, 0], [0, wait / ms], [-far, (wait + go) / ms], [-far, 1]].map(([x, offset]) => ({ transform: `translateX(${x}px)`, offset })) }; };
+let slides = new Map(); // when each name started, so that it goes on where it was when the screen is drawn again
+function fitNames(again) {
+  for (const e of stage.querySelectorAll(NAME_BOXES)) { const t = e.firstChild; if (t?.nodeType !== 3 || !t.data.trim()) continue; const box = document.createElement('name-box'), run = document.createElement('name-run'); t.replaceWith(box); box.append(run); run.append(t); }
+  const all = [...stage.querySelectorAll('name-box')], fresh = all.filter(b => (again === true || b.far == null) && b.clientWidth); for (const b of fresh) { b.slide?.cancel(); b.slide = null; b.classList.remove('nameend'); }
+  for (const b of fresh) b.far = Math.max(0, Math.ceil(b.firstChild.getBoundingClientRect().width / APP.zoom - b.clientWidth - .5));
+  const now = document.timeline.currentTime ?? performance.now(), on = new Map(); for (const b of all) { if (!b.far) continue; const k = b.parentElement.tagName + b.parentElement.className + b.textContent, from = slides.get(k) ?? now; on.set(k, from); if (!fresh.includes(b)) continue; if (calm) { b.classList.add('nameend'); continue; } const p = slidePlan(b.far); b.slide = b.firstChild.animate(p.frames, { duration: p.ms, iterations: Infinity }); b.slide.startTime = from; }
+  slides = on;
 }
 /* the letters or the screen changed: measure again */
-function refit() { for (const [where] of NAME_BOXES) for (const e of stage.querySelectorAll(where)) { if (e.fitted == null) continue; if (e.classList.contains('halved') && e.fitted === e.textContent) { e.childNodes[2].remove(); e.childNodes[1].remove(); e.firstChild.data = e.nameWas; } e.fitted = null; e.style.fontSize = e.style.whiteSpace = ''; e.classList.remove('halved'); } fitNames(); }
-new MutationObserver(fitNames).observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); document.fonts?.addEventListener('loadingdone', refit);
+const refit = () => fitNames(true);
+new MutationObserver(() => fitNames()).observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); document.fonts?.addEventListener('loadingdone', refit);
 
 /* ---------- pictures of cats and things ---------- */
 const PIC = {};
