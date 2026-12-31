@@ -113,8 +113,7 @@ function pay(n) { if (G.gold < n) return false; G.gold -= n; return true; }
 function earnCafe(n) { const back = Math.min(G.cafe.debt, n); G.cafe.debt -= back; G.gold += n - back; return n - back; }
 
 /* ---------- food, water, litter ---------- */
-const waterFor = n => Math.round(Math.max(9, HOUSE[G.house.size].cats * 3) * n);
-const holders = k => G.house.items.flatMap(f => BOWLS[f.kind] ? [{ f, i: 0, ...BOWLS[f.kind], max: BOWLS[f.kind].k === 'food' ? BOWLS[f.kind].max : waterFor(BOWLS[f.kind].max) }] : f.kind === 'bowls' ? [{ f, i: 0, k: 'food', max: BOWL }, { f, i: 1, k: 'water', max: waterFor(1) }] : kindIs(f.kind) === 'feeder' ? [{ f, i: 0, k: 'food', max: Math.round((HOUSE[G.house.size].feeder || 12) * FEEDER_FOR[levelIs(f.kind)]), feeder: 1, many: 1, steady: 1 }] : []).filter(h => !k || h.k === k).map(h => { h.load = (h.f.load ||= [])[h.i] || null; return h; });
+const holders = k => G.house.items.flatMap(f => BOWLS[f.kind] ? [{ f, i: 0, ...BOWLS[f.kind] }] : f.kind === 'bowls' ? [{ f, i: 0, k: 'food', max: BOWL }, { f, i: 1, k: 'water', max: BOWLS.waterbowl.max }] : kindIs(f.kind) === 'feeder' ? [{ f, i: 0, k: 'food', max: FEEDER_FOR[levelIs(f.kind)], feeder: 1, many: 1, steady: 1 }] : []).filter(h => !k || h.k === k).map(h => { h.load = (h.f.load ||= [])[h.i] || null; return h; });
 /* puts packs in. Returns how many went in, or a reason */
 function pourIn(h, id) {
   const water = h.k === 'water', bag = water ? G.drink : G.food, free = water && id === 'water', L = h.f.load[h.i], left = L ? L.n : 0;
