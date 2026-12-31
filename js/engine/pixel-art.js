@@ -8,8 +8,11 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- palette: one row per material, columns = outline, shadow, mid, light, highlight ---------- */
-const PALETTE = { data: new Uint8Array(8 * 256 * 4), rows: new Map(), hex: {}, n: 1, tex: null };
-PALETTE.tex = new THREE.DataTexture(PALETTE.data, 8, 256, THREE.RGBAFormat);
+/* A row number is kept in the small buffer as red + 256 * the low seven bits of blue. The top bit of blue says "flat, no light on it".
+   ROWS must be a lot more than all colours in the game: when it was 256, a long visit used them all up, and late things got the wrong colour */
+const ROWS = 1024, ROW_OF = 'float rowOf(vec4 v){return floor(v.r*255.+.5)+256.*mod(floor(v.b*255.+.5),128.);}\n', asRow = (i, flat) => [`mod(${i}, 256.) / 255.`, `(floor(${i} / 256.) + ${flat ? '128.' : '0.'}) / 255.`];
+const PALETTE = { data: new Uint8Array(8 * ROWS * 4), rows: new Map(), hex: {}, n: 1, tex: null };
+PALETTE.tex = new THREE.DataTexture(PALETTE.data, 8, ROWS, THREE.RGBAFormat);
 PALETTE.tex.minFilter = PALETTE.tex.magFilter = THREE.NearestFilter;
 function shades(hexc) { // shadows lean violet, lights lean warm, as a pixel artist would pick them
   const c = new THREE.Color(hexc), mix = (k, toward, t) => c.clone().multiplyScalar(k).lerp(new THREE.Color(toward), t);
@@ -18,12 +21,12 @@ function shades(hexc) { // shadows lean violet, lights lean warm, as a pixel art
 function setRow(i, cols) { cols.forEach((c, k) => PALETTE.data.set([...['r', 'g', 'b'].map(q => clamp(c[q], 0, 1) * 255), 255], (i * 8 + k) * 4)); PALETTE.tex.needsUpdate = true; }
 function row(hexc) { // same colour, same row
   if (PALETTE.rows.has(hexc)) return PALETTE.rows.get(hexc);
-  if (PALETTE.n > 235) { // nearly full: borrow the closest colour there is
+  if (PALETTE.n > ROWS - 40) { // nearly full: borrow the closest colour there is
     let best = 1, bd = 1e9; const R = v => [v >> 16, v >> 8 & 255, v & 255], a = R(new THREE.Color(hexc).getHex()); for (const [h, i] of PALETTE.rows) { const b = R(new THREE.Color(h).getHex()), d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < bd) { bd = d; best = i; } } return best;
   }
   const i = PALETTE.n++; PALETTE.rows.set(hexc, i); PALETTE.hex[i] = hexc; setRow(i, shades(hexc)); return i;
 }
-const ownRow = c => { const i = PALETTE.n < 255 ? PALETTE.n++ : 254; setRow(i, Array(5).fill(new THREE.Color(c))); return i; }; // one flat colour that can change later
+const ownRow = c => { const i = PALETTE.n < ROWS - 1 ? PALETTE.n++ : ROWS - 2; setRow(i, Array(5).fill(new THREE.Color(c))); return i; }; // one flat colour that can change later
 
 /* ---------- materials write data, not colour ---------- */
 const RAMP = (() => { // plain light level, 0 to 1
@@ -33,19 +36,19 @@ const RAMP = (() => { // plain light level, 0 to 1
 const FAR_VIEW = { value: 0 }; // 1 when cats are small: use the simpler coat
 function dataMaterial(index, id, lit = true) {
   const m = lit ? new THREE.MeshToonMaterial({ gradientMap: RAMP, opacity: id }) : new THREE.MeshBasicMaterial({ opacity: id });
-  m.userData.row = index; const u = { value: index / 255 };
+  m.userData.row = index; const u = { value: index }, [r, b] = asRow('uRow', !lit);
   m.onBeforeCompile = s => {
     s.uniforms.uRow = u;
-    s.fragmentShader = 'uniform float uRow;\n' + s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `gl_FragColor = vec4(uRow, ${lit ? 'outgoingLight.g, 0.' : '1., 1.'}, opacity);`);
+    s.fragmentShader = 'uniform float uRow;\n' + s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `gl_FragColor = vec4(${r}, ${lit ? 'outgoingLight.g' : '1.'}, ${b}, opacity);`);
   };
   m.customProgramCacheKey = () => 'data' + lit; return m;
 }
 function coatMaterial(id, uDirt, uSway, uWet = { value: 0 }) { // uWet: 0 dry to 1 soaked. A wet coat lies flat, so the cat turns out to be very thin, and it goes dark in streaks
-  const m = new THREE.MeshToonMaterial({ gradientMap: RAMP, skinning: true, opacity: id }), mud = row(0x86684c);
+  const m = new THREE.MeshToonMaterial({ gradientMap: RAMP, skinning: true, opacity: id }), mud = row(0x86684c), [r, b] = asRow('own', false);
   m.onBeforeCompile = s => {
-    s.uniforms.uWet = uWet; s.uniforms.uDirt = uDirt; s.uniforms.uSway = uSway; s.uniforms.uFar = FAR_VIEW; s.uniforms.uMud = { value: mud / 255 };
+    s.uniforms.uWet = uWet; s.uniforms.uDirt = uDirt; s.uniforms.uSway = uSway; s.uniforms.uFar = FAR_VIEW; s.uniforms.uMud = { value: mud };
     s.vertexShader = 'attribute vec2 aRow; attribute float aDirt, aTip; uniform vec3 uSway; uniform float uFar, uWet; flat varying float vRow; varying float vDirt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += uSway * aTip - objectNormal * uWet * (.022 + .05 * aTip); vDirt = aDirt; vRow = uFar > .5 ? aRow.y : aRow.x;');
-    s.fragmentShader = 'uniform float uDirt, uMud, uWet; flat varying float vRow; varying float vDirt;\n' + s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'gl_FragColor = vec4(vDirt < uDirt ? uMud : vRow / 255., outgoingLight.g * (1. - uWet * (fract(vDirt * 5.) < .4 ? .75 : .3)), 0., opacity);');
+    s.fragmentShader = 'uniform float uDirt, uMud, uWet; flat varying float vRow; varying float vDirt;\n' + s.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `float own = floor((vDirt < uDirt ? uMud : vRow) + .5); gl_FragColor = vec4(${r}, outgoingLight.g * (1. - uWet * (fract(vDirt * 5.) < .4 ? .75 : .3)), ${b}, opacity);`);
   };
   m.customProgramCacheKey = () => 'coat'; return m;
 }
@@ -109,39 +112,39 @@ function pixelRenderer(canvas) {
   const vert = 'void main(){gl_Position=vec4(position.xy,0.,1.);}', pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader, depthTest: false, depthWrite: false });
   const ink = pass({ a: { value: A.texture }, d: { value: A.depthTexture }, r: res, span, crease }, `
     precision highp float;uniform sampler2D a;uniform highp sampler2D d;uniform highp vec2 r;uniform highp float span,crease;
-    vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
+    ${ROW_OF}    vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
     float Z(vec2 o){return texture2D(d,(gl_FragCoord.xy+o)/r).x*span;}
     bool same(float x,float y){return abs(x-y)<.02;}
     void main(){
       vec4 t=T(vec2(0.));float z=Z(vec2(0.));bool room=same(t.a,.5);
       vec2 o[4];o[0]=vec2(0.,-1.);o[1]=vec2(1.,0.);o[2]=vec2(-1.,0.);o[3]=vec2(0.,1.);
       // outline sits just outside cats and toys, so thin legs keep their colour
-      for(int i=0;i<4;i++){vec4 q=T(o[i]);if(q.a>.02&&!same(q.a,.5)&&!same(q.a,t.a)&&q.b<.5&&Z(o[i])<z-.03){gl_FragColor=vec4(q.r,0.,0.,q.a);return;}}
+      for(int i=0;i<4;i++){vec4 q=T(o[i]);if(q.a>.02&&!same(q.a,.5)&&!same(q.a,t.a)&&q.b<.5&&Z(o[i])<z-.03){gl_FragColor=vec4(q.r,0.,q.b,q.a);return;}}
       if(t.a<.02){gl_FragColor=vec4(0.);return;}
-      if(t.b>.5){gl_FragColor=vec4(t.r,2./8.,1.,t.a);return;}
+      if(t.b>.5){gl_FragColor=vec4(t.r,2./8.,t.b,t.a);return;}
       // average the light over the neighbourhood, then cut it into flat steps
       float L=0.,W=0.;
-      for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 p=vec2(float(x),float(y));vec4 q=T(p);if(same(q.a,t.a)&&abs(Z(p)-z)<.12&&(!room||q.r==t.r)){float w=(x==0?2.:1.)*(y==0?2.:1.);L+=q.g*w;W+=w;}}
+      for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 p=vec2(float(x),float(y));vec4 q=T(p);if(same(q.a,t.a)&&abs(Z(p)-z)<.12&&(!room||rowOf(q)==rowOf(t))){float w=(x==0?2.:1.)*(y==0?2.:1.);L+=q.g*w;W+=w;}}
       L/=max(W,1.);
       float s=room?(L<.05?1.:L<.6?2.:3.):(L<.2?1.:L<.74?2.:3.);
       // a phone may count depth in coarse steps, so a light edge also needs a change of light or colour beside it: a flat floor or wall can never get stripes
       float fold=0.,ridge=0.,turn=0.;
-      for(int i=0;i<4;i++){vec4 c=T(o[i]);float q=Z(o[i])-z;bool obj=same(c.a,t.a);if(abs(c.g-t.g)>.02||abs(c.r-t.r)>.002)turn=1.;if(obj&&q>(room?crease:max(.085,crease-.12)))fold=1.;if(T(o[i]).a<.02)fold=1.;ridge+=clamp(q,-.06,.06);}
+      for(int i=0;i<4;i++){vec4 c=T(o[i]);float q=Z(o[i])-z;bool obj=same(c.a,t.a);if(abs(c.g-t.g)>.02||rowOf(c)!=rowOf(t))turn=1.;if(obj&&q>(room?crease:max(.085,crease-.12)))fold=1.;if(T(o[i]).a<.02)fold=1.;ridge+=clamp(q,-.06,.06);}
       if(fold>.5)s=room?max(1.,s-1.):1.;
       else if(room&&turn>.5&&ridge>.05&&s>1.5)s=min(4.,s+1.);
-      gl_FragColor=vec4(t.r,s/8.,0.,t.a);}`);
+      gl_FragColor=vec4(t.r,s/8.,t.b,t.a);}`);
   const see = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, back = { value: new THREE.Color() };
   const clean = pass({ a: { value: B.texture }, d: { value: A.depthTexture }, pal: { value: PALETTE.tex }, st: { value: STAMP_TEX }, keep, r: res, span, tint, back, see }, `
     precision highp float;uniform sampler2D a,pal,st;uniform highp vec2 r;uniform float span,keep,see;uniform vec3 tint,back;
-    vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
-    bool eq(vec4 x,vec4 y){return abs(x.r-y.r)<.002&&abs(x.g-y.g)<.02;}
+    ${ROW_OF}    vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
+    bool eq(vec4 x,vec4 y){return rowOf(x)==rowOf(y)&&abs(x.g-y.g)<.02;}
     void main(){
       vec4 t=T(vec2(0.)),n[4];n[0]=T(vec2(1.,0.));n[1]=T(vec2(-1.,0.));n[2]=T(vec2(0.,1.));n[3]=T(vec2(0.,-1.));
       // a pixel that matches nothing around it joins its neighbours
       if((t.g>.06||t.a<.02)&&!(keep>.5&&t.b>.5)){float c=0.;for(int i=0;i<4;i++)if(eq(n[i],t))c++;
         if(c<.5){float best=0.;vec4 pick=t;for(int i=0;i<4;i++){if(n[i].g<.06||abs(n[i].a-t.a)>.02)continue;float m=1.;for(int j=0;j<4;j++)if(i!=j&&eq(n[i],n[j]))m++;if(m>best){best=m;pick=n[i];}}t=pick;}}
       if(t.a<.02){gl_FragColor=vec4(back,see);return;}
-      vec3 k=texture2D(pal,vec2((floor(t.g*8.+.5)+.5)/8.,(floor(t.r*255.+.5)+.5)/256.)).rgb;
+      vec3 k=texture2D(pal,vec2((floor(t.g*8.+.5)+.5)/8.,(rowOf(t)+.5)/${ROWS}.)).rgb;
       if(t.b<.5)k*=tint;
       gl_FragColor=vec4(k,see);}`); clean.transparent = true;
   /* faces are drawn last, as 8 by 8 squares, so any number of cats can have one */
