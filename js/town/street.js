@@ -12,8 +12,9 @@ const LOTS = [
   ['adopt', 6.0],
   ['road', 4.4],
   ['shop', 4.8],
-  ['house', 3.0, { n: 3, c: 0xe3cfa6, trim: 0xffffff, roof: 'tile', rc: 0x9c5b42, shut: 0x7a4a34 }],
   ['house', 4.0, { n: 4, c: 0xa8654a, trim: 0xe9dccb, roof: 'flat', rc: 0x7a4a34, balcony: 1, door: 0x3a4a44 }],
+  ['boutique', 4.4],
+  ['house', 3.0, { n: 3, c: 0xe3cfa6, trim: 0xffffff, roof: 'tile', rc: 0x9c5b42, shut: 0x7a4a34 }],
   ['arcade', 4.4],
   ['house', 2.8, { n: 2, c: 0xd9c2a0, trim: 0xffffff, roof: 'tile', rc: 0x6c6f80, door: 0x55804f }],
   ['groom', 4.2],
@@ -24,9 +25,9 @@ const LOTS = [
   ['house', 3.0, { n: 2, c: 0xb9c0a6, trim: 0xffffff, roof: 'tile', rc: 0x8e523b, door: 0x8d5a4a }],
   ['house', 3.4, { n: 4, c: 0xb08a78, trim: 0xefe3d2, roof: 'flat', rc: 0x6b4a42, shut: 0x6b5a72 }]
 ];
-const TOWN = { stray: { name: 'Cat alley', h: 4.7 }, vet: { name: 'Vet', h: 4.2 }, adopt: { name: 'Adoption', h: 4 }, shop: { name: 'Pet shop', h: 4.6 }, furn: { name: 'Furniture', h: 4 }, arcade: { name: 'Capsules', h: 4.2 }, groom: { name: 'Groomer', h: 4.2 }, cafe: { name: 'Cat cafe', h: 4.4 } };
+const TOWN = { stray: { name: 'Cat alley', h: 4.7 }, vet: { name: 'Vet', h: 4.2 }, adopt: { name: 'Adoption', h: 4 }, shop: { name: 'Pet shop', h: 4.6 }, boutique: { name: 'Boutique', h: 4.2 }, furn: { name: 'Furniture', h: 4 }, arcade: { name: 'Capsules', h: 4.2 }, groom: { name: 'Groomer', h: 4.2 }, cafe: { name: 'Cat cafe', h: 4.4 } };
 let STREET = 0; for (const l of LOTS) { l[3] = STREET + l[1] / 2; if (TOWN[l[0]]) Object.assign(TOWN[l[0]], { x: l[3], w: l[1], z: 0 }); STREET += l[1]; }
-const TOWN_ID = { vet: .1, adopt: .14, shop: .18, groom: .22, cafe: .26, stray: .3, furn: .12, arcade: .2 }, SIGN = .34, TOWN_TILT = .31;
+const TOWN_ID = { vet: .1, adopt: .14, shop: .18, groom: .22, cafe: .26, stray: .3, furn: .12, arcade: .2, boutique: .24 }, SIGN = .34, TOWN_TILT = .31;
 
 function buildTown(scene) {
   const T = builder(scene, 18), { box, cyl, ball, cut, put, at } = T, S = { id: SIGN };
@@ -104,6 +105,14 @@ function buildTown(scene) {
       box(2.86, 1.14, .08, white, -.66, .36, .02); box(2.7, .98, .1, glass, -.66, .44, .03, NC); box(2.7, .07, .14, 0xc99a62, -.66, .44, .06, NC); for (const [q, c, h] of [[-1.76, 0xe4576b, .42], [-1.38, 0xf0c25a, .3], [-1, 0x79ad6c, .46], [-.6, 0xe4576b, .28], [-.2, 0xf09a4c, .44], [.22, 0xf0c25a, .32]]) box(.27, h, .08, c, q, .5, .09, NC); box(.08, .98, .14, white, -.66, .44, .04, NC);
       door(1.48, .78, 1.3, 0xe4576b, { glass: 1 }); awning(0, 1.86, W + .1, 0xf0c25a, white, 11, .86); for (const q of [-1.72, 1.72]) win(q, 2.24, .56, .72, { f: white }); box(2.3, 1.12, .14, white, 0, 2.12, .1, S); cut(oval(.62, .33), .14, 0xf09a4c, .12, 2.68, .16, S); cut([[-.4, 0], [-.92, .34], [-.8, 0], [-.92, -.34]], .13, 0xe07f38, .1, 2.68, .16, S); box(.12, .12, .18, 0x3a2430, .48, 2.7, .2, S);
       box(.9, .42, .56, 0xc99a62, -1.6, 0, .9); for (const [x, c] of [[-1.85, 0xe4576b], [-1.6, 0xf0c25a], [-1.35, 0x7fb0a0]]) ball(.17, c, x, .46, .9); for (const q of [.42, .82]) { box(.36, .56, .28, 0xf6ead2, q, 0, .62); box(.38, .2, .3, 0xe4576b, q, .18, .62); } },
+    boutique(w) { // the cat boutique: cream and wine red, a big bow on the sign, a cat in a dress in the window
+      const c = 0xf6e6d4, d = 0xa63d5c, g = 0xf0c25a, W = w - .24; box(W, 3.0, 3, c, 0, 0, -1.5); box(W + .04, .4, .1, d, 0, 0, 0); box(W + .2, .22, .5, d, 0, 3.0, -.1); box(W + .24, .07, .54, g, 0, 3.2, -.1); box(W, .26, 2.8, 0x8a344e, 0, 3.12, -1.5); for (const q of [-1, 1]) box(.16, 2.6, .12, d, q * (W / 2 - .1), .4, .02);
+      box(2.5, 1.26, .08, g, -.66, .38, .02); box(2.36, 1.12, .1, glass, -.66, .45, .03, NC); box(2.36, .08, .16, 0xc99a62, -.66, .45, .07, NC);
+      box(.44, .5, .1, 0xb3263f, -1.3, .62, .1, NC); box(.5, .07, .11, white, -1.3, .6, .1, NC); ball(.17, 0xd98d4a, -1.3, 1.24, .06, NC); for (const q of [-1, 1]) cut([[-.07, 0], [.07, 0], [0, .15]], .08, 0xd98d4a, -1.3 + q * .1, 1.34, .08, NC); box(.24, .08, .1, g, -1.3, 1.4, .1, NC);
+      cyl(.03, .03, .34, white, -.62, .53, .08, NC); cyl(.2, .2, .04, 0x4a3b66, -.62, .86, .08, NC); cut([[-.12, 0], [.12, 0], [0, .36]], .08, 0x4a3b66, -.62, .88, .06, NC); for (const q of [-1, 1]) cut([[0, 0], [q * .24, .13], [q * .24, -.13]], .07, 0x5aa39b, .06, .86, .08, NC); box(.09, .13, .1, 0x3f8a8c, .06, .8, .09, NC);
+      door(1.36, .76, 1.3, d, { glass: 1, f: g }); awning(0, 1.84, W + .06, d, white, 11, .8); for (const q of [-1.6, 1.6]) win(q, 2.2, .5, .6, { f: d });
+      box(1.9, 1.0, .14, white, 0, 2.08, .1, S); for (const q of [-1, 1]) cut([[0, 0], [q * .68, .34], [q * .68, -.34]], .14, 0xe4576b, 0, 2.58, .16, S); for (const q of [-1, 1]) cut([[0, 0], [q * .1, -.42], [q * .38, -.36]], .12, 0xc23a50, 0, 2.58, .15, S); box(.24, .3, .2, 0xc23a50, 0, 2.43, .18, S);
+      pot(-1.86, .6, d, 0xf2b6c4); pot(1.98, .62, d, 0xf2b6c4); },
     furn(w) { // the furniture shop: green, a sofa and a lamp in the window, and no sign
       const c = 0x6f9a7c, d = 0x44705a, W = w - .3, plum = 0x9a5a78; box(W, 2.95, 3, c, 0, 0, -1.5); box(W + .04, .4, .1, d, 0, 0, 0); box(W + .2, .24, .5, d, 0, 2.95, -.1); box(W, .24, 2.8, 0x5a7f68, 0, 3.1, -1.5);
       box(2.7, 1.3, .08, white, -.6, .34, .02); box(2.54, 1.14, .1, glass, -.6, .42, .03, NC); box(2.54, .08, .16, 0xc99a62, -.6, .42, .07, NC); box(1.2, .24, .1, plum, -.85, .56, .1, NC); box(1.2, .3, .08, 0xb06f8e, -.85, .78, .09, NC); for (const q of [-1, 1]) box(.16, .42, .11, plum, -.85 + q * .6, .56, .11, NC); box(.05, .66, .06, ink, .3, .5, .1, NC); box(.34, .28, .1, 0xf7dfae, .3, 1.12, .1, NC); box(.24, .04, .08, ink, .3, .5, .1, NC);

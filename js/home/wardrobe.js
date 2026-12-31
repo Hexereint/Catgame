@@ -6,12 +6,12 @@
   /* name, the kinds of things that fit, its picture when it is empty, how the cat turns to show it, and where the dotted line ends: a bone and an offset */
   const SLOTS = [
     ['Head', ['hat'], 'hat', -.55, 'head', [0, .13, 0]], ['Face', ['glasses'], 'glasses', -.3, 'head', [0, .01, .08]], ['Collar', ['collar'], 'collar', -.5, 'neck', [0, 0, .06]], ['Charm', ['charm'], 'heart', -.4, 'neck', [0, -.09, .12]],
-    ['Tail', ['ribbon', 'lantern'], 'bowtie', -1.1, 't3', [0, 0, 0]], ['Back', ['backpack', 'cape'], 'pack2', -1.2, 'chest', [0, .1, -.06]], ['Body', ['onesie', 'apron'], 'onesie', -1.15, 'hips', [0, 0, .06]], ['Paws', ['mittens', 'anklet'], 'mitten', -.8, 'flF', [0, .02, 0]]
+    ['Tail', ['ribbon', 'lantern'], 'bowtie', -1.1, 't3', [0, 0, 0]], ['Back', ['backpack', 'cape'], 'pack2', -1.2, 'chest', [0, .1, -.06]], ['Body', ['onesie', 'apron', 'coat'], 'onesie', -1.15, 'hips', [0, 0, .06]], ['Paws', ['mittens', 'anklet'], 'mitten', -.8, 'flF', [0, .02, 0]]
   ].map(([n, kinds, art, yaw, bone, at]) => ({ n, kinds, art, yaw, bone, at }));
   const UNDER = ['Collar', 'Charm', 'Back', 'Paws'], slotOf = kind => SLOTS.find(s => s.kinds.includes(kind));
   let c = null, rig = null, room = null, sel = 'Head', gear = false, only = -1, sort = 0, marks = null, from = 'home', yaw = -.8, want = -.8, T = 0, hold = null, dots = null;
   const worn = s => { const k = s.kinds.find(k => c.wear[k]); return k && G.wears.find(w => w.id === c.wear[k]); };
-  const cover = () => worn(slotOf('onesie')), covered = s => UNDER.includes(s.n) && !worn(s) && cover(), low = t => t.toLowerCase(), others = () => from === 'hunt' ? HUNTS.team() : (from === 'cafe' ? cafeCats() : HOME.roster()).filter(q => !onHunt(q) && !q.stay);
+  const cover = () => worn(slotOf('onesie')), covers = (k, s) => COVERS[k]?.includes(PLACES[s.kinds[0]]), covered = s => { const o = !worn(s) && cover(); return o && covers(WEARS[o.key].k, s) ? o : null; }, low = t => t.toLowerCase(), others = () => from === 'hunt' ? HUNTS.team() : (from === 'cafe' ? cafeCats() : HOME.roster()).filter(q => !onHunt(q) && !q.stay);
   const back = () => from === 'hunt' ? APP.go('huntmenu', { choose: 1 }) : from === 'cafe' ? APP.go('room', { id: 'cafe', cat: c }) : APP.go('home', { cat: c });
 
   /* ---------- the buttons ---------- */
@@ -28,7 +28,7 @@
     const l = shown(), all = marks && G.gear.filter(g => marks.has(g.id)), m = all && all.filter(canSell), T = trashGear(), tsum = T.reduce((a, g) => a + sellPrice(g), 0), sum = m ? m.reduce((a, g) => a + sellPrice(g), 0) : 0, have = GRADES.map((q, i) => l.some(g => g.grade === i && canSell(g)));
     return `<div class="wtray box store"><div class="shead"><h3>Storage <small>${l.length} ${l.length === 1 ? 'piece' : 'pieces'}</small></h3><button type="button" class="btn alt" data-f="sort" aria-label="Sorted: ${SORTS[sort][0]}. Change">${SORTS[sort][0]}</button><button type="button" class="btn ${marks ? '' : 'alt'}" data-f="many" aria-pressed="${!!marks}" ${marks || G.gear.some(g => !g.on) ? '' : 'disabled'}>${marks ? 'Done' : 'Sell or sort'}</button></div>
       <div class="stabs" role="group" aria-label="Show">${['All', ...GEAR_SLOTS.map(q => q.n === 'Vest' || q.n === 'Charm' ? q.n + 's' : q.n)].map((n, i) => button(only === i - 1, 'only:' + (i - 1), '', n, n)).join('')}</div>
-      <div class="ggrid">${l.map(g => GEARUI.tile(g, marks?.has(g.id), !!marks)).join('') || `<p class="soft">${only < 0 ? 'No hunt gear yet. Every hunt you win brings some home.' : 'Nothing for this slot yet.'} The pet shop has four new pieces a day.</p>`}</div>
+      <div class="ggrid">${l.map(g => GEARUI.tile(g, marks?.has(g.id), !!marks)).join('') || `<p class="soft">${only < 0 ? 'No hunt gear yet. Every hunt you win brings some home.' : 'Nothing for this slot yet.'} The cat boutique has four new pieces a day.</p>`}</div>
       ${marks ? `<div class="sellbar"><span class="quick">${GRADES.map((q, i) => i < GR.unique && have[i] ? `<button type="button" class="g${i}" data-f="all:${i}">All ${q.n}</button>` : '').join('')}</span><button type="button" class="btn" data-f="trashout" ${T.length ? '' : 'disabled'}>${T.length ? `Sell trash<small>${T.length} for ${money(tsum)}g</small>` : 'No trash'}</button></div>
       <div class="sellbar two">${[['lock', 'Lock', 'Unlock'], ['trash', 'Trash', 'Not trash']].map(([k, on, off]) => `<button type="button" class="btn alt" data-f="set:${k}" ${(k === 'trash' ? all.some(g => !g.lock) : all.length) ? '' : 'disabled'}>${all.length && all.every(g => g[k]) ? off : on}</button>`).join('')}<button type="button" class="btn rose" data-f="sell" ${m.length ? '' : 'disabled'}>${m.length ? `Sell ${m.length} for ${money(sum)}g` : all.length ? 'These are locked' : 'Tap pieces to pick'}</button></div>` : ''}</div>`;
   }
@@ -47,11 +47,11 @@
   /* ---------- accessories ---------- */
   function tray() {
     const s = SLOTS.find(q => q.n === sel), on = worn(s), by = covered(s), keys = [...new Set(G.wears.map(w => w.key))].filter(k => s.kinds.includes(WEARS[k].k)), under = SLOTS.filter(q => UNDER.includes(q.n) && worn(q)).map(q => WEARS[worn(q).key].n);
-    const note = by ? `The ${low(WEARS[by.key].n)} covers this. It comes off when you put something on here.` : s.n === 'Body' && !on && under.length && keys.length ? `This takes off: ${low(under.join(', '))}.` : '';
+    const note = by ? `The ${low(WEARS[by.key].n)} covers this. It comes off when you put something on here.` : s.n === 'Body' && !on && under.length && keys.length ? `A onesie or apron takes off: ${low(under.join(', '))}.` : '';
     return `<div class="wtray box"><h3>${s.n}${note ? ` <small>${note}</small>` : ''}</h3><div class="roll">${button(!on, 'off', 'card', 'Nothing here', `${art('nothing', 'big')}<span>Nothing here</span>`)}${keys.map(k => {
       const l = G.wears.filter(w => w.key === k), mine = on?.key === k, free = l.filter(w => !w.on).length, o = !mine && !free && catBy(l[0].on), tag = o ? `on ${numbered(o)}` : free > 1 ? 'x' + free : '';
       return button(mine, 'wear:' + k, 'card', WEARS[k].n + (tag ? ', ' + tag : ''), `${pic('wear', k)}<span>${WEARS[k].n}</span>${tag ? `<b>${esc(tag)}</b>` : ''}`);
-    }).join('')}<button type="button" class="card more" data-f="shop">${art('coin', 'big')}<span>More in the pet shop</span></button></div></div>`;
+    }).join('')}<button type="button" class="card more" data-f="shop">${art('coin', 'big')}<span>More in the boutique</span></button></div></div>`;
   }
   function ui() {
     const U = $('ui'), was = U.contains(document.activeElement) && document.activeElement.dataset.f, list = U.querySelector('.roll,.ggrid'), at = list && list.dataset.at === where() ? [list.scrollLeft, list.scrollTop] : null, n = SLOTS.filter(worn).length, m = gearsOf(c).length, side = gear ? [[0, 1].map(gearHtml), [2, 3].map(gearHtml)] : [SLOTS.slice(0, 4).map(slotHtml), SLOTS.slice(4).map(slotHtml)];
@@ -65,7 +65,7 @@
   const face = () => { want = gear ? -.8 : SLOTS.find(q => q.n === sel).yaw; };
   function click(e) {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const [a, v] = (b.dataset.f || '').split(':');
-    if (a === 'back') return S.escape(); if (a === 'shop') return APP.go('room', { id: 'shop', tab: 1, kind: 'Accessories' });
+    if (a === 'back') return S.escape(); if (a === 'shop') return APP.go('room', { id: 'boutique', cat: c, kind: PLACES[SLOTS.find(s => s.n === sel).kinds[0]] });
     if (a === 'next') { const l = others(); return APP.go('wardrobe', { cat: l[(l.indexOf(c) + 1) % l.length], next: 1 }); }
     if (a === 'show') { gear = v === 'gear'; marks = null; sound('tap'); face(); return ui(); } if (gear) return gearClick(a, v); if (a === 'slot') sel = v;
     if (a === 'off') for (const k of SLOTS.find(s => s.n === sel).kinds) takeOff(c, k); if (a === 'bare') for (const k of Object.keys(c.wear)) takeOff(c, k);

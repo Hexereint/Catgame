@@ -1,0 +1,36 @@
+/* node tests/boutique.test.js : the cat boutique: what is on sale and when, what goes together on a cat, trying on, the four sets, and the new toys */
+const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert'), at = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const names = 'WEARS PLACES TOYS TIERS saleNow priceNow saleLeft clash tryKeys wornKeys addWear putOn takeOff catBy wearIds newGame makeCat fixSave advanceTo homeCats VENT vent vented KIBBLES cukesOf cukeNerve spooked towerAway draw MACHINES DAY HR'.split(' ').filter(n => n !== 'TIERS');
+const c = vm.createContext({ console, Math, Date }); vm.runInContext(['js/data/breeds.js', 'js/data/traits.js', 'js/data/goods.js', 'js/data/moments.js', 'js/core/sim.js', 'js/core/daily.js'].map(at).join('\n') + `\nthis.X = {${names.join(',')}, get G() { return G; }, set G(v) { G = v; }};`, c); const X = c.X;
+let n = 0; const test = (name, f) => { try { f(); n++; console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + e.message.split('\n')[0]); process.exitCode = 1; } };
+const T0 = +new Date(2026, 0, 5, 9), { DAY, HR } = X, start = (...l) => { X.G = null; X.newGame(T0, (l.length ? l : ['american', 'coon']).map(k => X.makeCat(k))); return X.G.cats[0]; }, when = (d, h, m = 0) => +new Date(2026, 0, 5 + d, h, m), same = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
+const wear = (q, ...l) => { for (const k of l) X.putOn(q, X.addWear(k)); return [...X.wornKeys(q)].sort().join(); };
+
+/* ---- the sale ---- */
+test('six accessories are on sale, each for another place, for 20 to 50% less', () => { start(); for (let d = 0; d < 400; d++) for (const h of [3, 15]) { const s = X.saleNow(when(d, h)); assert.equal(s.l.length, 6); assert.equal(new Set(s.l.map(k => X.PLACES[X.WEARS[k].k])).size, 6); for (const k of s.l) { const p = X.WEARS[k].p, q = X.priceNow(k, when(d, h)); assert(p > 0 && [20, 30, 40, 50].includes(s.off[k])); assert(q < p && q >= p * .5 - 5 && q <= p * .8 + 5 && q % 10 === 0, k + q); } } });
+test('the sale lasts twelve hours, stays the same after a reload, and then all of it changes', () => { start(); for (let d = 0; d < 60; d++) { const a = X.saleNow(when(d, 0)), b = X.saleNow(when(d, 12)); same(X.saleNow(when(d, 11, 59)), a); same(X.saleNow(when(d, 23, 59)), b); X.G = JSON.parse(JSON.stringify(X.G)); same(X.saleNow(when(d, 6)), a); assert(!b.l.some(k => a.l.includes(k)), 'twice in one day'); } });
+test('everything the boutique sells is on sale now and then', () => { start(); const seen = new Set(); for (let d = 0; d < 400; d++) for (const h of [1, 13]) for (const k of X.saleNow(when(d, h)).l) seen.add(k); same(Object.keys(X.WEARS).filter(k => X.WEARS[k].p && !seen.has(k)), []); });
+test('the time left counts down to noon and to midnight', () => { assert.equal(X.saleLeft(when(0, 9)), '3 h 0 min'); assert.equal(X.saleLeft(when(0, 11, 30)), '30 min'); assert.equal(X.saleLeft(when(0, 12)), '12 h 0 min'); assert.equal(X.saleLeft(when(0, 23, 59)), '1 min'); });
+test('what is not on sale costs what it always did', () => { start(); const s = X.saleNow(T0); for (const k in X.WEARS) if (!s.off[k]) assert.equal(X.priceNow(k, T0), X.WEARS[k].p); });
+
+/* ---- what goes together ---- */
+test('a raincoat leaves the hat and the boots on, and takes off what is on the neck and the back', () => { const q = start(); assert.equal(wear(q, 'rainhat', 'rainboots', 'pearls', 'batwings', 'raincoat'), 'rainboots,raincoat,rainhat'); assert.equal(wear(q, 'pearls'), 'pearls,rainboots,rainhat'); });
+test('a onesie also takes off the boots', () => { const q = start(); assert.equal(wear(q, 'witchhat', 'rainboots', 'pearls', 'ghost'), 'ghost,witchhat'); });
+test('each set can be worn as a whole', () => { const sets = {}; for (const k in X.WEARS) if (X.WEARS[k].set) (sets[X.WEARS[k].set] ||= []).push(k); same(Object.keys(sets), ['Rainy day', 'Pop star', 'Royal', 'Spooky']); for (const s in sets) { assert.equal(sets[s].length, 3); if (s !== 'Spooky') assert.equal(wear(start(), ...sets[s]), [...sets[s]].sort().join(), s); } });
+test('trying on follows the same rules as putting on, and changes nothing the cat has', () => {
+  const all = Object.keys(X.WEARS), r = l => l[Math.floor(Math.random() * l.length)]; for (let i = 0; i < 1500; i++) { const q = start(); let t = []; for (let j = 0; j < 5; j++) { const k = r(all); wear(q, k); t = X.tryKeys(t, k); } assert.equal([...t].sort().join(), [...X.wornKeys(q)].sort().join()); }
+  const q = start(); wear(q, 'rainhat'); const copy = { ...q, tryOn: X.tryKeys(X.wornKeys(q), 'tiara') }; same(X.wornKeys(copy), ['tiara']); same(X.wornKeys(q), ['rainhat']); assert.equal(X.G.wears.length, 1);
+});
+test('the sets are only for sale: no machine and no hunt gives them away', () => { for (const k in X.WEARS) if (X.WEARS[k].set) for (const t of [1, 2, 3, 4, 5]) assert(!X.wearIds(t).includes(k)); });
+
+/* ---- toys ---- */
+test('the new toys are in the shop for their prices', () => same(['cucumber', 'paperbag', 'kicker', 'bubbles', 'treatball', 'flopfish', 'balltower'].map(k => X.TOYS[k].p), [60, 30, 90, 120, 150, 220, 350]));
+test('a cucumber scares a shy cat most and a bold one least, and each time a little less', () => { const q = start(), p = t => { q.traits = [t, 'curious', 'vain', 'picky']; return X.cukeNerve(q, T0); }; delete q.cuke; assert(p('shy') > p('clever') && p('clever') > p('bold')); let was = 9; for (let i = 0; i < 6; i++) { const now = p('clever'); assert(now < was); was = now; X.spooked(q, T0); } assert(was < .35, was); });
+test('after some days the cucumber is scary again', () => { const q = start(); q.traits = ['clever', 'curious', 'vain', 'picky']; const a = X.cukeNerve(q, T0); X.spooked(q, T0); X.spooked(q, T0); assert(X.cukeNerve(q, T0) < a); assert.equal(X.cukeNerve(q, T0 + 5 * DAY), a); });
+test('the kicker pillow keeps a cat calm for three hours', () => { const q = start(); X.vent(q, T0); assert(X.vented(q)); X.G.last = T0 + 2.9 * HR; assert(X.vented(q)); X.G.last = T0 + 3.1 * HR; assert(!X.vented(q)); });
+test('cats play with the ball tower while you are away, but only when it stands on the floor', () => { const played = (toys, away) => { let k = 0; for (let i = 0; i < 12; i++) { start('american', 'coon', 'siamese'); X.G.toys = [...toys]; X.G.toysAway = [...away]; for (const q of X.G.cats) { q.food = q.water = 100; q.open = 1; } X.advanceTo(T0 + 8 * HR); k += X.G.log.filter(q => q.k === 'tower').length; } return k; }; assert(played(['balltower'], []) > 0); assert.equal(played(['balltower'], ['balltower']), 0); assert.equal(played([], []), 0); });
+
+/* ---- old saves ---- */
+test('a save from before the boutique keeps every piece, what the cats wear and all toys', () => { const q = start(); wear(q, 'wizard', 'bell', 'snow'); X.G.toys.push('ball', 'yarn'); const s = JSON.parse(JSON.stringify(X.G)); delete s.kibbles; delete s.kibbleDay; const g = X.fixSave(s); same(g.wears.map(w => w.key), ['wizard', 'bell', 'snow']); same([...X.wornKeys(g.cats[0])].sort(), ['bell', 'snow', 'wizard']); assert(g.toys.includes('ball') && g.toys.includes('yarn')); assert.equal(g.kibbles, X.KIBBLES); });
+
+console.log(n + ' passed');

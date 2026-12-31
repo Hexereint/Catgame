@@ -1,5 +1,5 @@
 /* town.js: walking along the main street, and the alley where strays eat from your hand */
-const TOWN_LIST = [['cafe', 'cafe'], ['shop', 'shop'], ['furn', 'couch'], ['vet', 'vet'], ['groom', 'groom'], ['adopt', 'adopt'], ['arcade', 'capsule'], ['stray', 'stray']];
+const TOWN_LIST = [['cafe', 'cafe'], ['shop', 'shop'], ['boutique', 'boutique'], ['furn', 'couch'], ['vet', 'vet'], ['groom', 'groom'], ['adopt', 'adopt'], ['arcade', 'capsule'], ['stray', 'stray']];
 const STREETS = {}; // the street and the alley are drawn once and kept
 (() => {
  let x = 12, vx = 0, tags = [], ptr = null, town = null, sel = '';

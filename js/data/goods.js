@@ -24,7 +24,9 @@ const EXTRAS = { // supplements: one cat, one day, one at a time
   oil: { n: 'Coat oil', p: 40, art: 'oil', t: 'Gets dirty half as fast today.' }, calm: { n: 'Calming treat', p: 40, art: 'treat', t: 'Starts fewer fights today.' }, vita: { n: 'Vitamins', p: 40, art: 'medicine', t: 'A filthy cat can’t make it dirty today.' }
 };
 const TOYS = { // move: how the cats take it
-  string: { n: 'String', p: 0, art: 'string' }, ball: { n: 'Ball', p: 40, art: 'ball', t: 'Rolls. Cats chase it.' }, yarn: { n: 'Yarn', p: 40, art: 'yarn', t: 'Soft, and rolls for ages.' }, mouse: { n: 'Toy mouse', p: 60, art: 'mouse', t: 'For pouncing.' }, wand: { n: 'Feather wand', p: 80, art: 'play', t: 'Every cat wants it.' }, feather: { n: 'Feather', p: 30, art: 'feather', t: 'Floats and drops.' }, spring: { n: 'Spring', p: 40, art: 'spring', t: 'Hops away when hit.' }, laser: { n: 'Laser pointer', p: 300, art: 'laser', t: 'The dot stays where you point it. Cats chase it, and strike at whatever it is on.' }, robo: { n: 'Moving mouse', p: 180, art: 'robo', t: 'Drives in circles or patrols the house. Hunters can’t resist.' }
+  string: { n: 'String', p: 0, art: 'string' }, ball: { n: 'Ball', p: 40, art: 'ball', t: 'Rolls. Cats chase it.' }, yarn: { n: 'Yarn', p: 40, art: 'yarn', t: 'Soft, and rolls for ages.' }, mouse: { n: 'Toy mouse', p: 60, art: 'mouse', t: 'For pouncing.' }, wand: { n: 'Feather wand', p: 80, art: 'play', t: 'Every cat wants it.' }, feather: { n: 'Feather', p: 30, art: 'feather', t: 'Floats and drops.' }, spring: { n: 'Spring', p: 40, art: 'spring', t: 'Hops away when hit.' }, laser: { n: 'Laser pointer', p: 300, art: 'laser', t: 'The dot stays where you point it. Cats chase it, and strike at whatever it is on.' }, robo: { n: 'Moving mouse', p: 180, art: 'robo', t: 'Drives in circles or patrols the house. Hunters can’t resist.' },
+  cucumber: { n: 'Cucumber', p: 60, art: 'cucumber', t: 'Put it behind a cat, and see how high it jumps. It scares the same cat less and less.' }, paperbag: { n: 'Paper bag', p: 30, art: 'paperbag', t: 'Cats hide in it and pounce on whoever walks past.' }, kicker: { n: 'Kicker pillow', p: 90, art: 'kicker', t: 'To hug and kick. A grumpy cat or a new stray starts fewer fights after it.' }, bubbles: { n: 'Bubble blower', p: 120, art: 'bubbles', t: 'Bubbles drift through the room, and cats jump to pop them.' },
+  treatball: { n: 'Treat ball', p: 150, art: 'treatball', t: 'Drops kibble while it rolls. Clever cats empty it fastest. Full again every day.' }, flopfish: { n: 'Floppy fish', p: 220, art: 'flopfish', t: 'Lies still until a cat touches it. Then it flops about.' }, balltower: { n: 'Ball tower', p: 350, art: 'balltower', t: 'Room for three cats at once. They also play with it while you are away.' }
 };
 const BRUSHES = { basic: { n: 'Basic brush', p: 0, art: 'brush' }, wide: { n: 'Wide comb', p: 150, art: 'comb', t: 'For long coats. The basic brush works half as well on them.' }, cloth: { n: 'Damp cloth', p: 0, art: 'cloth' } };
 const CARE = { litter: { n: 'Bag of litter', p: 30, art: 'litter', t: 'Enough to fill a litter box eight times.', x: 8 }, spray: { n: 'Pee spray', p: 40, art: 'spray', t: 'Ten squirts, for potty training.', x: 10 }, nip: { n: 'Catnip', p: 50, art: 'nip', t: 'Five pinches. Most cats go wild, then soft.', x: 5 } };
@@ -70,7 +72,7 @@ const HOME_KIND = k => ({ Storage: 'Shelves' })[k] || k, STORE_KINDS = [...Objec
 const groupOf = k => CAT_KINDS[kindIs(k = baseOf(k))] || HOME_KIND(PIECES_FOR_HOME[k]?.[1]) || (/^statue/.test(k) ? 'Statues' : { bowls: 'Food bowls', lamp: 'Lights', rug: 'Rugs' }[k] || 'Boxes');
 
 /* wearables: prices are in gold. place = where on the cat */
-const PLACES = { hat: 'Head', glasses: 'Face', collar: 'Neck', charm: 'Neck', backpack: 'Back', cape: 'Back', mittens: 'Paws', anklet: 'Paws', ribbon: 'Tail', lantern: 'Tail', onesie: 'Body', apron: 'Body' };
+const PLACES = { hat: 'Head', glasses: 'Face', collar: 'Neck', charm: 'Neck', backpack: 'Back', cape: 'Back', coat: 'Body', mittens: 'Paws', anklet: 'Paws', ribbon: 'Tail', lantern: 'Tail', onesie: 'Body', apron: 'Body' };
 const PLACE_ART = { Head: 'hat', Face: 'glasses', Neck: 'collar', Back: 'pack2', Paws: 'mitten', Tail: 'bowtie', Body: 'onesie' };
 const WEARS = {
   cloth: { n: 'Plain collar', k: 'collar', p: 100, tier: 1 }, beads: { n: 'Bead anklet', k: 'anklet', p: 120, tier: 1 }, pink: { n: 'Pink ribbon', k: 'ribbon', p: 150, tier: 1 }, bow: { n: 'Bow tie', k: 'collar', p: 200, tier: 1 }, bell: { n: 'Brass bell', k: 'charm', p: 200, tier: 1 }, knit: { n: 'Knit mittens', k: 'mittens', p: 250, tier: 1 },
@@ -83,6 +85,11 @@ const WEARS = {
   emberstripe: { n: 'Ember Stripe onesie', k: 'onesie', p: 5000, tier: 3 },
   stormmane: { n: 'Storm Mane onesie', k: 'onesie', p: 7000, tier: 3 },
   startail: { n: 'Star Tail', k: 'ribbon', p: 1200, tier: 2 },
+  /* four sets, sold by the piece. Tier 9 is only for sale in the cat boutique */
+  raincoat: { n: 'Yellow raincoat', k: 'coat', p: 1500, tier: 9, set: 'Rainy day' }, rainhat: { n: 'Rain hat', k: 'hat', p: 900, tier: 9, set: 'Rainy day' }, rainboots: { n: 'Rubber boots', k: 'mittens', p: 600, tier: 9, set: 'Rainy day' },
+  headphones: { n: 'Headphones', k: 'hat', p: 1800, tier: 9, set: 'Pop star' }, heartglass: { n: 'Heart glasses', k: 'glasses', p: 1000, tier: 9, set: 'Pop star' }, legwarmers: { n: 'Leg warmers', k: 'mittens', p: 800, tier: 9, set: 'Pop star' },
+  tiara: { n: 'Tiara', k: 'hat', p: 4000, tier: 9, set: 'Royal' }, pearls: { n: 'Pearl necklace', k: 'collar', p: 2000, tier: 9, set: 'Royal' }, royalcape: { n: 'Red velvet cape', k: 'cape', p: 6000, tier: 9, set: 'Royal' },
+  batwings: { n: 'Bat wings', k: 'backpack', p: 2200, tier: 9, set: 'Spooky' }, witchhat: { n: 'Witch hat', k: 'hat', p: 1000, tier: 9, set: 'Spooky' }, ghost: { n: 'Ghost onesie', k: 'onesie', p: 3000, tier: 9, set: 'Spooky' },
   goldbell: { n: 'Golden bell collar', k: 'collar', p: 10000, tier: 4 }, moth: { n: 'Moth wings', k: 'backpack', p: 15000, tier: 4 }, space: { n: 'Space suit', k: 'onesie', p: 20000, tier: 4 },
   nightcape: { n: 'Night sky cape', k: 'cape', p: 0, tier: 5 }, firefly: { n: 'Firefly lantern', k: 'lantern', p: 0, tier: 5 },
   /* only from the calendar, in another colour each time round */
