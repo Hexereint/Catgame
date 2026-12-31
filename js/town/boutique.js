@@ -1,10 +1,9 @@
-/* boutique.js: the cat boutique, for everything a cat can put on: accessories and hunt gear. The menu is sorted by the place on the cat.
+/* boutique.js: the cat boutique, for everything a cat wears for looks. Hunt gear is in the pet shop. The menu is sorted by the place on the cat.
    A tap on a piece puts it on the cat on the round stand, just to look (tryOn, see wornKeys in sim.js). Nothing is paid until Buy.
    What is on sale is decided by saleNow() in sim.js: six pieces, new at midnight and at noon. */
 const DRESS = Object.entries(WEARS).filter(q => q[1].p).map(([id, o]) => ({ id, n: o.n, p: o.p, set: o.set, place: PLACES[o.k] })).sort((a, b) => a.p - b.p);
 const DRESS_TALK = {
-  'On sale': 'Six pieces for less. At noon and at midnight I pick new ones!', Sets: 'Made to go together. You can buy each piece by itself.', All: 'Tap a piece, and your cat tries it on. Looking is free!', Head: 'Hats, crowns and one pair of headphones.', Face: 'Glasses. They never stay straight on a cat, but we try.', Neck: 'Collars and charms. A cat can wear one of each.', Back: 'Bags, wings and capes. One at a time, please.', Paws: 'Mittens, boots and warmers. Every cat walks funny in them at first.', Tail: 'Ribbons for the tail. It gets the last word, after all.', Body: 'Onesies and coats. A onesie covers neck, back and paws. A raincoat leaves the paws free.',
-  gear: 'Claws, vest, charm and boots, for the hunt. Four Rare pieces a day, one for each slot.', Claws: 'Claws are mostly for attack.', Vest: 'A vest is mostly for HP.', Charm: 'A charm is mostly for the skill.', Boots: 'Boots are mostly for speed.'
+  'On sale': 'Six pieces for less. At noon and at midnight I pick new ones!', Sets: 'Made to go together. You can buy each piece by itself.', All: 'Tap a piece, and your cat tries it on. Looking is free!', Head: 'Hats, crowns and one pair of headphones.', Face: 'Glasses. They never stay straight on a cat, but we try.', Neck: 'Collars and charms. A cat can wear one of each.', Back: 'Bags, wings and capes. One at a time, please.', Paws: 'Mittens, boots and warmers. Every cat walks funny in them at first.', Tail: 'Ribbons for the tail. It gets the last word, after all.', Body: 'Onesies and coats. A onesie covers neck, back and paws. A raincoat leaves the paws free.'
 };
 ROOMS.boutique = {
   name: 'Cat boutique', icon: 'boutique', hint: '“Come in! Your cat may try on anything.”', size: { side: 2.75, back: -3.2, front: 3.6 }, wall: 4.7,
@@ -26,8 +25,8 @@ ROOMS.boutique = {
     k.thing('rail', { x: 1.98, z: -2.2, w: 1.4, h: 2.1, label: 'Clothes rail: things for the body', tap: () => open('Body') }, B => {
       for (const q of [-.6, .6]) { B.box(.07, 1.95, .07, GOLD, q, 0, 0); B.box(.09, .07, .6, GOLD, q, 0, 0); } B.box(1.3, .07, .07, GOLD, 0, 1.92, 0);
       [[0xf2c53d, -.42], [0xf6f3ee, -.14], [0x86a95e, .14], [0xb3263f, .42]].forEach(([c, x], i) => { B.box(.03, .16, .03, INKY, x, 1.78, 0, NC); B.box(.2, .74, .46, c, x, 1.02, 0); B.box(.2, .3, .13, c, x, .82, -.17); B.box(.2, .3, .13, c, x, .82, .17); B.ball(.13, c, x, 1.8, 0); if (i === 3) B.box(.22, .08, .5, WHITE, x, 1.02, 0, NC); }); });
-    // the chest with hunt gear, on the left
-    k.thing('gear', { x: -2.02, z: -1.9, w: 1.2, h: 1.3, label: 'Hunt gear', tap: () => open('gear') }, B => { B.box(1.1, .92, .66, 0x4a5f7c, 0, 0, 0); B.box(1.18, .09, .74, oak, 0, .92, 0); for (const y of [.12, .5]) { B.box(.98, .32, .04, 0x5d7698, 0, y, .33, NC); B.box(.24, .06, .05, GOLD, 0, y + .14, .36, NC); } B.cyl(.12, .16, .06, GOLD, -.26, 1.01, 0); B.cut([[-.17, 0], [.17, 0], [.2, .34], [0, .27], [-.2, .34]], .12, 0x8b5a3c, -.26, 1.06, -.06); for (const q of [-.12, 0, .12]) B.put(new THREE.ConeGeometry(.045, .26, 6), STEEL, .26 + q, 1.14, 0, { rx: .3 }); B.box(.4, .08, .2, 0x6b4530, .26, 1.01, 0); });
+    // the drawers with collars and charms, on the left
+    k.thing('drawers', { x: -2.02, z: -1.9, w: 1.2, h: 1.3, label: 'Drawers: things for the neck', tap: () => open('Neck') }, B => { B.box(1.1, .92, .66, 0xbb5672, 0, 0, 0); B.box(1.18, .09, .74, oak, 0, .92, 0); for (const y of [.12, .5]) { B.box(.98, .32, .04, rose, 0, y, .33, NC); B.box(.24, .06, .05, GOLD, 0, y + .14, .36, NC); } B.box(.44, .1, .34, cream, -.27, 1.01, 0); B.put(new THREE.TorusGeometry(.13, .035, 7, 18), RED, -.27, 1.13, .02, { rx: Math.PI / 2.4 }); B.ball(.045, GOLD, -.27, 1.1, .16, NC); B.cyl(.09, .13, .06, WHITE, .27, 1.01, 0); B.cyl(.07, .1, .3, WHITE, .27, 1.06, 0); for (let i = 0; i < 9; i++) { const a = i * .7; B.ball(.032, 0xfffaf0, .27 + Math.sin(a) * .115, 1.17, Math.cos(a) * .115, NC); } B.ball(.05, 0x6fb7c9, .27, 1.13, .13, NC); });
     k.thing('counter', { x: -1.15, z: -.55, w: 1.9, h: 1, label: 'Counter: see everything for sale', tap: () => open() }, B => { B.box(1.8, .98, .7, wine, 0, 0, 0); for (let i = 0; i < 3; i++) B.box(.46, .6, .04, 0xbb5672, -.56 + i * .56, .18, .35, NC); B.box(1.94, .12, .86, oak, 0, .98, 0); B.box(.42, .3, .3, cream, .55, 1.1, 0); B.box(.07, .32, .32, RED, .55, 1.1, 0, NC); B.box(.44, .32, .07, RED, .55, 1.1, 0, NC); B.ball(.08, RED, .48, 1.46, 0); B.ball(.08, RED, .62, 1.46, 0); });
     const keeper = k.person('keeper', { x: -1.2, z: -1.4, k: 1.06, w: 1.5, h: 2.9, max: 62, top: 0x6f4a86, apron: cream, hair: 0x3a2a34, style: 'bun', skin: 0xf0c8a4, label: 'Tailor: see everything for sale', reach: [-.7, -.7], bend: [-.7, -.7], tap: () => open() });
     // the sale stand by the door
@@ -37,7 +36,7 @@ ROOMS.boutique = {
     T.box(.86, 1.9, .1, GOLD, .75, .04, -1.0, { rx: -.06 }); T.box(.7, 1.74, .12, 0xcfe6ee, .75, .12, -.99, { rx: -.06, cast: false }); T.box(.09, 1.1, .13, 0xe8f5f8, .6, .5, -.98, { rx: -.06, rz: -.3, cast: false });
 
     /* the cat on the stand is a copy, so nothing it tries on is its own */
-    let kind = 'All', gear = false, sel = null, tries = [], who = null, model = null, bought = null;
+    let kind = 'All', sel = null, tries = [], who = null, model = null, bought = null;
     const place = g => PLACES[WEARS[g].k], FACE = { Head: .1, Face: .05, Neck: .15, Back: 1.9, Paws: .5, Tail: 2.3, Body: 1.1 };
     function stand(c) {
       if (model) { model.show = model.on = false; dropRig(model.save); k.cats.splice(k.cats.indexOf(model), 1); k.things.splice(k.things.indexOf(model), 1); model = null; } who = c; if (!c) return;
@@ -45,43 +44,41 @@ ROOMS.boutique = {
     }
     const fit = () => { if (model) { model.save.tryOn = tries; wearNow(model.rig, model.save); } };
     this.wipe = () => { if (model) dropRig(model.save); model = null; }; stand((arg?.cat && DRESSING.all().includes(arg.cat) ? arg.cat : DRESSING.all()[0]) || null);
-    k.tick((dt, t) => { if (!model) return; const to = (sel && !gear ? FACE[sel.place] : .2) + (calm ? 0 : Math.sin(t * .7) * (sel ? .5 : .25)); model.yaw = calm ? to : lerp(model.yaw, to, 1 - Math.exp(-dt * 5)); });
-    const nextCat = async () => { const l = DRESSING.all(), c = l[(l.indexOf(who) + 1) % l.length]; await needCats([c]); if (!card.isConnected) return; const keep = sel; stand(c); if (keep && !gear) tries = tryKeys(tries, keep.id); fit(); draw(); };
+    k.tick((dt, t) => { if (!model) return; const to = (sel ? FACE[sel.place] : .2) + (calm ? 0 : Math.sin(t * .7) * (sel ? .5 : .25)); model.yaw = calm ? to : lerp(model.yaw, to, 1 - Math.exp(-dt * 5)); });
+    const nextCat = async () => { const l = DRESSING.all(), c = l[(l.indexOf(who) + 1) % l.length]; await needCats([c]); if (!card.isConnected) return; const keep = sel; stand(c); if (keep) tries = tryKeys(tries, keep.id); fit(); draw(); };
 
     let card = null, draw = () => {};
-    const GEARS = GEAR_SLOTS.map(s => s.n), TABS = ['On sale', 'Sets', 'All', 'Head', 'Face', 'Neck', 'Back', 'Paws', 'Tail', 'Body'], gears = () => gearStock(G.last).map(g => ({ id: 'gear' + g.slot, n: gearName(g), p: GEAR_PRICE, gear: g, place: GEAR_SLOTS[g.slot].n }));
+    const TABS = ['On sale', 'Sets', 'All', 'Head', 'Face', 'Neck', 'Back', 'Paws', 'Tail', 'Body'];
     function open(t) {
-      if (t === 'gear' || GEARS.includes(t)) { gear = true; kind = t === 'gear' ? 'All' : t; } else if (t) { gear = false; kind = TABS.includes(t) ? t : 'All'; }
+      if (t) kind = TABS.includes(t) ? t : 'All';
       const fresh = new Set(DRESS.filter(g => G.seen[g.id] === undefined && Object.keys(G.seen).length)); for (const g of DRESS) G.seen[g.id] = 1; sel = bought = null;
       game.menu(model || keeper, e => {
-        card = e; const head = el('header'), halves = el('div', 'pickrow halves'), tabs = el('div', 'tabs'), list = el('div', 'rlist'), foot = el('div', 'buyfoot'); head.append(el('h2', '', 'Cat boutique'), el('button', 'close', 'Close', game.unlook)); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Categories');
-        for (const [n, i, on] of [['Accessories', 'hat', false], ['Hunt gear', 'gclaws', true]]) halves.append(el('button', '', art(i) + n, () => { gear = on; kind = 'All'; sel = bought = null; list.scrollTop = 0; draw(); })); card.append(head, halves, tabs, list, foot); let shown = '';
+        card = e; const head = el('header'), tabs = el('div', 'tabs'), list = el('div', 'rlist'), foot = el('div', 'buyfoot'); head.append(el('h2', '', 'Cat boutique'), el('button', 'close', 'Close', game.unlook)); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Categories');
+        tabs.append(...TABS.map(n => { const b = el('button', n === 'On sale' ? 'onsale' : '', n === 'On sale' ? art('star') + n : n, () => { kind = n; sel = bought = null; list.scrollTop = 0; draw(); }); b.dataset.k = n; return b; })); card.append(head, tabs, list, foot);
         const tile = (g, off) => {
-          const on = sel?.id === g.id, p = g.gear ? g.p : priceNow(g.id, G.last), less = p < g.p, have = g.gear ? 0 : G.wears.filter(w => w.key === g.id).length, b = el('button', 'good dress', `${g.gear ? GEARUI.pieceArt(g.gear) : pic('wear', g.id)}<span>${g.n}</span>${g.gear ? `<small>${GEARUI.text(g.gear)}</small>` : have ? `<small>You have ${have}</small>` : ''}<b>${less ? `<s>${money(g.p)}</s>` : ''}${gold(p)}</b>${less ? `<i class="saleoff">-${off[g.id]}%</i>` : ''}${!on && fresh.has(g) ? '<i class="fresh">New</i>' : ''}`, () => pick(g));
-          if (g.gear) b.className += ' g' + g.gear.grade; b.setAttribute('aria-pressed', !!on); b.setAttribute('aria-label', `${g.n}, ${g.place}, ${less ? `on sale, ${p} gold instead of ${g.p}` : p + ' gold'}`); return b;
+          const on = sel?.id === g.id, p = priceNow(g.id, G.last), less = p < g.p, have = G.wears.filter(w => w.key === g.id).length, b = el('button', 'good dress', `${pic('wear', g.id)}<span>${g.n}</span>${have ? `<small>You have ${have}</small>` : ''}<b>${less ? `<s>${money(g.p)}</s>` : ''}${gold(p)}</b>${less ? `<i class="saleoff">-${off[g.id]}%</i>` : ''}${!on && fresh.has(g) ? '<i class="fresh">New</i>' : ''}`, () => pick(g));
+          b.setAttribute('aria-pressed', !!on); b.setAttribute('aria-label', `${g.n}, ${g.place}, ${less ? `on sale, ${p} gold instead of ${g.p}` : p + ' gold'}`); return b;
         };
-        const pick = g => { bought = null; if (sel?.id === g.id) { if (!g.gear) tries = who ? tries.filter(q => q !== g.id) : []; sel = null; } else { sel = g; if (!g.gear) tries = tryKeys(tries, g.id); sound('pat'); } fit(); draw(); };
+        const pick = g => { bought = null; if (sel?.id === g.id) { tries = who ? tries.filter(q => q !== g.id) : []; sel = null; } else { sel = g; tries = tryKeys(tries, g.id); sound('pat'); } fit(); draw(); };
         const group = (n, l, off, extra) => { const h = el('h3', 'part', `${PLACE_ART[n] ? art(PLACE_ART[n]) : ''}${n}`); if (extra) h.append(extra); const g = el('div', 'goods'); g.append(...l.map(q => tile(q, off))); return [h, g]; };
         draw = said => {
-          const sale = saleNow(G.last), off = sale.off, show = sel && !sel.gear || bought && !bought.gear; [...halves.children].forEach((b, i) => b.setAttribute('aria-pressed', !!i === gear)); if (shown !== '' + gear) { shown = '' + gear; tabs.replaceChildren(...(gear ? ['All', ...GEARS] : TABS).map(n => { const b = el('button', n === 'On sale' ? 'onsale' : '', n === 'On sale' ? art('star') + n : n, () => { kind = n; sel = bought = null; list.scrollTop = 0; draw(); }); b.dataset.k = n; return b; })); }
+          const sale = saleNow(G.last), off = sale.off, show = sel || bought;
           /* the tailor talks until a piece is tried on, and then the cat is in the picture */
-          if (show && model && !said) game.talk(''); else game.talk(said || (sel?.gear ? `${GEARUI.text(sel.gear)} while hunting.` : DRESS_TALK[gear && kind === 'All' ? 'gear' : kind]), keeper);
+          if (show && model && !said) game.talk(''); else game.talk(said || DRESS_TALK[kind], keeper);
           for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.k === kind); const at = tabs.querySelector('[aria-pressed=true]'); if (at) tabs.scrollLeft = at.offsetLeft - tabs.offsetWidth / 2 + at.offsetWidth / 2;
           const top = list.scrollTop, out = [];
-          if (gear) { const l = gears(), mine = G.gear.filter(g => !g.grade && !g.on); q = l.filter(g => kind === 'All' || g.place === kind), best = kind !== 'All' && G.gear.filter(g => GEAR_SLOTS[g.slot].n === kind).sort(byBest)[0]; if (q.length) { const d = el('div', 'goods bygear'); d.append(...q.map(g => tile(g, {}))); out.push(d); } if (q.length < (kind === 'All' ? 4 : 1)) out.push(el('p', 'soft fact', 'Sold. New ones come at midnight.')); if (best) out.push(el('p', 'soft fact', `The best you have: ${gearName(best)}, ${GEARUI.text(best)}.`));
-            if (mine.length) out.push(el('button', 'btn alt', `Sell ${mine.length} spare Common ${mine.length === 1 ? 'piece' : 'pieces'} ${gold(mine.length * GRADES[0].sell)}`, () => { sellGear(mine); game.gold(); sound('coin'); draw(); })); }
-          else if (kind === 'On sale') { const d = el('div', 'goods'); d.append(...sale.l.map(id => tile(DRESS.find(g => g.id === id), off))); out.push(el('p', 'soft fact salefact', `${art('clock')}<span>New pieces in <b>${saleLeft(G.last)}</b></span>`), d); }
+          if (kind === 'On sale') { const d = el('div', 'goods'); d.append(...sale.l.map(id => tile(DRESS.find(g => g.id === id), off))); out.push(el('p', 'soft fact salefact', `${art('clock')}<span>New pieces in <b>${saleLeft(G.last)}</b></span>`), d); }
           else if (kind === 'Sets') for (const n of new Set(DRESS.filter(g => g.set).map(g => g.set))) { const l = DRESS.filter(g => g.set === n); out.push(...group(n, l, off, model && el('button', 'btn alt', 'Try all on', () => { bought = null; sel = l[l.length - 1]; for (const g of l) tries = tryKeys(tries, g.id); sound('pat'); fit(); draw(); }))); }
           else for (const p of kind === 'All' ? TABS.slice(3) : [kind]) out.push(...group(p, DRESS.filter(g => g.place === p), off));
           list.replaceChildren(...out); list.scrollTop = top; foot.hidden = !sel && !bought; foot.replaceChildren(); const pay = el('div', 'pay');
-          if (sel || bought) { const g = sel || bought, on = who && !g.gear && el('div', 'trying', `<span>${esc(numbered(who))} tries it on</span>`); if (on && sel) { if (DRESSING.all().length > 1) on.append(el('button', 'btn alt', 'Other cat', nextCat)); on.append(el('button', 'btn alt', 'Take off', () => { sel = null; tries = wornKeys(who); fit(); draw(); })); foot.append(on); } }
-          if (sel) { const p = sel.gear ? sel.p : priceNow(sel.id, G.last), short = p - G.gold, b = el('button', 'btn rose', short > 0 ? `${money(short)}g short` : `Buy ${gold(p)}`, buy); b.disabled = short > 0; pay.append(b); foot.append(pay); }
-          else if (bought) { foot.append(el('p', 'soft', bought.on ? `${esc(numbered(who))} wears it now. What a sight!` : bought.gear ? `Yours now: ${bought.n}. Look in your storage.` : `Yours now: ${bought.n}. Look in the Wardrobe.`)); if (who && !bought.gear && !bought.on) pay.append(el('button', 'btn rose', `Put it on ${esc(numbered(who))}`, () => { putOn(who, G.wears.find(w => w.id === bought.w)); sound('happy'); saveGame(); tries = wornKeys(who); fit(); for (let i = 0; i < 5; i++) game.fx('heart', model); bought.on = 1; draw(); })); if (pay.children.length) foot.append(pay); }
+          if (sel || bought) { const g = sel || bought, on = who && el('div', 'trying', `<span>${esc(numbered(who))} tries it on</span>`); if (on && sel) { if (DRESSING.all().length > 1) on.append(el('button', 'btn alt', 'Other cat', nextCat)); on.append(el('button', 'btn alt', 'Take off', () => { sel = null; tries = wornKeys(who); fit(); draw(); })); foot.append(on); } }
+          if (sel) { const p = priceNow(sel.id, G.last), short = p - G.gold, b = el('button', 'btn rose', short > 0 ? `${money(short)}g short` : `Buy ${gold(p)}`, buy); b.disabled = short > 0; pay.append(b); foot.append(pay); }
+          else if (bought) { foot.append(el('p', 'soft', bought.on ? `${esc(numbered(who))} wears it now. What a sight!` : `Yours now: ${bought.n}. Look in the Wardrobe.`)); if (who && !bought.on) pay.append(el('button', 'btn rose', `Put it on ${esc(numbered(who))}`, () => { putOn(who, G.wears.find(w => w.id === bought.w)); sound('happy'); saveGame(); tries = wornKeys(who); fit(); for (let i = 0; i < 5; i++) game.fx('heart', model); bought.on = 1; draw(); })); if (pay.children.length) foot.append(pay); }
           dressArt(card); drawPics(card); list.querySelector('.good[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
         }; draw();
       });
     }
-    function buy() { const g = sel; if (!g || !game.pay(g.gear ? g.p : priceNow(g.id, G.last))) return; sel = null; bought = { ...g }; if (g.gear) { G.gearStock = G.gearStock.filter(q => q !== g.gear); addGear(g.gear); } else bought.w = addWear(g.id).id; saveGame(); game.coin(g.gear || !model ? keeper : model); draw(); }
+    function buy() { const g = sel; if (!g || !game.pay(priceNow(g.id, G.last))) return; sel = null; bought = { ...g }; bought.w = addWear(g.id).id; saveGame(); game.coin(!model ? keeper : model); draw(); }
     this.enter = a => { game.mode({ button: 'Browse the boutique', wide: 1, go: () => open() }); if (a?.kind) open(a.kind); };
   },
   leave() { this.wipe?.(); }
