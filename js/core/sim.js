@@ -83,9 +83,10 @@ function makeCat(breed, o = {}, r = Math.random) {
   c.traits = rollTraits(c, r); c.sex = o.sex || sexFor(c, r()); c.age = o.age ?? (r() < .1 ? 14 + Math.floor(r() * 4) : 1 + Math.floor(r() * 11)); c.lean[1] = (c.lean[0] + 1 + Math.floor(r() * 3)) % 4; c.palate = 1 + Math.floor(r() * 1e6);
   if (o.moved == null && !BREED_LIST[breed].stray) c.moved = 1; return c;
 }
-/* every way a cat can become yours goes through here, so the Catalogue knows each breed the player ever had. 2: also as a Pedigree */
+/* every way a cat can become yours goes through here, so the Catalogue knows each breed the player ever had. 2: also as a Pedigree. It keeps each coat too, a pattern with a colour, also once the cat has moved away. White patches make no new coat */
 function joins(c) { G.cats.push(c); logBreed(G, c); }
-const logBreed = (s, c) => { s.dex[c.breed] = Math.max(s.dex[c.breed] || 0, c.ped ? 2 : 1); };
+const coatKey = c => `${c.breed}:${c.coat.pat}:${c.coat.fur}`, hadCoat = c => !!G.coats[coatKey(c)];
+const logBreed = (s, c) => { s.coats[coatKey(c)] = 1; s.dex[c.breed] = Math.max(s.dex[c.breed] || 0, c.ped ? 2 : 1); };
 const homeCats = () => G.cats.filter(c => c.where === 'home'), cafeCats = () => G.cats.filter(c => c.where === 'cafe'), catBy = id => G.cats.find(c => c.id === id);
 const onHunt = c => !!(G.run && G.run.party.includes(c.id));
 const houseRoom = () => HOUSE[G.house.size].cats - homeCats().length, cafeRoom = () => CAFE[G.cafe.size].cats - cafeCats().length;
@@ -93,7 +94,7 @@ const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
   G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0,
-    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
+    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, coats: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
   const b = findItem('bowls'); b.load = [{ id: 'basic', n: 0 }, { id: 'water', n: 0 }];
