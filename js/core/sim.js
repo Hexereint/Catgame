@@ -116,7 +116,7 @@ const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
   G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0, nip: 0, kibbles: 12, kibbleDay: '', fluff: [], robo: 'circle',
-    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, fair: now, seen: now, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, coats: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
+    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, fair: now, seen: now, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, coats: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
   const b = findItem('bowls'); b.load = [{ id: 'basic', n: 0 }, { id: 'water', n: 0 }];
@@ -145,9 +145,9 @@ function pourIn(h, id) {
 /* a piece with food or water in it may only go to Storage while the cats have another one */
 const spare = f => holders().filter(h => h.f === f).every(h => holders(h.k).some(q => q.f !== f));
 /* whole packs go back into the bag, and so does a drink that is mostly there */
-function emptied(f) { for (const h of holders()) if (h.f === f) emptyOut(h); }
-/* everything out of one bowl or feeder. Whole packs go back to the stock, and so does a drink that was hardly touched. The rest is gone. null: it was empty */
-function emptyOut(h) { const L = h.f.load?.[h.i]; if (!L || L.n < .05) return null; const back = h.k === 'food' ? Math.floor(L.n + .05) : L.id !== 'water' && L.n > h.max * .8 ? 1 : 0, bag = h.k === 'food' ? G.food : G.drink; if (back) bag[L.id] = (bag[L.id] || 0) + back; h.f.load[h.i] = { id: L.id, n: 0 }; return { id: L.id, back, water: L.id === 'water' }; }
+function emptied(f) { for (const h of holders()) if (h.f === f && h.load) { const L = h.load; if (h.k === 'food') G.food[L.id] = (G.food[L.id] || 0) + Math.floor(L.n + .05); else if (L.id !== 'water' && L.n > h.max * .8) G.drink[L.id] = (G.drink[L.id] || 0) + 1; } }
+/* throws away what is in one bowl or feeder. It does not go back to the stock. Returns what it was, or null when it was empty */
+function emptyOut(h) { const L = h.f.load?.[h.i]; if (!L || L.n < .05) return null; h.f.load[h.i] = { id: L.id, n: 0 }; return L; }
 /* taste: a cat loves one flavour of each type of food, and often can't stand another. It is born with that, whatever its breed */
 function tasteOf(c, id) {
   const o = FOODS[id] || DRINKS[id] || TREATS[id], l = o && FLAVOURS[o.ty]; if (!l) return 0; let h = c.palate || 1; for (const q of o.ty) h = Math.imul(h ^ q.charCodeAt(0), 0x5bd1e995) ^ (h >>> 13); h = (h ^ (h >>> 15)) >>> 0;
@@ -557,8 +557,6 @@ function saleNow(now) {
 }
 const priceNow = (key, now) => { const p = WEARS[key].p, off = saleNow(now).off[key]; return off ? Math.round(p * (100 - off) / 1000) * 10 : p; };
 const saleLeft = now => { const n = new Date(now), m = new Date(now); m.setHours(saleHalf(now) ? 24 : 12, 0, 0, 0); const t = Math.max(1, Math.ceil((m - n) / 60e3)); return t < 60 ? `${t} min` : `${Math.floor(t / 60)} h ${t % 60} min`; };
-/* four Rare pieces a day in the pet shop, one for each slot */
-function gearStock(now) { const d = dayKey(now); if (G.gearDay !== d) { G.gearDay = d; const r = seeded(d + G.made % 9999); G.gearStock = GEAR_SLOTS.map((_, i) => rollGear(GR.rare, i, r)); } return G.gearStock; }
 /* a very satisfied cat learns a little on its own, once a day */
 function dailyXp(now) { for (const c of homeCats()) if (content(c) && c.gladDay !== dayKey(now)) { c.gladDay = dayKey(now); c.xp = Math.min(RUNS[30], c.xp + .1); } }
 
@@ -574,7 +572,7 @@ function newGear(s) {
     const lines = (o.rolls || []).filter(q => OLD_STATS[q[0]]).slice(0, n).map(([k]) => [OLD_STATS[k], from + Math.floor(r() * (top - from + 1))]), rolls = rollLines(slot, grade, n, r, lines).map(([k, v]) => [k, best ? top : v]), g = { id: o.id, slot, grade, rolls, on: 0, ...(boss ? { boss } : {}) }, w = { id: s.nextItem++, key: o.key, on: 0 }, c = o.on && s.cats.find(q => q.id === o.on);
     s.gear.push(g); s.wears.push(w); if (!c) continue; { const q = c.gear[slot] && s.gear.find(q => q.id === c.gear[slot]); if (!q || !q.boss && boss) { if (q) q.on = 0; c.gear[slot] = g.id; g.on = c.id; } } /* two in one slot: the one of a boss stays on */ if (c.show === 'gear' && !c.wear[WEARS[o.key].k]) { c.wear[WEARS[o.key].k] = w.id; w.on = c.id; }
   }
-  for (const c of cats) delete c.show; s.gearDay = 0; s.gearStock = []; s.gear4 = 1; s.gearNews = old.length;
+  for (const c of cats) delete c.show; s.gear4 = 1; s.gearNews = old.length;
 }
 function fixSave(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.cats) || !s.house) return null; const old = G; newGame(s.made || Date.now(), []); const base = G; G = old;
@@ -608,5 +606,6 @@ function fixSave(s) {
   for (const c of [...s.cats, ...s.given.map(g => g.cat)]) { if (BREED_LIST[c.breed]?.arcade && !Array.isArray(c.ped)) c.ped = papers(c.breed); logBreed(s, c); } s.set.hold = cap(+s.set.hold || HOLD_TIME, 1, 3); for (const k of ['music', 'voice', 'fx']) s.set[k] = cap(+(s.set[k] ?? 100), 0, 100) || 0; s.set.text = [0, 1, 2].includes(s.set.text) ? s.set.text : 0;
   for (const c of s.cats) if (c.mate && !s.cats.some(q => q.id === c.mate && q.mate === c.id)) c.mate = 0; if (!Array.isArray(s.log)) s.log = [];
   for (const c of s.cats) if (c.out && !['f', 'i', 'from', 'to'].every(k => Number.isFinite(c.out[k]))) delete c.out;
+  delete s.gearDay; delete s.gearStock; // no shop sells hunt gear any more
   if (!Number.isFinite(s.gold) || s.gold < 0) s.gold = 0; s.v = SAVE_V; return s;
 }

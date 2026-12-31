@@ -1,6 +1,6 @@
 /* node tests/gear.test.js : hunt gear, what a hunt drops, selling, saves from before the new gear, and a calendar card that was begun before the tickets */
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert'), at = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const names = 'WEARS GEAR_SLOTS GEAR_STATS GRADES GR BOSS_GEAR GEAR_DROPS OLD_GEAR rollGear rollBoss gearName gearWorth sellPrice byBest addGear addWear gearOf gearSum setGear bareGear sellGear markGear trashGear canSell statsOf wornKeys putOn gearStock newGame makeCat finishRun fixSave giveAway takeBack HUNT_STAGES CARDS CARDS_WAS CARD_DAYS dayPrize stampDay calendarNow dayKey seeded DAY'.split(' ');
+const names = 'WEARS GEAR_SLOTS GEAR_STATS GRADES GR BOSS_GEAR GEAR_DROPS OLD_GEAR rollGear rollBoss gearName gearWorth sellPrice byBest addGear addWear gearOf gearSum setGear bareGear sellGear markGear trashGear canSell statsOf wornKeys putOn newGame makeCat finishRun fixSave giveAway takeBack HUNT_STAGES CARDS CARDS_WAS CARD_DAYS dayPrize stampDay calendarNow dayKey seeded DAY'.split(' ');
 const c = vm.createContext({ console, Math, Date }); vm.runInContext(['js/data/breeds.js', 'js/data/traits.js', 'js/data/goods.js', 'js/data/moments.js', 'js/core/sim.js', 'js/core/daily.js'].map(at).join('\n') + `\nthis.X = {${names.join(',')}, get G() { return G; }, set G(v) { G = v; }};`, c); const X = c.X;
 let n = 0; const test = (name, f) => { try { f(); n++; console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + e.message.split('\n')[0]); process.exitCode = 1; } };
 const T0 = +new Date(2026, 0, 5, 9), { DAY } = X, copy = o => JSON.parse(JSON.stringify(o)), start = () => { X.G = null; return X.newGame(T0, ['american', 'coon', 'singapura'].map(k => X.makeCat(k))); }, same = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
@@ -41,8 +41,8 @@ test('a lost hunt drops nothing', () => { start(); const o = X.finishRun(X.G.cat
 test('selling pays the price of the colour, once, and never sells what a cat wears', () => {
   start(); same(X.GRADES.map(g => g.sell), [1, 4, 10, 25, 60]); const l = [0, 1, 2, 3, 4].map(g => X.addGear(g === 3 ? X.rollBoss('goose') : X.rollGear(g, 1))), g0 = X.G.gold; X.setGear(X.G.cats[0], 1, l[4]); assert.equal(X.sellGear(l), 40); assert.equal(X.G.gold, g0 + 40); same(X.G.gear.map(g => g.id), [l[4].id]); assert.equal(X.sellGear(l), 0); assert.equal(X.G.gold, g0 + 40);
 });
-test('selling everything a hunt drops stays small next to what the hunt pays, and never beats the shop', () => {
-  const mean = [1.5, .6, .35, .2 / (1 - .8 ** 6), 0].reduce((a, n, i) => a + n * X.GRADES[i].sell, 0), park = mean + .2 * X.GRADES[4].sell; assert(mean < 20 && park < 30, `${mean} ${park}`); start(); const s = X.gearStock(T0); same(s.map(g => [g.slot, g.grade]), [[0, 1], [1, 1], [2, 1], [3, 1]]); assert(X.GRADES[1].sell < 200);
+test('selling everything a hunt drops stays small next to what the hunt pays', () => {
+  const mean = [1.5, .6, .35, .2 / (1 - .8 ** 6), 0].reduce((a, n, i) => a + n * X.GRADES[i].sell, 0), park = mean + .2 * X.GRADES[4].sell; assert(mean < 20 && park < 30, `${mean} ${park}`);
 });
 test('best first: the colour, then all lines together', () => { const g = (id, grade, ...v) => ({ id, grade, slot: 0, rolls: v.map((q, i) => ['hp', 'atk', 'hit'][i] && [['hp', 'atk', 'hit'][i], q]) }); same([g(1, 1, 5, 5, 5), g(2, 4, 10, 10, 10), g(3, 1, 4, 4, 5), g(4, 3, 9, 9), g(5, 4, 12, 10, 10)].sort(X.byBest).map(q => q.id), [5, 2, 4, 1, 3]); });
 

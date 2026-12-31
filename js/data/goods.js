@@ -133,7 +133,7 @@ const gearName = g => g.boss ? BOSS_GEAR[g.boss].n : `${GRADES[g.grade].n} ${GEA
 const byBest = (a, b) => b.grade - a.grade || gearWorth(b) - gearWorth(a) || b.id - a.id;
 /* what the 14 pieces from before became: in which slot, and which stat was which */
 const OLD_GEAR = { helmet: 1, goggles: 0, padded: 1, fish: 2, boxing: 0, snack: 2, spring: 3, racer: 3, cap: 'pigeon', bandana: 'bandit', crown: 'ratking', lily: 'crazyfrog', whistle: 'sergeant', general: 'goose' }, OLD_STATS = ['atk', 'hp', 'skill', 'hit'];
-const GEAR_PRICE = 200, STATS = ['Attack power', 'HP', 'Skill power', 'Attack speed'];
+const STATS = ['Attack power', 'HP', 'Skill power', 'Attack speed'];
 
 /* the house and the cafe */
 /* the house is one room. Each size is about twice as big as the one before; w and d count squares */

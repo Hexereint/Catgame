@@ -1,4 +1,4 @@
-/* boutique.js: the cat boutique, for everything a cat wears for looks. Hunt gear is in the pet shop. The menu is sorted by the place on the cat.
+/* boutique.js: the cat boutique, for everything a cat wears for looks. No shop sells hunt gear: hunts bring it home. The menu is sorted by the place on the cat.
    A tap on a piece puts it on the cat on the round stand, just to look (tryOn, see wornKeys in sim.js). Nothing is paid until Buy.
    What is on sale is decided by saleNow() in sim.js: six pieces, new at midnight and at noon. */
 const DRESS = Object.entries(WEARS).filter(q => q[1].p).map(([id, o]) => ({ id, n: o.n, p: o.p, set: o.set, place: PLACES[o.k] })).sort((a, b) => a.p - b.p);

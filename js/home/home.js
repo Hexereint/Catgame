@@ -53,10 +53,11 @@ function targets() {
   if (o?.id === 'litter') return trays().filter(f => (f.room || 0) === H.shown).map(f => ({ id: 'tray' + f.id, n: f.use >= litterMax(f) ? 'Full litter box' : f.use > litterMax(f) * .55 ? 'Old litter' : 'Litter box', ok: 1, at: () => { const p = placeOf3(f); return V(p.x, .2, p.z); }, shape: [boxPts(1.02, 0, .36, .86, 0)], f, go: () => { if (f.use < 1) return say('This litter is still fresh.'); G.litter--; f.use = 0; H.looks(); H.sound('pour'); say('Fresh litter. Everybody approves.'); ui(); } }));
   if (o?.id === 'spray') return G.spots.filter(s => (s.room || 0) === H.shown).map((s, i) => ({ id: 'spot' + i, n: s.dry ? 'Spray here' : 'Wipe it first', ok: s.dry ? 1 : 0, no: 'Wipe it up with the Hand first, then spray.', at: () => V(toX(H.shown, s.x), 0, toZ(H.shown, s.z)), shape: null, go: () => { const c = sprayed(s), a = c && actor(c); H.dirtChanged(); H.sound('spray'); if (c && trained(c)) { sound('happy'); if (a) for (let i = 0; i < 4; i++) H.fx('heart', a); say(`${numbered(c)} is potty trained! It uses the litter box from now on.`); } else say(c ? `Sprayed. ${numbered(c)} learnt something: ${c.potty} of ${LEARNT}.` : 'Sprayed. Nobody will go there again.'); ui(); } })); return [];
 }
-/* the Take out card: empty a bowl or a feeder. A cat that was on its way there does something else */
-function scoop(h) {
-  const q = HOLDS[h.f.kind][h.i], w = h.feeder ? 'feeder' : q.n.toLowerCase(), r = emptyOut(h); if (!r) return say('There is nothing to take out.'); for (const a of H.cats) if ([a.step, ...a.plan].some(s => s?.n === 'eat' && s.h?.f === h.f && s.h.i === h.i)) { a.goal = null; a.start([{ n: 'sit', d: 3, look: 1 }]); }
-  H.sound('pour'); H.looks(); saveGame(); ui(); const n = (h.k === 'food' ? FOODS : DRINKS)[r.id].n.toLowerCase(); say(r.water ? 'You pour the water away.' : r.back ? h.k === 'food' ? `${r.back} ${r.back === 1 ? 'pack goes' : 'packs go'} back to your stock.` : `The ${n} goes back to your stock.` : `The ${w} is empty. There was not enough left to keep.`);
+/* the Take out card: throws away what is in a bowl or a feeder. A lot of food at once is asked about first. A cat that was on its way there does something else */
+function scoop(h, sure) {
+  const L = h.f.load?.[h.i], n = Math.ceil(L?.n || 0), w = h.feeder ? 'feeder' : HOLDS[h.f.kind][h.i].n.toLowerCase(); if (h.many && n > 3 && !sure) return ask({ title: `Empty the ${w}?`, text: `The ${n} packs in it are thrown away. They don’t go back to your stock.`, buttons: [['Keep them', null, 'alt'], ['Throw away', () => scoop(h, 1), 'rose']] });
+  if (!emptyOut(h)) return say('There is nothing to take out.'); for (const a of H.cats) if ([a.step, ...a.plan].some(s => s?.n === 'eat' && s.h?.f === h.f && s.h.i === h.i)) { a.goal = null; a.start([{ n: 'sit', d: 3, look: 1 }]); }
+  H.sound('pour'); H.looks(); saveGame(); ui(); say(h.k === 'food' ? `You throw the food away. The ${w} is empty.` : `You pour it away. The ${w} is empty.`);
 }
 function pour(h) {
   if (pickd[tool] === 'out') return scoop(h);
