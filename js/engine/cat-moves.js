@@ -32,6 +32,16 @@ const POSE = {
 };
 const mixPose = (a, b, t) => { const o = {}; for (const k in a) o[k] = lerp(a[k], b[k], t); return o; };
 
+/* a cat that lies on its side: a tail that would go into the floor lies along it instead */
+const ELBOW = .042, TAIL = { q: new THREE.Quaternion(), k: new THREE.Quaternion(), p: new THREE.Vector3(), v: new THREE.Vector3(), ax: new THREE.Vector3(), low: .032 };
+function tailUp(rig) {
+  const low = rig.rug ? rig.rug.tail : TAIL.low, { q, k, p, v, ax } = TAIL, B = rig.bone; p.set(0, 0, 0); q.identity(); for (const n of ['pivot', 'hips', 't0']) { p.add(v.copy(B[n].position).applyQuaternion(q)); q.multiply(B[n].quaternion); }
+  for (let i = 0; i < 6; i++) { // q: how this joint stands in the room, before its own turn is changed
+    if (i) q.multiply(B['t' + i].quaternion); v.set(0, 0, -.1).applyQuaternion(q); const y = p.y + v.y; if (y < low) { const flat = Math.hypot(v.x, v.z), to = Math.asin(clamp((low - p.y) / .1, -.95, .95)), up = to - Math.atan2(v.y, flat); ax.set(-v.z, 0, v.x); if (flat < .001) ax.set(1, 0, 0); ax.normalize(); k.setFromAxisAngle(ax, up); q.premultiply(k); /* the same turn, in the joint's own terms */ TAIL.i ||= new THREE.Quaternion(); TAIL.i.copy(q).conjugate(); ax.applyQuaternion(TAIL.i); k.setFromAxisAngle(ax, up); B['t' + i].quaternion.multiply(k); v.set(0, 0, -.1).applyQuaternion(q); }
+    p.add(v);
+  }
+}
+
 /* write a pose onto the skeleton */
 function applyPose(rig, P) {
   const K = rig.legs || 1; if (K < 1) { const u = clamp((P.hipY - .11) / .29, 0, 1.6); P = { ...P, hipY: P.hipY - (LEG_TOP + .06) * (1 - K) * u, pitch: P.pitch * (P.pitch < -.5 ? .8 : 1) }; for (const n of ['fl', 'fr', 'hl', 'hr']) { P[n + 'z'] = lerp(n[0] === 'f' ? P.hipZ + .44 : P.hipZ, P[n + 'z'], .75); if (P[n + 'y'] > .06) P[n + 'y'] = Math.max(.05, P[n + 'y'] - .16 * u); } }
@@ -51,8 +61,11 @@ function applyPose(rig, P) {
     const foot = front ? up * .7 : P.hock + up * .6 * (P.hock > -1 ? 1 : 0), [oy, oz] = front ? [0, 0] : R(-LEG.hockY * K, LEG.hockZ, foot);
     const dx = P[n + 'x'] - x0 - P.hipX, dy = py - oy - P.hipY - y, dz = P[n + 'z'] - oz - z;
     const D = clamp(Math.hypot(dy, dz), .04, L1 + L2 - .003), th = Math.atan2(-dz, -dy);
-    const t1 = th + Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)) * (front ? 1 : -1);
-    const t2 = Math.atan2(D * Math.sin(th) - L1 * Math.sin(t1), D * Math.cos(th) - L1 * Math.cos(t1));
+    let t1 = th + Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)) * (front ? 1 : -1);
+    let t2 = Math.atan2(D * Math.sin(th) - L1 * Math.sin(t1), D * Math.cos(th) - L1 * Math.cos(t1));
+    if (front && Math.abs(P.roll) < .6) { // a low cat: the elbow lies on the floor and the paw comes as far forward as it can from there. Never through the floor
+      const h = P.hipY + y, e = ELBOW * (rig.thick || 1), low = h - L1 * Math.cos(t1); if (low < e) { const k = smooth(1 - Math.abs(P.roll) / .6), a = Math.acos(clamp((h - e) / L1, 0, 1)), b = -Math.acos(clamp((h - L1 * Math.cos(a) - py) / L2, -1, 1)); t1 = lerp(t1, a, k); t2 = lerp(t2, b, k); }
+    }
     B[n + 'U'].rotation.set(t1 - par, 0, clamp(Math.atan2(dx, D), -1.25, 1.25));
     B[n + 'L'].rotation.x = t2 - t1; B[n + 'F'].rotation.x = front && P.paw ? lerp(foot - t2, 1.35, P.paw) : foot - t2; // paw: how far a front paw points along the arm
   };
@@ -60,7 +73,28 @@ function applyPose(rig, P) {
   leg('hl', hy, P.hipZ + hz, P.pitch, .055); leg('hr', hy, P.hipZ + hz, P.pitch, -.055);
   B.t0.rotation.set(P.tail - P.pitch, P.side * .7, 0);
   for (let i = 1; i < 6; i++) B['t' + i].rotation.set(P.curl, P.side, 0);
+  if (rig.rug || Math.abs(P.roll) > .05) tailUp(rig);
   for (const e of rig.eyes) e.state = P.eye < .22 ? 'shut' : P.eye < .75 ? 'relaxed' : P.wide ? 'wide' : 'open';
+}
+
+/* close up on a rug every part of the coat counts: thick fur, long ears, a full tail. A few hundred points of the skin are measured, and the cat lies as much higher, or lifts its head as much, as it needs */
+function rugOf(rig) {
+  const g = rig.mesh.geometry.attributes, n = g.position.count, I = g.skinIndex.array, W = g.skinWeight.array, L = { body: [], head: [] }, far = []; for (let i = 0; i < n; i++) {
+    let b = 0; for (let k = 1; k < 4; k++) if (W[i * 4 + k] > W[i * 4 + b]) b = k; const name = BONE_NAMES[I[i * 4 + b]], y = g.position.getY(i);
+    if (/^(head|ear|jaw)/.test(name)) L.head.push(i); else if (/^(hips|chest|neck|.[lr]U)$/.test(name)) L.body.push(i); else if (/^t[1-5]$/.test(name)) far.push(Math.hypot(g.position.getX(i), y - rig.mesh.skeleton.bones[0].position.y - BONES.t1[1] - (rig.tailY || 0)));
+  }
+  const some = (l, k) => l.filter((_, i) => i % Math.max(1, Math.floor(l.length / k)) === 0); far.sort((a, b) => a - b); return { body: some(L.body, 700), head: some(L.head, 500), tail: clamp(far[Math.floor(far.length * .97)] || .03, .03, .085) };
+}
+const RUG = { v: new THREE.Vector3(), o: new THREE.Vector3(), m: [] };
+function lowest(rig, l) { // how high the lowest of these points of the skin is, from the floor the cat is on
+  const { v, o, m } = RUG, K = rig.mesh.skeleton, g = rig.mesh.geometry.attributes, I = g.skinIndex.array, W = g.skinWeight.array; let low = 9; K.bones.forEach((b, i) => (m[i] ||= new THREE.Matrix4()).multiplyMatrices(b.matrixWorld, K.boneInverses[i]));
+  for (const i of l) { v.fromBufferAttribute(g.position, i); let y = 0, all = 0; for (let k = 0; k < 4; k++) { const w = W[i * 4 + k]; if (w) { y += o.copy(v).applyMatrix4(m[I[i * 4 + k]]).y * w; all += w; } } low = Math.min(low, y / all); }
+  return (low - rig.group.matrixWorld.elements[13]) / rig.group.matrixWorld.elements[5];
+}
+const SOFTLY = ['neck', 't0', 't1', 't2', 't3', 't4', 't5'];
+function rugPose(rig, P, dt = 0) { // dt: how long since the last picture. A tail and a neck never jump to a new place, they swing there
+  rig.rug ||= rugOf(rig); P = { ...P }; applyPose(rig, P); for (let i = 0; i < 4; i++) { rig.group.updateMatrixWorld(true); const b = lowest(rig, rig.rug.body), h = lowest(rig, rig.rug.head); if (b > -.002 && h > -.002) break; if (b < 0) P.hipY += .003 - b; if (h + Math.max(0, -b) < 0) { P.neck += clamp(-h * 5, .02, .4) * (Math.abs(P.roll) > 1.6 ? 1 : -1); } applyPose(rig, P); }
+  const was = rig.rug.was ||= {}; for (const n of SOFTLY) { const q = rig.bone[n].quaternion, o = was[n]; if (o && dt) { const a = o.angleTo(q), most = dt * 9; if (a > most) q.copy(TAIL.k.copy(o).slerp(q, most / a)); } (was[n] ||= new THREE.Quaternion()).copy(q); } return P;
 }
 
 /* walk and run cycles; ph advances with distance travelled */

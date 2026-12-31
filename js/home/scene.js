@@ -56,7 +56,7 @@ const H = {
   /* ---------- gifts from outside ---------- */
   /* a present is in the save from the moment the cat has it, so it never gets lost on the way */
   takeGift(c) { c.gift = some(['mouse', 'mouse', 'bird', 'fish', 'moth', 'leaf', 'sock']); (G.gifts ||= []).push({ kind: c.gift, x: c.x, z: c.z, room: 0, by: c.save.id, mouth: 1 }); H.hold(c); saveGame(); H.told(`${c.name} is back, with something in its mouth`); if (c.plan[0]?.gift) Object.assign(c.plan[0], H.behindGift()); },
-  hold(c) { if (!c.rig) return; if (c.hold) c.hold.parent?.remove(c.hold); c.hold = null; if (!c.gift) return; const g = c.hold = giftModel(c.gift); g.scale.setScalar(.36); g.position.set(0, HEAD[1] - .07 - BONES.head[1], HEAD[2] + .17 - BONES.head[2]); c.rig.bone.head.add(g); },
+  hold(c) { if (!c.rig) return; if (c.hold) c.hold.parent?.remove(c.hold); c.hold = null; if (!c.gift) return; const g = c.hold = giftModel(c.gift); g.scale.setScalar(inMouth(c.gift)); g.position.set(0, HEAD[1] - .07 - BONES.head[1], HEAD[2] + .17 - BONES.head[2]); c.rig.bone.head.add(g); },
   dropGift(c) { const g = G.gifts?.find(g => g.mouth && g.by === c.save.id), a = c.yaw; if (g) H.layGift(g, { x: c.x + Math.sin(a) * .7, z: c.z + Math.cos(a) * .7 }); },
   /* a present comes to lie on open floor, near a place or near the middle of the view */
   layGift(g, near) {
@@ -90,7 +90,9 @@ const H = {
   },
   /* the calendar hangs on the back wall, and is drawn again after each stamp */
   paintCalendar() { wipeGroup(H.cal); if (!H.calAt) return; const B = builder(H.cal, 6); CALENDAR.draw(B, H.calAt.x, H.calAt.z); B.done(); },
-  room(r, theme = G.house.theme) {
+  /* shell: only the walls, the floor and the calendar are drawn. What stands in the house, and the save, are not touched */
+  room(r, theme = G.house.theme, shell = false) {
+    for (const g of [H.shell, H.cal, H.grid]) g.position.set(0, 0, 0); H.plan = null;
     H.shown = r; H.seen = theme; H.soft = null; paintTheme(theme); wipeGroup(H.shell); wipeGroup(H.grid); const P = houseNow(), M = mainNow(), X = P.w * SQ / 2, Z = P.d * SQ / 2, B = builder(H.shell, 6), L = builder(H.grid), big = M.w > 8, pat = THEMES[theme].pat, F = n => TM['f' + n % 3], out = (i, j) => squareIs(i, j) === '.'; H.step.position.set(toX(0, DOOR.x), 0, toZ(0, M.d));
     for (const a of P.areas) { const s = a !== P.main && a !== P.yard ? 1 : 0; B.box((a[2] + s) * SQ, .3, a[3] * SQ, TM.g, toX(r, a[0] - s + (a[2] + s) / 2), -.303, toZ(r, a[1] + a[3] / 2), NC); }
     const tile = (i, j, x, z, pat, F = n => TM['f' + n % 3]) => { const h = n => Math.floor(hash3(i + r * 9, j + 20, n) * 3); if (pat === 'tile') B.box(SQ - .05, .06, SQ - .05, F(h(3)), x, -.06, z, NC); else if (pat === 'plank') for (const q of [-1, 1]) B.box(SQ - (i % 3 === (j + (q > 0)) % 3 ? .04 : 0), .06, SQ / 2 - .025, F(Math.floor(hash3(Math.floor((i + j + (q > 0)) / 3), j * 2 + q + 20, 5 + r) * 3)), x, -.06, z + q * SQ / 4, NC); else B.box(SQ - (i % 2 ? .06 : 0), .06, SQ - (j % 2 ? .06 : 0), F((Math.floor(i / 2) + (j >> 1)) % 2), x - (i % 2 ? .03 : 0), -.06, z - (j % 2 ? .03 : 0), NC); };
@@ -114,10 +116,23 @@ const H = {
     for (let i = 0; i < P.w; i++) for (let j = 0; j < P.d; j++) if (squareIs(i, j) === '#') { let n = 1; if (squareIs(i, j - 1) === '#') continue; while (squareIs(i, j + n) === '#') n++; low(toX(r, i + .5), toZ(r, j + n / 2), .16, n * SQ, P.den && j < P.den[3] ? TM.v : WT); }
     if (P.wash) { const [x, z, w, d] = P.wash; low(toX(r, x + w / 2 - .5), toZ(r, z) - .08, (w + 1) * SQ, .16, WT); washThings(B, toX(r, x), toZ(r, z), w * SQ, d * SQ, toX(r, P.tub[0] + 1.5), toZ(r, P.tub[1] + 1)); }
     if (P.yard) yardThings(B, theme, P, r);
-    B.done(); L.done(); H.paintCalendar(); H.furnish(); H.dirtChanged(); plansChanged();
+    B.done(); L.done(); H.paintCalendar(); if (shell) return; H.furnish(); H.dirtChanged(); plansChanged();
   },
   /* from far away the thin gaps in the floor would flicker, so they take almost the colour of the floor */
   soften(far) { if (H.soft === far) return; H.soft = far; const t = THEMES[H.seen]; setRow(TM.g.userData.i, shades(far ? mixHex(t.f[0], t.g, .15) : t.g)); },
+  /* a look at the house in another size, before it is bought. Only the walls and floors of that size are drawn, moved so that they fit around what is there.
+     Every piece, cat and toy stays where it is, and nothing in the save changes. Without a size it is the real house again */
+  plan: null,
+  preview(n) {
+    if (n === G.house.size) n = null; if ((H.plan?.n ?? null) === (n ?? null)) return; const was = LAYOUT[G.house.size], P = LAYOUT[n ?? G.house.size], dx = (P.w - was.w) / 2 * SQ, dz = (P.d - was.d) / 2 * SQ, move = []; let to = []; planAs = n ?? null;
+    try { H.room(0, G.house.theme, true); if (n != null) to = sills().map(L => ({ L, at: LEDGES.sill.map(s => useAt(L, s)), mid: placeOf3(L) })); } finally { planAs = null; }
+    for (const g of [H.shell, H.cal, H.grid]) g.position.set(dx, 0, dz); H.step.position.x += dx; H.step.position.z += dz;
+    /* the windows are in other places, and what is on a windowsill goes along to the nearest one on the same wall */
+    const near = f => { const p = placeOf3(f), l = to.filter(t => t.L.turn === f.turn).map(t => ({ t, d: Math.hypot(t.mid.x + dx - p.x, t.mid.z + dz - p.z) })).sort((a, b) => a.d - b.d); return l.map(q => q.t); }, full = new Set();
+    for (const f of G.house.items) if (typeof f.on === 'string') { H.place(f); if (n == null) continue; const g = H.models.get(f.id); for (const t of near(lowerOf(f))) { const i = [f.slot, 1 - f.slot].find(k => !full.has(t.L.id + k)); if (i == null) continue; full.add(t.L.id + i); g.position.x = t.at[i].x + dx; g.position.z = t.at[i].z + dz; break; } }
+    for (const c of H.cats) if (c.rig && c.r === 0) { const f = n != null && typeof c.spot === 'string' && sills().find(q => q.id === c.spot), t = f && near(f)[0], o = f && placeOf3(f); c.rig.group.position.x = c.x + (t ? t.mid.x + dx - o.x : 0); c.rig.group.position.z = c.z + (t ? t.mid.z + dz - o.z : 0); }
+    H.plan = n == null ? null : { n, dx, dz };
+  },
   /* more floor: the middle of the room moves, so everything that is counted from the middle moves with it */
   grow(size) {
     const old = G.house.items.filter(f => typeof f.on === 'string').map(f => [f, lowerOf(f)]), a = LAYOUT[G.house.size], b = LAYOUT[size], dx = (a.w - b.w) / 2 * SQ, dz = (a.d - b.d) / 2 * SQ; if (H.spats.now) H.spats.stop(H.spats.now.a); G.house.size = size; plansChanged(); moveSills(old);
@@ -187,6 +202,7 @@ const GIFTS = {
   mouse: { a: 'a dead mouse', n: 'dead mouse', end: 'The mouse goes outside' }, bird: { a: 'a dead bird', n: 'dead bird', end: 'The bird gets a small grave' }, fish: { a: 'somebody’s fish', n: 'fish', end: 'You hope nobody misses it' },
   moth: { a: 'a moth', n: 'moth', end: 'It flies off after all' }, leaf: { a: 'a leaf', n: 'leaf', end: 'It goes on the shelf' }, sock: { a: 'a stolen sock', n: 'stolen sock', end: 'One neighbour has a cold foot' }
 };
+const inMouth = k => k === 'leaf' ? .58 : .36; // how large a present is drawn while a cat carries it
 const giftModel = k => {
   const g = new THREE.Group(), B = builder(g, 8), Q = { id: TOY_ID }, egg = (r, a, b, c, col, x, y, z, o) => B.put(new THREE.SphereGeometry(r, 12, 9).scale(a, b, c), col, x, y, z, { ...Q, ...o }), rod = (w, h, d, c, x, y, z, o) => B.box(w, h, d, c, x, y, z, { ...Q, ...o }), cross = (x, y, z) => { for (const q of [-1, 1]) rod(.06, .018, .018, 0x3a2430, x, y, z, { rz: q * .8 }); };
   ({
@@ -194,8 +210,8 @@ const giftModel = k => {
     bird() { egg(.13, 1.35, .8, .95, 0x5f8fc0, 0, .1, 0); egg(.1, 1.15, .75, .7, 0xf3ddc0, .02, .09, .065); egg(.09, 1, .95, 1, 0x5f8fc0, .19, .1, .01); rod(.09, .035, .045, 0xf0b23c, .3, .08, .02); cross(.2, .115, .105); rod(.17, .03, .1, 0x3f6796, -.23, .07, -.01, { ry: .25 }); rod(.2, .03, .13, 0x3f6796, -.04, .17, -.05, { ry: -.35 }); for (const x of [-.07, .02]) { rod(.022, .022, .13, 0xf0b23c, x, .1, .16); rod(.06, .022, .022, 0xf0b23c, x, .1, .225); } },
     fish() { egg(.13, 1.6, .5, .95, 0x7fb6d6, .03, .07, 0); egg(.1, 1.6, .45, .55, 0xf0f4f2, .03, .07, .065); B.put(new THREE.ConeGeometry(.12, .16, 4), 0x4f8cb0, -.23, .07, 0, { ...Q, rz: -Math.PI / 2 }); rod(.13, .03, .06, 0x4f8cb0, .03, .08, -.13); cross(.16, .115, .06); },
     moth() { egg(.05, 2.2, .9, .9, 0xf0e2c8, 0, .06, 0); for (const q of [-1, 1]) { egg(.12, 1, .16, 1.15, 0xd98a5a, .06, .05, q * .13); egg(.085, 1, .18, 1.1, 0xe9b584, -.09, .05, q * .11); B.ball(.032, 0x5a3a30, .07, .065, q * .15, Q); rod(.08, .015, .015, 0x5a3a30, .15, .07, q * .03, { ry: q * -.4 }); } },
-    leaf() { B.put(new THREE.CylinderGeometry(.15, .15, .03, 6).scale(1.35, 1, .8), 0xe08a2c, .02, .03, 0, Q); rod(.44, .025, .025, 0x8a4a2c, -.04, .04, 0); for (const x of [-.06, .06]) for (const q of [-1, 1]) rod(.1, .022, .02, 0x8a4a2c, x, .04, q * .045, { ry: q * -.8 }); },
+    leaf() { B.put(new THREE.CylinderGeometry(.075, .075, .022, 6).scale(1.4, 1, .85), 0x6fae4e, .015, .02, 0, Q); rod(.23, .018, .018, 0x3f7038, -.02, .026, 0); for (const x of [-.03, .035]) for (const q of [-1, 1]) rod(.055, .014, .014, 0x3f7038, x, .026, q * .024, { ry: q * -.8 }); }, // small and green
     sock() { rod(.3, .08, .13, 0xe4576b, .02, 0, -.06); rod(.13, .08, .2, 0xe4576b, .12, 0, .04); rod(.07, .09, .14, 0xfbf2e4, -.12, 0, -.06); rod(.05, .085, .135, 0xfbf2e4, 0, 0, -.06); rod(.135, .085, .05, 0xfbf2e4, .12, 0, .12); }
   })[k]?.(); B.done(); return g;
 };
-const themePic = i => PIC['H' + i] ||= (() => { const r = H.shown, t = H.seen; planAs = 0; H.room(0, i); const c = studio(62, 58, s => { const up = [H.shell, H.step]; up.forEach(g => s.add(g)); view.turn(TILT_HOME, YAW); view.back.set(0xbfe0f2); view.aim(V(0, 1.15, 0), 9.4, 0); view.faces([]); }); H.scene.add(H.shell, H.step); planAs = null; H.room(r, t); return c; })();
+const themePic = i => PIC['H' + i] ||= (() => { const r = H.shown, t = H.seen; planAs = 0; H.room(0, i, true); const c = studio(62, 58, s => { const up = [H.shell, H.step]; up.forEach(g => s.add(g)); view.turn(TILT_HOME, YAW); view.back.set(0xbfe0f2); view.aim(V(0, 1.15, 0), 9.4, 0); view.faces([]); }); H.scene.add(H.shell, H.step); planAs = null; H.room(r, t); return c; })();
