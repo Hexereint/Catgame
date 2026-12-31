@@ -1,28 +1,28 @@
 /* close-face.js: eyes, nose and mouth for when the camera is right in front of a cat. The small stamps of pixel-art.js are 5 pixels wide at most, and here an eye has 9 to 25.
    Each breed is a few measures instead of a drawing. The face is drawn anew, pixel by pixel, whenever the head moves: every part goes through the place, the tilt and the turn of the head
    on the screen, so eyes, nose and mouth always belong to the same head. Lines stay whole pixels, and the light stays on the same side of both eyes. */
-const CLOSE_EYES = { // w, h: size in world units. up: how much the outer corner is lifted. in, top, low: roundness of the inner side, the upper and the lower lid (2 is a circle, less is a pointed almond). slit: width of the pupil. line: dark line below as well (1) or only above (0). nose: width and height
-  coon: { w: .043, h: .036, up: .3, top: 1.7, low: 1.9, slit: .3, line: 0, nose: [.021, .014] },
-  ragdoll: { w: .043, h: .039, up: .14, top: 1.9, low: 2, slit: .42, line: 0, nose: [.018, .013] },
-  forest: { w: .045, h: .034, up: .42, top: 1.6, low: 1.7, slit: .28, line: 1, nose: [.018, .015] },
-  siberian: { w: .043, h: .039, up: .2, top: 1.9, low: 2.2, slit: .36, line: 0, nose: [.02, .013] },
-  british: { w: .045, h: .045, up: 0, top: 2.2, low: 2.3, slit: .4, line: 0, nose: [.019, .012] },
-  persian: { w: .05, h: .049, up: -.06, top: 2.3, low: 2.3, slit: .5, line: 0, nose: [.02, .01] },
-  angora: { w: .043, h: .035, up: .36, top: 1.6, low: 1.8, slit: .3, line: 0, nose: [.014, .012] },
-  exotic: { w: .05, h: .048, up: 0, top: 2.2, low: 2.4, slit: .46, line: 0, nose: [.02, .01] },
-  american: { w: .042, h: .039, up: .12, top: 1.9, low: 2.2, slit: .34, line: 0, nose: [.018, .012] },
-  bengal: { w: .042, h: .036, up: .2, top: 1.8, low: 1.8, slit: .22, line: 1, nose: [.02, .014] },
-  russian: { w: .044, h: .036, up: .26, top: 1.7, low: 1.9, slit: .3, line: 0, nose: [.015, .012] },
-  abyssinian: { w: .044, h: .035, up: .26, top: 1.6, low: 1.7, slit: .24, line: 1, nose: [.015, .012] },
-  sphynx: { w: .048, h: .04, up: .3, top: 1.6, low: 1.8, slit: .3, line: 0, nose: [.017, .012] },
-  devon: { w: .049, h: .044, up: .2, top: 1.8, low: 2.1, slit: .36, line: 0, nose: [.016, .011] },
-  siamese: { w: .043, h: .03, up: .5, top: 1.5, low: 1.6, slit: .28, line: 1, nose: [.015, .014] },
-  munchkin: { w: .043, h: .041, up: .1, top: 2, low: 2, slit: .4, line: 0, nose: [.017, .012] },
-  bombay: { w: .042, h: .041, up: .06, top: 2, low: 2.2, slit: .32, line: 0, nose: [.018, .012] },
-  singapura: { w: .048, h: .042, up: .18, top: 1.8, low: 1.9, slit: .4, line: 1, nose: [.015, .011] },
-  khao: { w: .043, h: .035, up: .32, top: 1.7, low: 1.8, slit: .3, line: 0, nose: [.016, .013] },
-  toyger: { w: .038, h: .033, up: .16, top: 1.8, low: 1.9, slit: .26, line: 1, nose: [.021, .014] },
-  mixed: { w: .042, h: .038, up: .14, top: 1.9, low: 2, slit: .32, line: 0, nose: [.018, .012] }
+const CLOSE_EYES = { // w, h: size in world units. up: how much the outer corner is lifted. in, top, low: roundness of the inner side, the upper and the lower lid (2 is a circle, less is a pointed almond). slit: width of the pupil. nose: width and height
+  coon: { w: .043, h: .036, up: .3, top: 1.7, low: 1.9, slit: .3, nose: [.021, .014] },
+  ragdoll: { w: .043, h: .039, up: .14, top: 1.9, low: 2, slit: .42, nose: [.018, .013] },
+  forest: { w: .045, h: .034, up: .42, top: 1.6, low: 1.7, slit: .28, nose: [.018, .015] },
+  siberian: { w: .043, h: .039, up: .2, top: 1.9, low: 2.2, slit: .36, nose: [.02, .013] },
+  british: { w: .045, h: .045, up: 0, top: 2.2, low: 2.3, slit: .4, nose: [.019, .012] },
+  persian: { w: .05, h: .049, up: -.06, top: 2.3, low: 2.3, slit: .5, nose: [.02, .01] },
+  angora: { w: .043, h: .035, up: .36, top: 1.6, low: 1.8, slit: .3, nose: [.014, .012] },
+  exotic: { w: .05, h: .048, up: 0, top: 2.2, low: 2.4, slit: .46, nose: [.02, .01] },
+  american: { w: .042, h: .039, up: .12, top: 1.9, low: 2.2, slit: .34, nose: [.018, .012] },
+  bengal: { w: .042, h: .036, up: .2, top: 1.8, low: 1.8, slit: .22, nose: [.02, .014] },
+  russian: { w: .044, h: .036, up: .26, top: 1.7, low: 1.9, slit: .3, nose: [.015, .012] },
+  abyssinian: { w: .044, h: .035, up: .26, top: 1.6, low: 1.7, slit: .24, nose: [.015, .012] },
+  sphynx: { w: .048, h: .04, up: .3, top: 1.6, low: 1.8, slit: .3, nose: [.017, .012] },
+  devon: { w: .049, h: .044, up: .2, top: 1.8, low: 2.1, slit: .36, nose: [.016, .011] },
+  siamese: { w: .043, h: .03, up: .5, top: 1.5, low: 1.6, slit: .28, nose: [.015, .014] },
+  munchkin: { w: .043, h: .041, up: .1, top: 2, low: 2, slit: .4, nose: [.017, .012] },
+  bombay: { w: .042, h: .041, up: .06, top: 2, low: 2.2, slit: .32, nose: [.018, .012] },
+  singapura: { w: .048, h: .042, up: .18, top: 1.8, low: 1.9, slit: .4, nose: [.015, .011] },
+  khao: { w: .043, h: .035, up: .32, top: 1.7, low: 1.8, slit: .3, nose: [.016, .013] },
+  toyger: { w: .038, h: .033, up: .16, top: 1.8, low: 1.9, slit: .26, nose: [.021, .014] },
+  mixed: { w: .042, h: .038, up: .14, top: 1.9, low: 2, slit: .32, nose: [.018, .012] }
 };
 const CLOSE = { cell: 80, parts: 3, from: 130, eyeTurn: .2, states: ['open', 'relaxed', 'shut', 'wide'], codes: '.kiedlpsnmtqhrog' }, MID = CLOSE.cell / 2;
 /* a part is a square of letters, y upwards, with its middle at (MID + .5, MID + .5). M: how far one unit of the head to its left (our right) and one unit up go on the screen, in pixels: [ux, uy, vx, vy] */
@@ -33,25 +33,24 @@ function closeGrid() {
   return { g, N, put, line, fill };
 }
 const through = M => (u, v) => [MID + .5 + u * M[0] + v * M[2], MID + .5 + u * M[1] + v * M[3]], backThrough = M => { const d = M[0] * M[3] - M[2] * M[1] || 1e-6; return (x, y) => { x -= MID; y -= MID; return [(x * M[3] - y * M[2]) / d, (y * M[0] - x * M[1]) / d]; }; };
-/* one eye. left: the one with its outer corner to our left. dark: the fur around it is as dark as a lid, so a closed eye gets a lighter line */
+/* one eye, as a real cat has it: a thin dark rim all the way round and no lashes, the inner corner drawn down towards the nose, a plain iris, an upright pupil and one small glint.
+   left: the one with its outer corner to our left. dark: the fur around it is as dark as a lid, so a closed eye gets a lighter line */
 function closeEye(B, M, state, left, dark) {
-  const { g, N, put, line } = closeGrid(), side = left ? -1 : 1, at = through(M), back = backThrough(M), px = 1 / Math.hypot(M[2], M[3]), w = B.w / 2, h = Math.max(B.h, 5 * px), arch = (u, p) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), p)), 1 / p), lean = u => u * side * (state === 'relaxed' ? Math.min(.08, B.up) : B.up) * h * .34, /* half shut the slant goes, or the cat would look cross */ thick = Math.max(1, Math.round(h / px / 9));
-  if (state === 'shut') { // a soft bow, with the lashes at the outer corner
-    const bow = (k, c, t, q) => { const P = []; for (let i = -8; i <= 8; i++) { const u = i / 8 * q; P.push(at(u * w, lean(u) + (.08 - arch(u, 2) * k) * h)); } line(P, c, t); }; if (!dark) bow(-.16, 'h', 1, .8); bow(.2, dark ? 'r' : 'k', thick + 1, 1); line([at(side * w, lean(side) + .08 * h), at(side * w * 1.16, lean(side) + .2 * h)], dark ? 'r' : 'k', 1); return g;
-  }
+  const { g, N, put, line } = closeGrid(), side = left ? -1 : 1, at = through(M), back = backThrough(M), px = 1 / Math.hypot(M[2], M[3]), w = B.w * .46, h = Math.max(B.h * .86, 5 * px), arch = (u, p) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), p)), 1 / p), soft = state === 'relaxed' ? .3 : 1; // half shut the slant goes, or the cat would look cross
+  /* where the middle of the eye runs: the outer corner is a little higher, the inner one dips */
+  const lean = u => (u * side * (.04 + B.up * .24) * soft - Math.pow(Math.max(0, -u * side - .35), 2) * .34) * h;
+  if (state === 'shut') { const P = []; for (let i = -10; i <= 10; i++) { const u = i / 10; P.push(at(u * w, lean(u) * .7 + (.1 - arch(u, 2) * .24) * h)); } line(P, dark ? 'r' : 'k', dark || h / px > 9 ? 2 : 1); return g; } // one quiet line
+  const half = state === 'relaxed', wide = state === 'wide', pw = Math.max(px * .5, w * (wide ? .66 : half ? B.slit * 1.15 : B.slit * .92)), ph = h * (wide ? .42 : .43), inside = Array.from({ length: N }, () => Array(N).fill(0)), top = u => lean(u) + (half ? arch(u, 1.9) * .14 : arch(u, Math.min(1.95, B.top)) * .48) * h, low = u => lean(u) - arch(u, Math.min(2, B.low)) * .45 * h;
   const y0 = Math.max(0, MID - Math.ceil(w * Math.hypot(M[0], M[1]) + h / px * .8) - 4); // nothing of the eye lies farther out
-  const half = state === 'relaxed', wide = state === 'wide', pw = Math.max(px * (half ? .5 : 1), w * (wide ? .72 : half ? B.slit * 1.35 : B.slit)), ph = h * (wide ? .43 : .4), inside = Array.from({ length: N }, () => Array(N).fill(0)), top = u => lean(u) + (half ? Math.min(arch(u, B.top) * .46, .06 + arch(u, 2) * .06) : arch(u, B.top) * .5) * h, low = u => lean(u) - arch(u, B.low) * .46 * h;
   for (let y = y0; y < N - y0; y++) for (let x = y0; x < N - y0; x++) { const [a, v] = back(x, y), u = a / w; inside[y][x] = +(Math.abs(u) < 1 && v <= top(u) && v >= low(u)); }
-  const is = (x, y) => inside[y]?.[x] || 0, upx = Math.round(M[2] * px), upy = Math.round(M[3] * px);
+  const is = (x, y) => inside[y]?.[x] || 0, big = h / px > 11.5;
   for (let y = y0; y < N - y0; y++) for (let x = y0; x < N - y0; x++) {
     const [a, v] = back(x, y), u = a / w;
-    if (is(x, y)) { const edge = !is(x - 1, y) || !is(x + 1, y) || !is(x - upx, y - upy); g[y][x] = (a / pw) ** 2 + (v / ph) ** 2 < 1 ? 'p' : top(u) - v < Math.max(px, h * .16) ? 'd' : edge ? 'e' : v < -h * .16 && Math.abs(u) < .72 ? 'l' : 'i'; continue; }
-    let near = 0; for (let j = 1; j <= thick && !near; j++) near = is(x - j, y) || is(x + j, y) || is(x, y - j) || is(x, y + j); if (!near) continue;
-    const e = Math.max(-1, Math.min(1, u)), over = v > lean(e) - (Math.abs(u) > .8 ? h * .06 : 0); if (over || B.line) g[y][x] = 'k'; else if (Math.abs(u) < .8) g[y][x] = 'h';
+    if (is(x, y)) { g[y][x] = (a / pw) ** 2 + (v / ph) ** 2 < 1 ? 'p' : big && top(u) - v < px * 1.2 ? 'd' : 'i'; continue; } // the lid throws a thin shadow
+    if (is(x - 1, y) || is(x + 1, y) || is(x, y - 1) || is(x, y + 1)) g[y][x] = 'k';
   }
-  if (half) { const P = []; for (let i = -6; i <= 6; i++) { const u = i / 7.5; P.push(at(u * w, top(u) + thick * px + arch(u, 2) * h * .22)); } line(P, 'h'); }
-  line([at(side * w, lean(side)), at(side * w * 1.15, lean(side) + h * .13)], 'k', Math.min(2, thick)); if (B.line) line([at(-side * w, lean(-side)), at(-side * w * 1.12, lean(-side) - h * .12)], 'k'); // the corners
-  const X = B.w * Math.hypot(M[0], M[1]), H = h / px, n = Math.max(1, Math.round(X * .18)), light = (dx, dy, n, m = n) => { for (let x = 0; x < n; x++) for (let y = 0; y < m; y++) { const q = Math.round(MID + dx) + x, r = Math.round(MID + dy) - y; if (is(q, r)) put(q, r, 's'); } }; light(-X * .22, half ? -H * .02 : H * .27, n, half ? 1 : n); if (!half && X > 7) light(X * .16, -H * .16, 1);
+  line([at(-side * w * .97, lean(-side)), at(-side * w * 1.12, lean(-side) - h * .07)], 'k'); // the inner corner
+  const n = big ? 2 : 1, X = w * Math.hypot(M[0], M[1]), gx = Math.round(MID - Math.max(1, X * .26)), gy = Math.round(MID + (half ? 0 : h / px * .2)); for (let x = 0; x < n; x++) for (let y = 0; y < (half ? 1 : n); y++) if (is(gx + x, gy - y)) put(gx + x, gy - y, 's'); // the light, on the same side of both eyes
   return g;
 }
 /* the nose, the line below it and the mouth. L: points on the screen, seen from the middle of the nose: up is the upper lip from one corner to the other, low the edge of the lower jaw. open: 0 to 1 */
@@ -87,5 +86,5 @@ const closeMaterial = (uniforms, vertexShader) => new THREE.ShaderMaterial({ uni
     vec2 p=floor(gl_FragCoord.xy)-floor(vP.xy+.5)+${CLOSE.cell / 2}.;if(p.x<0.||p.y<0.||p.x>${CLOSE.cell - 1}.||p.y>${CLOSE.cell - 1}.)discard;
     if(abs(texture2D(d,gl_FragCoord.xy/r).x*span-vP.z)>.09)discard;
     float v=floor(texture2D(st,vec2((floor(vC.x+.5)*${CLOSE.cell}.+p.x+.5)/${CLOSE.parts * CLOSE.cell}.,(p.y+.5)/${CLOSE.cell}.)).r*255./16.+.5);if(v<.5)discard;
-    vec3 c=v<1.5?vL:v<2.5?vI:v<3.5?vI*vec3(.72,.66,.66):v<4.5?vI*vec3(.5,.46,.52):v<5.5?mix(vI,vec3(1.,.96,.78),.34):v<6.5?vL*.5:v<7.5?vec3(1.,.98,.94):v<8.5?vI:v<9.5?vI*.42:v<10.5?mix(vI,vec3(1.,.93,.88),.3):v<11.5?vec3(.24,.13,.16):v<12.5?(vL.g<.16?vec3(.62,.56,.6):vL):v<13.5?mix(vL,vec3(1.,.86,.8),.6):v<14.5?vec3(.33,.1,.14):vec3(.9,.5,.52);
+    vec3 I=mix(vec3(dot(vI,vec3(.3,.59,.11))),vI,.84)*.96;/* the iris is a little less bright than in the small stamps, where it has 3 pixels to be seen */vec3 c=v<1.5?vL:v<2.5?I:v<3.5?I*vec3(.72,.66,.66):v<4.5?I*vec3(.7,.67,.7):v<5.5?mix(I,vec3(1.,.96,.78),.34):v<6.5?vL*.5:v<7.5?vec3(1.,.98,.94):v<8.5?vI:v<9.5?vI*.42:v<10.5?mix(vI,vec3(1.,.93,.88),.3):v<11.5?vec3(.24,.13,.16):v<12.5?(vL.g<.16?vec3(.62,.56,.6):vL):v<13.5?mix(vL,vec3(1.,.86,.8),.6):v<14.5?vec3(.33,.1,.14):vec3(.9,.5,.52);
     gl_FragColor=vec4(c*mix(vec3(1.),tint,.6),see*(v>12.5?1.:v>11.5?.32:v>10.5?.7:1.));}` });

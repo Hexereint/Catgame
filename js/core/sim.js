@@ -434,7 +434,7 @@ const HUNT_STAGES = { street: { n: 'Street', boss: 'pigeon', bossN: 'Delinquent 
 const BOSS_STATUE = { pigeon: 'statue1', bandit: 'statue2', ratking: 'statue3', crazyfrog: 'statue4', sergeant: 'statue5', goose: 'statue6' };
 const stageOpen = k => k === 'street' || G.hunt.cleared.some(q => HUNT_STAGES[q]?.next === k);
 const GEAR_DROPS = { second: .5, rare: .6, epic: .35, unique: .2, sure: 6, legendary: .2, high: ['pond', 'woods', 'lawn'] };
-/* the end of a run. o = {stage, won, secs, lost, combo, waves, auto, called, left, downed}. auto: the computer played some of it. It pays the same, only the gold frame asks for a hunt played by hand. Who leaves before any cat was knocked out gets everybody home safe */
+/* the end of a run. o = {stage, won, secs, lost, combo, waves, called, left, downed}. Auto or by hand is all the same here. Who leaves before any cat was knocked out gets everybody home safe */
 function finishRun(party, o, now, r = Math.random) {
   const S = HUNT_STAGES[o.stage], H = G.hunt, cats = party.map(catBy).filter(Boolean), out = { ...o, gold: 0, drops: [], xp: 0, score: { speed: 0, damage: 0, combo: 0, total: 0 }, rank: 'F' }; G.stats.hunts++;
   for (const c of cats) { const d = dayKey(now); if (c.huntDay !== d) { c.huntDay = d; c.huntDirt = 0; } if (c.huntDirt < 1) { const add = Math.min(1 / 6, 1 - c.huntDirt); c.huntDirt += add; c.dirt = Math.min(6, c.dirt + add); } }
@@ -443,7 +443,7 @@ function finishRun(party, o, now, r = Math.random) {
   if (!o.won) { if (!o.called && !(o.left && !o.downed) && r() < 1 / 3) { const l = cats.filter(c => !c.hurt); if (l.length) { const c = oneOf(l, r); c.hurt = now; out.hurt = c.id; } } return out; }
   out.score = scoreOf(o.secs, S.target, o.lost, o.combo); out.rank = rankOf(out.score.total); let g = S.pay ? Math.round(RANK_GOLD2[out.rank] * S.pay) : (S.gold || RANK_GOLD)[out.rank]; if (o.extraGold) g += o.extraGold; if (bonusLeft(now) > 0) { H.bonus--; g *= 2; out.bonus = 1; } /* everything the hunt brought counts twice, by hand or not */ G.gold += g; out.gold = g;
   if (!H.cleared.includes(o.stage)) { H.cleared.push(o.stage); out.first = 1; out.opens = S.next; G.house.store.push(BOSS_STATUE[S.boss]); }
-  { const b = H.best[o.stage]; if (!b || out.score.total > b.score) { out.best = true; H.best[o.stage] = { score: out.score.total, rank: out.rank }; } /* an auto-hunt counts too. The gold frame is only for a hunt played by hand */ if (!o.auto && out.rank === 'S') H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), gold: 1 }; }
+  { const b = H.best[o.stage]; if (!b || out.score.total > b.score) { out.best = true; H.best[o.stage] = { score: out.score.total, rank: out.rank }; } /* a hunt on Auto counts just the same, gold frame included */ if (out.rank === 'S') H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), gold: 1 }; }
   /* gear: a common piece for certain, better ones with luck. The boss gives its own Unique, by the sixth win at the latest, and with it the thing it wore */
   const drop = grade => out.drops.push({ gear: addGear(rollGear(grade, Math.floor(r() * 4), r)) }), D = GEAR_DROPS;
   H.miss[S.boss] = (H.miss[S.boss] || 0) + 1; if (H.miss[S.boss] >= D.sure || r() < D.unique) { H.miss[S.boss] = 0; out.drops.push({ gear: addGear(rollBoss(S.boss, r)) }, { wear: addWear(S.piece) }); H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), got: 1 }; }
@@ -480,6 +480,7 @@ function fixSave(s) {
   if (!s.uses) { for (const f of s.house.items || []) if (f.use != null) f.use = f.use / 9 * LITTER_MAX; const now = s.last || Date.now(); for (const c of s.cats) if (c && c.potty == null) c.potty = c.moved > 1 && now - c.moved < 7 * DAY ? 0 : LEARNT; for (const c of [...(s.stock?.cats || []), ...(s.stray ? [s.stray.cat] : [])]) c.potty = 0; }
   /* from before Basic food came back: what was called basic is the chicken kibble of today, and there are more steps of quality */
   if (!s.foods) { const same = o => { if (o?.basic != null) { o.basicc = (o.basicc || 0) + o.basic; o.basic = 0; } }; same(s.food); for (const f of s.house.items || []) if (Array.isArray(f.load)) for (const l of f.load) if (l?.id === 'basic') l.id = 'basicc'; for (const q of Array.isArray(s.log) ? s.log : []) if (q.f === 'basic') q.f = 'basicc'; for (const c of [...s.cats, ...(s.given || []).map(g => g.cat)]) if (c) { if (c.ate?.basic) { c.ate.basicc = 1; delete c.ate.basic; } if (c.keep) c.keep = [0, 2, 3, 5][c.keep] || 2; } s.foods = 1; }
+  for (const k in s.hunt.best) if (s.hunt.best[k].rank === 'S' && HUNT_STAGES[k]) s.hunt.trophies[HUNT_STAGES[k].piece] = { ...(s.hunt.trophies[HUNT_STAGES[k].piece] || {}), gold: 1 }; // an S rank from before, when Auto did not count for the gold frame
   if (!s.gear4) newGear(s);
   /* from before the calendar had tickets: a card that was begun remembers how far it was, see dayPrize() */
   if (s.calendar && s.calendar.from === undefined) s.calendar.from = s.calendar.day || 0;
