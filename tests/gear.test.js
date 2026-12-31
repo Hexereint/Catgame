@@ -81,8 +81,8 @@ test('lock and trash exclude each other, and what is locked or worn does not bec
   X.setGear(a, 0, p); assert(!p.trash, 'worn, so no trash any more'); X.setGear(a, 0, null); assert(!X.trashGear().includes(p)); assert.equal(X.sellGear(X.trashGear()), X.sellPrice(q)); assert(X.G.gear.includes(p) && X.G.gear.includes(w));
 });
 test('marks are saved, and a save from before them opens without any', () => { start(); const [p, q, n] = [0, 1, 2].map(s => X.addGear(X.rollGear(2, s))); X.markGear([p], 'lock'); X.markGear([q], 'trash'); const s = X.fixSave(copy(X.G)); same(s.gear.map(g => [!!g.lock, !!g.trash]), [[true, false], [false, true], [false, false]]); });
-test('a hunt pays by the share the player did, and only a full one by hand gets double gold and the gold frame', () => {
+test('a hunt pays the same with Auto as by hand, double gold included, and only the gold frame needs a hunt by hand', () => {
   const win = (o) => { start(); X.G.hunt.cleared = ['street']; const g = X.finishRun(X.G.cats.map(c => c.id), { stage: 'street', won: 1, secs: 100, lost: 0, combo: 50, waves: 3, ...o }, T0, () => .99); return [g.gold, X.G.hunt.bonus, !!X.G.hunt.trophies.cap?.gold]; };
-  same(win({ auto: true, hand: 0 }), [80, 3, false]); same(win({ auto: true }), [80, 3, false]); same(win({ auto: true, hand: .5 }), [120, 3, false]); same(win({ auto: true, hand: .97 }), [158, 3, false]); same(win({ auto: false, hand: 1 }), [320, 2, true]);
+  same(win({ auto: true }), [320, 2, false]); same(win({ auto: false }), [320, 2, true]); same(win({ auto: true, extraGold: 10 }), [340, 2, false]);
 });
 console.log(n + ' passed');
