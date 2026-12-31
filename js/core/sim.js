@@ -50,8 +50,8 @@ function learn(c, n) { if (c.know >= 1) return; const was = seeTraits(c); c.know
    A missed day takes steps back. The smile goes below five: after one missed day for a needy breed, two for most, three for an easy one */
 const LOVE_TOP = 7, LOVE_KEEP = 5, NEEDS = { cuddly: 2, chatty: 1, playful: 1, jealous: 1, vain: 1, greedy: 1, independent: -2, calm: -1, lazy: -1, quiet: -1 };
 const needOf = c => { const n = (BREED_LIST[c.breed].traits || c.traits.slice(0, 3)).reduce((a, t) => a + (NEEDS[t] || 0), 0); return n > 1 ? 2 : n < -1 ? 0 : 1; };
-function goodDay(c, when) { const d = dayKey(when); if (c.gladOn === d || c.where !== 'home' || c.day !== d || !c.today.done || !content(c)) return; c.gladOn = d; c.heart = Math.min(LOVE_TOP, c.heart + 1); if (c.heart >= LOVE_TOP && !c.glow) { c.glow = 1; note(c.name ? `${c.name} loves you with all its heart.` : `${catName(c)} would love a name from you.`, { cat: c.id }); } }
-function loseLove(c, n) { c.heart = Math.max(0, c.heart - n); if (c.glow && c.heart < LOVE_KEEP) { c.glow = 0; note(`${catName(c)} feels forgotten. The smile is gone.`, { cat: c.id }); } }
+function goodDay(c, when) { const d = dayKey(when); if (c.gladOn === d || c.where !== 'home' || c.day !== d || !c.today.done || !content(c)) return; c.gladOn = d; c.heart = Math.min(LOVE_TOP, c.heart + 1); getUsed(c, 1); if (c.heart >= LOVE_TOP && !c.glow) { c.glow = 1; note(c.name ? `${c.name} loves you with all its heart.` : `${catName(c)} would love a name from you.`, { cat: c.id }); } }
+function loseLove(c, n) { c.heart = Math.max(0, c.heart - n); getUsed(c, -n); if (c.glow && c.heart < LOVE_KEEP) { c.glow = 0; note(`${catName(c)} feels forgotten. The smile is gone.`, { cat: c.id }); } }
 /* the smile next to a name: full love, a name, and no secrets left. A cat in need does not smile */
 const smiles = c => !!(c.glow && c.name && c.know >= 1 && !c.ill && !c.hurt && fedOf(c) < 3 && wetOf(c) < 3);
 
@@ -201,12 +201,14 @@ const befriend = (a, b, n) => { const T = [...a.traits, ...b.traits]; if (n > 0)
   if (p >= 40 && !a.mate && !b.mate && a.sex !== b.sex && !isKitten(a) && !isKitten(b)) { a.mate = b.id; b.mate = a.id; logIt('couple', a, G.last, { o: b.id }); note(`${catName(a)} and ${catName(b)} are a couple now.`, { cat: a.id }); } else if (a.mate === b.id && p < 10) a.mate = b.mate = 0; };
 
 /* ---------- strays that move in ----------
-   Out there it had to fight for its place, and it goes on with that in the house. c.edgy is 1 on the day a stray moves in and 0 once it is used to living here. That takes a week,
-   and less with good days (two meals, a drink and attention) and with friends in the house. It only settles at home, not at the cafe. Traits say how much of it shows */
-const SETTLE = { days: 7, care: .75, pal: .3, pals: 2 }, EDGE = { feisty: 1.6, territorial: 1.3, jealous: 1.2, bold: 1.1, calm: .5, cuddly: .8, motherly: .7, gentle: .12, shy: .12 };
+   Out there it had to fight for its place, and it goes on with that in the house. It gets used to the house as it warms up to the player, only a little slower: one step for each good day (goodDay),
+   and a missed day takes steps back (loseLove). Its smile takes seven steps, this takes eight to eleven: c.warm counts them. Easy traits need fewer, wary ones more, and those that come with its breed count one and a half times.
+   c.edgy is 1 on the day it moves in and 0 once it is at home. The traits also say how much of it shows */
+const SETTLE = { least: LOVE_TOP + 1, mid: LOVE_TOP + 2, most: LOVE_TOP + 4 }, EASY = { cuddly: 1, gentle: .5, calm: .5, playful: .5, curious: .5, chatty: .5, motherly: .5, greedy: .5, lazy: .5, shy: -1, territorial: -1, feisty: -1, independent: -1, jealous: -.5, quiet: -.5, picky: -.5 };
+const EDGE = { feisty: 1.6, territorial: 1.3, jealous: 1.2, bold: 1.1, calm: .5, cuddly: .8, motherly: .7, gentle: .12, shy: .12 };
+const settleSteps = c => { const own = BREED_LIST[c.breed].traits || []; return cap(Math.round((SETTLE.mid - c.traits.reduce((n, t) => n + (EASY[t] || 0) * (own.includes(t) ? 1.5 : 1), 0)) * 2) / 2, SETTLE.least, SETTLE.most); };
 const edgeOf = c => c.edgy ? c.edgy * c.traits.reduce((n, t) => n * (EDGE[t] || 1), 1) * (isKitten(c) ? .4 : 1) : 0;
-const settlePace = (c, t = G.last) => 1 + ([dayKey(t), dayKey(t - DAY)].includes(c.gladOn) ? SETTLE.care : 0) + SETTLE.pal * Math.min(SETTLE.pals, homeCats().filter(q => q !== c && palOf(c, q) > 25).length), settleDays = c => c.edgy ? Math.max(1, Math.ceil(c.edgy * SETTLE.days / settlePace(c))) : 0;
-function getUsed(c, h, t) { if (!c.edgy) return; c.edgy = Math.max(0, c.edgy - h / 24 / SETTLE.days * settlePace(c, t)); if (c.edgy < 1e-6) { c.edgy = 0; logIt('settled', c, t); note(`${catName(c)} feels at home now, and no longer looks for fights.`, { cat: c.id }); } }
+function getUsed(c, n) { if (!c.edgy) return; c.warm = Math.max(0, (c.warm || 0) + n); c.edgy = Math.max(0, 1 - c.warm / settleSteps(c)); if (!c.edgy) { delete c.warm; logIt('settled', c, G.last); note(`${catName(c)} feels at home now, and no longer looks for fights.`, { cat: c.id }); } }
 /* a stray that is new here fights more often and hits back more: picks and stands of temper() */
 const edgyMood = (c, M) => { const e = edgeOf(c); if (e) { M.picks = Math.max(M.picks, Math.min(1.6, M.picks + e * 1.1)); M.stands = Math.min(1, M.stands + e * .35); } return M; };
 
@@ -226,7 +228,7 @@ function stepTime(ms, t, away) {
     if (baby && away && Math.random() < SELF_FEED(c) * h * .8) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
     if (!baby && (away || c.quietEat)) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
     if (!(baby && away) && (fedOf(c) === 3 || wetOf(c) === 3) || coatOf(c) === 4) { c.badH += h * (c.food <= 12 || c.water <= 12 ? 1 : 1); if (c.badH >= 48 && !c.ill) { c.ill = t; loseLove(c, 1.5); note(`${catName(c)} is ill.`, { cat: c.id }); } } else c.badH = Math.max(0, c.badH - h * 2);
-    unwind(c, h); goodDay(c, t); getUsed(c, h, t); if (c.extra && t > c.extra.to) c.extra = null;
+    unwind(c, h); goodDay(c, t); if (c.extra && t > c.extra.to) c.extra = null;
     if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { healed(c); c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
   }
   // litter
@@ -445,7 +447,7 @@ const canReturn = (g, now) => now - g.at < 7 * DAY;
 function takeBack(g, where, now) { if (!canReturn(g, now) || (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1)) return false; G.given = G.given.filter(q => q !== g); g.cat.where = where; g.cat.food = g.cat.water = 80; joins(g.cat); if (where === 'cafe') putToWork(g.cat); return true; }
 
 /* ---------- the capsule arcade ---------- */
-const JUNK = [{ n: 'Three food packs and a bottle of milk', art: 'pack', give() { G.food.basic = (G.food.basic || 0) + 3; G.drink.milk = (G.drink.milk || 0) + 1; } }, { n: 'Two packs of rich chicken kibble', art: 'food', give() { G.food.rich = (G.food.rich || 0) + 2; } }, { n: 'Tuna', art: 'tuna', give() { G.food.tuna = (G.food.tuna || 0) + 2; } }, { n: 'Two bottles of cat milk', art: 'milk', give() { G.drink.milk = (G.drink.milk || 0) + 2; } }, { n: 'Two bags of litter', art: 'litter', give() { G.litter += 2 * CARE.litter.x; } }];
+const JUNK = [{ n: 'Three food packs and a bottle of milk', art: 'pack', give() { G.food.basic = (G.food.basic || 0) + 3; G.drink.milk = (G.drink.milk || 0) + 1; } }, { n: 'Two packs of rich chicken kibble', art: 'food', give() { G.food.rich = (G.food.rich || 0) + 2; } }, { n: 'Tuna', art: 'tuna', give() { G.food.tuna = (G.food.tuna || 0) + 2; } }, { n: 'Two bottles of cat milk', art: 'milk', give() { G.drink.milk = (G.drink.milk || 0) + 2; } }, { n: 'Two bags of litter', art: 'litter', give() { G.litter += 2 * CARE.litter.x; } }, { n: 'Five pinches of catnip', art: 'nip', give() { G.nip = (G.nip || 0) + CARE.nip.x; } }, { n: 'Three tubes of puree', art: 'puree_y', give() { for (const k in TREATS) if (TREATS[k].ty === 'puree') G.treat[k] = (G.treat[k] || 0) + 1; } }];
 const wearIds = t => Object.keys(WEARS).filter(k => WEARS[k].tier === t);
 /* one draw. After 50 without a big prize, the next one is a ticket to choose with */
 function draw(m, r = Math.random) {
@@ -553,8 +555,8 @@ function fixSave(s) {
   if (s.calendar && s.calendar.from === undefined) s.calendar.from = s.calendar.day || 0;
   if (s.set && s.set.buzz === undefined) s.set.buzz = s.set.calm ? 0 : 1; // vibration used to follow the movement setting
   /* from before the cafe had levels: every shift worked so far counts for one star, and the new places at work are filled if the old ones were */
-  /* from before new strays picked fights: one that moved in this week is still getting used to the house, all others are at home. Only strays know when they moved in */
-  for (const c of s.cats) if (c && c.edgy === undefined) c.edgy = c.moved > 1 ? cap(1 - ((s.last || Date.now()) - c.moved) / (SETTLE.days * DAY), 0, 1) : 0;
+  /* from before new strays picked fights: one that moved in less than two weeks ago is as far as its love for the player is, all others are at home. Only strays know when they moved in */
+  for (const c of s.cats) if (c && BREED_LIST[c.breed] && Array.isArray(c.traits) && c.edgy === undefined) { const far = Number.isFinite(c.heart) ? c.heart : 0; c.edgy = c.moved > 1 && (s.last || Date.now()) - c.moved < 14 * DAY && far < LOVE_TOP && !c.glow ? 1 - far / settleSteps(c) : 0; if (c.edgy) c.warm = far; }
   /* from before cats at the cafe could fall ill or get gloomy: it starts now, and not with the days the player was away */
   if (s.cafe && s.cafe.fair === undefined) s.cafe.fair = s.cafe.seen = Math.max(s.last || 0, Date.now());
   if (s.cafe && !s.cafe.got) { const c = s.cafe; c.stars = { shift: c.rounds || 0, pet: 0 }; c.got = {}; if (Array.isArray(c.work) && c.work.length >= [3, 4, 5, 6, 7][c.size]) for (const q of s.cats) if (q?.where === 'cafe' && c.work.length < CAFE[c.size].work && !c.work.includes(q.id)) c.work.push(q.id); }
