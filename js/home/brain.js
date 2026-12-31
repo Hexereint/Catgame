@@ -24,7 +24,7 @@ class Cat {
     this.P = pose(POSE.sit); this.plan = []; this.step = null; this.t = 0; this.ph = 0; this.blink = rnd(1, 7); this.mouthT = 0; this.gaze = 0; this.phase = Math.random() * 6; this.vel = 0; this.spot = null; this.claw = rnd(0, 75); this.peace = rnd(45, 130); this.puff = 0; this.flinch = 0; this.slip = 0; this.wet = 0; this.goal = null;
     this.start([{ n: some(['sit', 'loaf', 'sleep', 'groom', 'sit']), d: rnd(3, 9) }]);
   }
-  reads() { this.mood = temper(this.save); const c = this.save, M = this.mood, L = M.like, m = (k, v) => { for (const q of k.split(' ')) L[q] *= v; }; if (nipSoft(c)) { M.picks *= .1; M.stands *= .4; m('purr knead belly follow', 2); } if (nipHigh(c)) m('roll flop belly purr', 4); if (c.hooked && !nipHigh(c)) { M.playful *= .4; m('hunt bat bunny toss zoom dash circles stalk joyhop roll tail crab', .35); L.crave = 6; } this.voice = BREEDS[this.save.breed].voice * (this.save.age < 1 ? 1.4 : this.save.age >= 20 ? .85 : 1); }
+  reads() { this.mood = edgyMood(this.save, temper(this.save)); const c = this.save, M = this.mood, L = M.like, m = (k, v) => { for (const q of k.split(' ')) L[q] *= v; }; if (nipSoft(c)) { M.picks *= .1; M.stands *= .4; m('purr knead belly follow', 2); } if (nipHigh(c)) m('roll flop belly purr', 4); if (c.hooked && !nipHigh(c)) { M.playful *= .4; m('hunt bat bunny toss zoom dash circles stalk joyhop roll tail crab', .35); L.crave = 6; } this.voice = BREEDS[this.save.breed].voice * (this.save.age < 1 ? 1.4 : this.save.age >= 20 ? .85 : 1); }
   get baby() { return isKitten(this.save); }
   get sad() { const c = this.save; return c.food <= 12 || c.water <= 12 || c.ill || c.hurt || c.gloom; }
   get busy() { return this.step && BUSY.includes(this.step.n); }
@@ -405,7 +405,7 @@ function scuffles(world) {
   const temperOf = c => c.mood.picks * (c.save.extra?.id === 'calm' ? .2 : 1) * (coatOf(c.save) > 2 ? 1.4 : 1);
   function finish(how) {
     const { a, b, phase } = now, mine = [a, b].filter(c => c.why === 'spat'); now = null; if (how === 'broken' && phase !== 'walk') logIt('fight', a.save, G.last, { o: b.save.id, how }); for (const c of [a, b]) c.peace = rnd(170, 330) / Math.max(.6, c.mood.picks || .6); if (how === 'broken') { mine.forEach(c => c.start(c.away(c === a ? b : a))); return; }
-    const w = how === 'yield' ? a : Math.random() < a.mood.stands / (a.mood.stands + b.mood.stands + .01) ? a : b, l = w === a ? b : a; logIt('fight', w.save, G.last, { o: l.save.id, how }); befriend(a.save, b.save, how === 'yield' ? -3 : -7); if (mine.includes(l)) l.start(l.away(w, !l.has('lazy'))); if (mine.includes(w)) w.start([{ n: 'sit', d: 2 }, { n: 'groom', d: rnd(3, 6) }]); world.told(how === 'yield' ? `${l.name} backed down` : `${w.name} won that one. No harm done`);
+    const w = how === 'yield' ? a : Math.random() < a.mood.stands / (a.mood.stands + b.mood.stands + .01) ? a : b, l = w === a ? b : a; logIt('fight', w.save, G.last, { o: l.save.id, how }); befriend(a.save, b.save, (how === 'yield' ? -3 : -7) * (a.save.edgy || b.save.edgy ? .4 : 1)); /* nobody holds much of a grudge against a new cat */ if (mine.includes(l)) l.start(l.away(w, !l.has('lazy'))); if (mine.includes(w)) w.start([{ n: 'sit', d: 2 }, { n: 'groom', d: rnd(3, 6) }]); world.told(how === 'yield' ? `${l.name} backed down` : `${w.name} won that one. No harm done`);
   }
   const hiss = c => { c.mouthT = .7; world.sound('hiss'); world.fx('hiss', c); };
   const api = {
