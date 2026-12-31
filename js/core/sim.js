@@ -269,10 +269,10 @@ function hairs(c, h, t, away) {
 /* ---------- catnip ----------
    As with real cats: three of ten feel nothing, and kittens don't either. The others roll, rub and race for a few minutes, are blissful for ten, and then it does nothing for two hours.
    An angry cat stays soft for an hour. c.hook counts what a cat had lately, one off for each day. Too much in a few days, and the cat is hooked: only the vet ends that. It never makes a cat ill */
-const CATNIP = { wild: 3 * 60e3, high: 10 * 60e3, soft: HR, rest: 2 * HR, warn: 3, hooked: 4.5, top: 6 };
+const CATNIP = { wild: 3 * 60e3, high: 10 * 60e3, soft: HR, rest: 2 * HR, hooked: 4.5, top: 6 };
 const nipFeels = c => (Math.imul((c.coat?.seed || 0) + (c.palate || 1) * 31, 0x5bd1e995) >>> 9) % 10 < 7, nipAgo = c => c.nip ? G.last - c.nip : Infinity, nipWild = c => nipAgo(c) < CATNIP.wild, nipHigh = c => nipAgo(c) < CATNIP.high, nipSoft = c => nipAgo(c) < CATNIP.soft;
 /* may this cat have some now? '' is yes. 'warn' and 'last' are yes too, after a word of warning: 'last' is the one that is too many */
-const nipAsk = c => isKitten(c) ? 'kitten' : c.ill || c.hurt ? 'ill' : c.nipNo ? 'never' : nipAgo(c) < CATNIP.rest ? 'rest' : !nipFeels(c) || c.hooked ? '' : (c.hook || 0) + 1 >= CATNIP.hooked ? 'last' : (c.hook || 0) + 1 >= CATNIP.warn ? 'warn' : '';
+const nipAsk = c => isKitten(c) ? 'kitten' : c.ill || c.hurt ? 'ill' : c.nipNo ? 'never' : nipAgo(c) < CATNIP.rest ? 'rest' : '';
 function giveNip(c, when) {
   if (!(G.nip > 0) || ['kitten', 'ill', 'never', 'rest'].includes(nipAsk(c))) return ''; G.nip--; if (!nipFeels(c)) { c.nipNo = 1; return 'no'; }
   c.nip = when; c.hook = Math.min(CATNIP.top, (c.hook || 0) + 1); c.love = Math.min(100, c.love + 6); mark(c, 'play', when); if (c.hooked || c.hook < CATNIP.hooked) return 'yes'; c.hooked = when; note(`${catName(c)} is hooked on catnip. The vet can help.`, { cat: c.id }); return 'hooked';

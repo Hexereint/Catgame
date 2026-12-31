@@ -42,7 +42,7 @@ ROOMS.vet = {
     T.box(.7, .1, .6, STEEL, .28, 0, .35); T.box(.56, .04, .46, 0x9fb0b4, .28, .1, .35, NC); T.box(.34, .2, .08, white, .28, .02, .67); T.box(.24, .1, .09, 0x9fdcb0, .28, .07, .68, NC);
     k.pot(-1.8, 3.35, t, LEAF, 1.1); k.pot(1.83, 3.75, t, LEAF, .8);
 
-    const vet = k.person('dr', { x: -.55, z: -2.28, coat: 1, top: 0xffffff, sleeve: 0xffffff, hair: 0x4a3328, style: 'bun', skin: 0xd9a47c, legs: t, label: 'Vet', reach: [-.55, -.35], bend: [-.8, -1.2], nod: .16, tap: () => k.game.say(VET.sick().length ? '“Ill is 300g and three hours here. Hurt is 100g and half that. Too much catnip is 200g. Tap your cat, and you can pay later.”' : '“Everybody is healthy. Food, water and a brush every day keep it that way.”') });
+    const vet = k.person('dr', { x: -.55, z: -2.28, coat: 1, top: 0xffffff, sleeve: 0xffffff, hair: 0x4a3328, style: 'bun', skin: 0xd9a47c, legs: t, label: 'Vet', reach: [-.55, -.35], bend: [-.8, -1.2], nod: .16, tap: () => k.game.say(VET.sick().length ? `“Ill is 300g and three hours here. Hurt is 100g and half that.${VET.sick().some(c => c.hooked) ? ' Too much catnip is 200g.' : ''} Tap your cat, and you can pay later.”` : '“Everybody is healthy. Food, water and a brush every day keep it that way.”') });
     const M = (geo, c, x, y, z) => vet.add(vet.body, geo, c, x, y, z); for (const q of [-1, 1]) M(new THREE.BoxGeometry(.05, .5, .05), td, q * .13, 1.55, .285); M(new THREE.BoxGeometry(.3, .05, .05), td, 0, 1.3, .3); M(new THREE.CylinderGeometry(.08, .08, .06, 12), STEEL, .0, 1.2, .33).rotation.x = Math.PI / 2;
 
     /* the patients: up to one on the table and one in the basket, whoever is staying here, and a visitor on the bench */
