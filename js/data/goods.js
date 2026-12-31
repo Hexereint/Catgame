@@ -65,6 +65,10 @@ const PIECES_FOR_HOME = {
   table: [480, 'Tables'], coffee: [420, 'Tables'], tsquare: [460, 'Tables'], toval: [440, 'Tables'], tside: [240, 'Tables'], lampo: [340, 'Lights'], lamps: [360, 'Lights'], plant: [320, 'Plants'], cactus: [300, 'Plants'], books: [650, 'Storage'], dresser: [780, 'Storage']
 };
 
+/* the kinds in Storage: the same names as in the shops, but shelves for what the shop calls storage, and two for what no shop sells */
+const HOME_KIND = k => ({ Storage: 'Shelves' })[k] || k, STORE_KINDS = [...Object.values(CAT_KINDS), ...new Set(Object.values(PIECES_FOR_HOME).map(q => HOME_KIND(q[1]))), 'Boxes', 'Statues'];
+const groupOf = k => CAT_KINDS[kindIs(k = baseOf(k))] || HOME_KIND(PIECES_FOR_HOME[k]?.[1]) || (/^statue/.test(k) ? 'Statues' : { bowls: 'Food bowls', lamp: 'Lights', rug: 'Rugs' }[k] || 'Boxes');
+
 /* wearables: prices are in gold. place = where on the cat */
 const PLACES = { hat: 'Head', glasses: 'Face', collar: 'Neck', charm: 'Neck', backpack: 'Back', cape: 'Back', mittens: 'Paws', anklet: 'Paws', ribbon: 'Tail', lantern: 'Tail', onesie: 'Body', apron: 'Body' };
 const PLACE_ART = { Head: 'hat', Face: 'glasses', Neck: 'collar', Back: 'pack2', Paws: 'mitten', Tail: 'bowtie', Body: 'onesie' };
