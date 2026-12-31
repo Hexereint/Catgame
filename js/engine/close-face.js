@@ -33,24 +33,25 @@ function closeGrid() {
   return { g, N, put, line, fill };
 }
 const through = M => (u, v) => [MID + .5 + u * M[0] + v * M[2], MID + .5 + u * M[1] + v * M[3]], backThrough = M => { const d = M[0] * M[3] - M[2] * M[1] || 1e-6; return (x, y) => { x -= MID; y -= MID; return [(x * M[3] - y * M[2]) / d, (y * M[0] - x * M[1]) / d]; }; };
-/* one eye, as a real cat has it: a thin dark rim all the way round and no lashes, the inner corner drawn down towards the nose, a plain iris, an upright pupil and one small glint.
+/* one eye: a rounded shape with a thin dark rim all the way round and no lashes, an iris that is shaded by the lid and lit from below, an oval pupil and a clear shine on its upper side.
    left: the one with its outer corner to our left. dark: the fur around it is as dark as a lid, so a closed eye gets a lighter line */
 function closeEye(B, M, state, left, dark) {
-  const { g, N, put, line } = closeGrid(), side = left ? -1 : 1, at = through(M), back = backThrough(M), px = 1 / Math.hypot(M[2], M[3]), w = B.w * .46, h = Math.max(B.h * .86, 5 * px), arch = (u, p) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), p)), 1 / p), soft = state === 'relaxed' ? .3 : 1; // half shut the slant goes, or the cat would look cross
+  const { g, N, put, line } = closeGrid(), side = left ? -1 : 1, at = through(M), back = backThrough(M), px = 1 / Math.hypot(M[2], M[3]), w = B.w * .405, h = Math.max(B.h * .96, 5 * px), arch = (u, p) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), p)), 1 / p), soft = state === 'relaxed' ? .3 : 1; // half shut the slant goes, or the cat would look cross
   /* where the middle of the eye runs: the outer corner is a little higher, the inner one dips */
-  const lean = u => (u * side * (.04 + B.up * .24) * soft - Math.pow(Math.max(0, -u * side - .35), 2) * .34) * h;
-  if (state === 'shut') { const P = []; for (let i = -10; i <= 10; i++) { const u = i / 10; P.push(at(u * w, lean(u) * .7 + (.1 - arch(u, 2) * .24) * h)); } line(P, dark ? 'r' : 'k', dark || h / px > 9 ? 2 : 1); return g; } // one quiet line
-  const half = state === 'relaxed', wide = state === 'wide', pw = Math.max(px * .5, w * (wide ? .66 : half ? B.slit * 1.15 : B.slit * .92)), ph = h * (wide ? .42 : .43), inside = Array.from({ length: N }, () => Array(N).fill(0)), top = u => lean(u) + (half ? arch(u, 1.9) * .14 : arch(u, Math.min(1.95, B.top)) * .48) * h, low = u => lean(u) - arch(u, Math.min(2, B.low)) * .45 * h;
+  const lean = u => (u * side * B.up * .22 * soft - Math.pow(Math.max(0, -u * side - .4), 2) * .22) * h;
+  if (state === 'shut') { const P = []; for (let i = -10; i <= 10; i++) { const u = i / 10 * 1.08; P.push(at(u * w, lean(u) * .7 + (.1 - arch(u / 1.08, 2) * .22) * h)); } line(P, dark ? 'r' : 'k', dark || h / px > 9 ? 2 : 1); return g; } // one quiet line
+  const half = state === 'relaxed', wide = state === 'wide', sx = 1 / Math.hypot(M[0], M[1]), pw = (Math.round(w / sx * (wide ? .72 : Math.min(.54, B.slit * 1.2 + .08 + half * .04)) - .4) + .4) * sx /* whole pixels, or a narrow pupil gets a bump in the middle */, ph = h * (wide ? .43 : .41), inside = Array.from({ length: N }, () => Array(N).fill(0)), top = u => lean(u) + (half ? arch(u, 2) * .2 : arch(u, Math.max(1.9, B.top)) * .48) * h, low = u => lean(u) - arch(u, Math.max(2, B.low)) * .46 * h;
   const y0 = Math.max(0, MID - Math.ceil(w * Math.hypot(M[0], M[1]) + h / px * .8) - 4); // nothing of the eye lies farther out
   for (let y = y0; y < N - y0; y++) for (let x = y0; x < N - y0; x++) { const [a, v] = back(x, y), u = a / w; inside[y][x] = +(Math.abs(u) < 1 && v <= top(u) && v >= low(u)); }
   const is = (x, y) => inside[y]?.[x] || 0, big = h / px > 11.5;
   for (let y = y0; y < N - y0; y++) for (let x = y0; x < N - y0; x++) {
     const [a, v] = back(x, y), u = a / w;
-    if (is(x, y)) { g[y][x] = (a / pw) ** 2 + (v / ph) ** 2 < 1 ? 'p' : big && top(u) - v < px * 1.2 ? 'd' : 'i'; continue; } // the lid throws a thin shadow
+    if (is(x, y)) { g[y][x] = (a / pw) ** 2 + (v / ph) ** 2 < 1 ? 'p' : top(u) - v < Math.max(px, h * (half ? .12 : .2)) ? 'd' : big && v - low(u) < h * .24 ? 'l' : 'i'; continue; } // darker below the lid, lighter at the bottom
     if (is(x - 1, y) || is(x + 1, y) || is(x, y - 1) || is(x, y + 1)) g[y][x] = 'k';
   }
-  line([at(-side * w * .97, lean(-side)), at(-side * w * 1.12, lean(-side) - h * .07)], 'k'); // the inner corner
-  const n = big ? 2 : 1, X = w * Math.hypot(M[0], M[1]), gx = Math.round(MID - Math.max(1, X * .26)), gy = Math.round(MID + (half ? 0 : h / px * .2)); for (let x = 0; x < n; x++) for (let y = 0; y < (half ? 1 : n); y++) if (is(gx + x, gy - y)) put(gx + x, gy - y, 's'); // the light, on the same side of both eyes
+  line([at(-side * w * .97, lean(-side)), at(-side * w * 1.1, lean(-side) - h * .07)], 'k'); // the inner corner
+  /* the shine, on the same side of both eyes: half on the pupil, so it stands out on a light iris too */
+  const X = B.w * Math.hypot(M[0], M[1]), H = h / px, n = Math.max(1, Math.round(X * .17)), m = half ? Math.max(1, n - 1) : n, gx = Math.round(MID - pw * .55 * X / B.w - n / 2), gy = Math.round(MID + (half ? H * .08 : H * .27)); for (let x = 0; x < n; x++) for (let y = 0; y < m; y++) if (is(gx + x, gy - y)) put(gx + x, gy - y, 's');
   return g;
 }
 /* the nose, the line below it and the mouth. L: points on the screen, seen from the middle of the nose: up is the upper lip from one corner to the other, low the edge of the lower jaw. open: 0 to 1 */
@@ -86,5 +87,5 @@ const closeMaterial = (uniforms, vertexShader) => new THREE.ShaderMaterial({ uni
     vec2 p=floor(gl_FragCoord.xy)-floor(vP.xy+.5)+${CLOSE.cell / 2}.;if(p.x<0.||p.y<0.||p.x>${CLOSE.cell - 1}.||p.y>${CLOSE.cell - 1}.)discard;
     if(abs(texture2D(d,gl_FragCoord.xy/r).x*span-vP.z)>.09)discard;
     float v=floor(texture2D(st,vec2((floor(vC.x+.5)*${CLOSE.cell}.+p.x+.5)/${CLOSE.parts * CLOSE.cell}.,(p.y+.5)/${CLOSE.cell}.)).r*255./16.+.5);if(v<.5)discard;
-    vec3 I=mix(vec3(dot(vI,vec3(.3,.59,.11))),vI,.84)*.96;/* the iris is a little less bright than in the small stamps, where it has 3 pixels to be seen */vec3 c=v<1.5?vL:v<2.5?I:v<3.5?I*vec3(.72,.66,.66):v<4.5?I*vec3(.7,.67,.7):v<5.5?mix(I,vec3(1.,.96,.78),.34):v<6.5?vL*.5:v<7.5?vec3(1.,.98,.94):v<8.5?vI:v<9.5?vI*.42:v<10.5?mix(vI,vec3(1.,.93,.88),.3):v<11.5?vec3(.24,.13,.16):v<12.5?(vL.g<.16?vec3(.62,.56,.6):vL):v<13.5?mix(vL,vec3(1.,.86,.8),.6):v<14.5?vec3(.33,.1,.14):vec3(.9,.5,.52);
+    vec3 I=mix(vec3(dot(vI,vec3(.3,.59,.11))),vI,.92);/* the iris is a little less bright than in the small stamps, where it has 3 pixels to be seen */vec3 c=v<1.5?vL:v<2.5?I:v<3.5?I*vec3(.72,.66,.66):v<4.5?I*vec3(.6,.55,.6):v<5.5?mix(I,vec3(1.,.96,.78),.34):v<6.5?vL*.5:v<7.5?vec3(1.,.98,.94):v<8.5?vI:v<9.5?vI*.42:v<10.5?mix(vI,vec3(1.,.93,.88),.3):v<11.5?vec3(.24,.13,.16):v<12.5?(vL.g<.16?vec3(.62,.56,.6):vL):v<13.5?mix(vL,vec3(1.,.86,.8),.6):v<14.5?vec3(.33,.1,.14):vec3(.9,.5,.52);
     gl_FragColor=vec4(c*mix(vec3(1.),tint,.6),see*(v>12.5?1.:v>11.5?.32:v>10.5?.7:1.));}` });
