@@ -34,7 +34,7 @@ function toLine(x, z, w) { const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], t =
 /* o = {stage, cats: [{id, st: [attack, hp, skill, speed], shape, skill, lv, fx, charge, hits}], auto, r}. st has the gear in it. fx: the bosses whose gear it wears. charge and hits: percent from gear, for the skill gauge and for extra hits */
 function newRun(o) {
   const cats = o.cats.map((c, i) => { const s = styleOf(c.shape), max = Math.round(100 * c.st[1] / 100 * (s.hp || 1)); return { ...c, i, s, max, hp: max, bounce: 29 * c.st[0] / 100 * (s.bounce || 1), swipe: 9.5 * c.st[0] / 100, every: .62 * 100 / c.st[3], sp: c.st[2] / 100, fill: s.fill || 1, charge: 0, x: 0, z: 0, yaw: Math.PI, cool: Math.random() * .4, v: 0, hurt: 0, box: null, boxes: 0, chain: 0, chainT: 0, fx: c.fx || [], gain: 1 + (c.charge || 0) / 100, extra: (c.hits || 0) / 100, more: 0 }; });
-  const R = { stage: o.stage, auto: !!o.auto, rnd: o.r || Math.random, cats, line: [...cats], level: -1, secs: 0, lost: 0, best: 0, combo: 0, meter: 0, pow: null, zoom: 0, zoomT: 0, dashT: 0, foes: [], shots: [], ev: [], state: 'aim', t: 0, gold: 0, up: false, ang: 0, vx: 0, vz: 0, path: [], buff: {}, id: 0, full: cats.reduce((a, c) => a + c.max, 0) };
+  const R = { stage: o.stage, auto: !!o.auto, rnd: o.r || Math.random, cats, line: [...cats], level: -1, secs: 0, lost: 0, best: 0, combo: 0, meter: 0, pow: null, zoom: 0, zoomT: 0, dashT: 0, foes: [], shots: [], ev: [], state: 'aim', t: 0, gold: 0, part: 0, up: false, ang: 0, vx: 0, vz: 0, path: [], buff: {}, id: 0, full: cats.reduce((a, c) => a + c.max, 0) };
   nextBoard(R); return R;
 }
 const stageLv = R => { const S = HUNT_STAGES[R.stage]; return R.level < S.waves.length ? S.waves[R.level] : S.bossLv; };
@@ -43,7 +43,7 @@ const below = (R, L) => { const l = R.cats.filter(c => c.lv); return l.length ? 
 const awake = R => R.line.filter(c => !c.box), lead = R => R.line.find(c => !c.box), bossOf = R => R.foes.find(e => e.T.boss), say2 = (R, ...e) => R.ev.push(e);
 function nextBoard(R, at) {
   R.level = at ?? R.level + 1; R.L = LAYOUTS[R.stage][R.level]; R.S = tableOf(R.L); R.foes = []; R.shots = []; R.group = 0; R.gapT = 0; R.combo = R.meter = 0; R.pow = null; R.wall = 0; R.boardT = R.idle = 0; R.panther = R.star = R.cones = R.hold = null; R.falling = []; R.claws = []; R.curse = null; for (const c of R.cats) c.flash = null;
-  if (R.L.boss) R.foes.push(newBoss(R, R.L.boss)); addGroup(R); const shut = R.cats.filter(c => c.box); for (const c of shut) c.box = { left: c.box.left }; for (const c of shut) c.box = boxAt(R, 0, -.4, c.box.left); toStart(R); say2(R, 'board');
+  if (R.L.boss) R.foes.push(newBoss(R, R.L.boss)); addGroup(R); R.part = stageShare(R, 0); const shut = R.cats.filter(c => c.box); for (const c of shut) c.box = { left: c.box.left }; for (const c of shut) c.box = boxAt(R, 0, -.4, c.box.left); toStart(R); say2(R, 'board');
 }
 /* on the street and in the alley the cats rest after each level. From the sewers on they do not: no health comes back, and who is in a box stays in it */
 const rests = R => HUNT.rest.includes(R.stage);
@@ -53,6 +53,14 @@ function openRun(o, k) { const R = newRun({ ...o, stage: k.stage, auto: k.auto }
 function clearAt(R, x, z, r, foes = true) { if (Math.abs(x) > BOARD.half - r - .1 || z < BOARD.top + r + .1) return false; const S = R.S; if (S.round && z < -2.2 && flat2(x, z + 2.2) > 2.3 - r) return false; /* behind the round end no cat gets to it */ if (S.inside?.some(([a, b, w, h]) => Math.abs(x - a) < w && Math.abs(z - b) < h)) return false; for (const p of [...S.pads, ...S.pegs]) { if (!p.on && p.on !== undefined) continue; const w = p.slide ? 0 : flat2(p.x - x, p.z - z); if (p.slide ? Math.abs(p.z - z) < p.r + r + .05 && Math.abs(x) < p.slide + .4 : w < p.r + r + .07) return false; } for (const w of S.walls) if (toLine(x, z, w)[2] < w.r + r + .07) return false; if (S.wheel && flat2(S.wheel.x - x, S.wheel.z - z) < S.wheel.len + r + .1) return false; for (const p of S.pipes) if (flat2(p.x - x, p.z - z) < .5 || flat2(p.u - x, p.v - z) < .45) return false; if (foes) for (const e of R.foes) if (flat2(e.x - x, e.z - z) < e.T.r + r + (e.kind === 'ratking' ? 1.3 : .28)) return false; return true; }
 function openSpot(R, r, z0 = -4.2, z1 = -.1) { for (let i = 0; i < 90; i++) { const x = (R.rnd() - .5) * 4.5, z = z0 + R.rnd() * (z1 - z0); if (clearAt(R, x, z, r)) return [x, z]; } return [(R.rnd() - .5) * 2, -1 + R.rnd()]; }
 function newFoe(R, kind, x, z) { const T = FOES[kind], L = stageLv(R), D = below(R, L), k = (1 + .044 * (L - 1)) * (1 + D * HUNT.below.hp); return { id: ++R.id, kind, T, x, z, hx: x, hz: z, hp: T.hp * k, max: T.hp * k, hitK: (1 + .035 * (L - 1)) * HUNT.bite[R.stage] * (1 + D * HUNT.below.hit), t: R.rnd() * 6, shootT: 1.5 + R.rnd() * 3, hopT: 2 + R.rnd() * 3, cool: 0, hurt: 0, stun: 0, dir: R.rnd() < .5 ? -1 : 1, yaw: 0, born: R.t }; }
+/* how much of the whole hunt is done, 0 to 1, for the score. Every level counts once and the boss twice. Within a level the damage counts, and each beaten enemy a bit more. It never goes back, whoever a boss calls for help */
+const stageShare = (R, k) => { const n = LAYOUTS[R.stage].length; return (R.level + k * (R.L.boss ? 2 : 1)) / (n + 1); };
+function progress(R) {
+  if (R.state === 'won') return R.part = 1; if (R.state === 'next') return R.part = Math.max(R.part, stageShare(R, 1)); const L = stageLv(R), k = (1 + .044 * (L - 1)) * (1 + below(R, L) * HUNT.below.hp), B = bossOf(R); let all = 0, hp = 0, up = 0;
+  if (R.L.boss) { if (!B || B.gone) return R.part = Math.max(R.part, stageShare(R, 1)); all = B.max; hp = up = Math.max(0, B.hp); }
+  else { for (let i = 0; i < HUNT.groups; i++) for (const f of R.L.foes[i % R.L.foes.length]) { const n = FOES[f].hp * k; all += n; if (i >= R.group) { hp += n; up += n; } } for (const e of R.foes) if (!e.gone) { hp += Math.max(0, e.hp); up += e.max; } }
+  return R.part = Math.max(R.part, stageShare(R, Math.max(0, 1 - (hp * .6 + up * .4) / all)));
+}
 /* a level has five groups of enemies, a boss calls his own */
 const moreGroups = R => !R.L.boss && R.group < HUNT.groups;
 function addGroup(R) { const g = R.L.foes[R.group % R.L.foes.length]; R.group++; for (const k of g) R.foes.push(newFoe(R, k, ...openSpot(R, FOES[k].r))); }

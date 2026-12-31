@@ -457,7 +457,10 @@ function statsOf(c) {
   const st = pointsOf(c), l = levelOf(c), more = gearSum(c); return st.map((r, i) => { let v = 70 + 10 * r + (l - 1) * (1.25 + .75 * r) * (i === 3 ? .2 : 1); if (c.lean[0] === i) v *= 1.05; if (c.lean[1] === i) v *= .95; return v * (1 + more[OLD_STATS[i]] / 100); });
 }
 const RANKS = [['S', 50000], ['A', 35000], ['B', 20000], ['C', 10000], ['D', 0]], rankOf = n => RANKS.find(r => n >= r[1])[0], RANK_GOLD = { S: 160, A: 120, B: 80, C: 50, D: 30 }, RANK_GOLD1 = { S: 180, A: 135, B: 90, C: 60, D: 35 }, RANK_GOLD2 = { S: 200, A: 150, B: 100, C: 70, D: 40 };
-const scoreOf = (secs, target, lost, combo) => { const a = Math.max(0, Math.round(20000 + (target - secs) * 150)), b = Math.max(0, Math.round(20000 - lost * 200)), c = combo * 100; return { speed: a, damage: b, combo: c, total: a + b + c }; };
+/* the score of a hunt starts at 0 and only goes up. While it runs it grows with every hit and every beaten enemy, up to HUNT_POINTS, and with the best combo. A win then adds what the clear time and the health that is left are worth.
+   What a fast and clean hunt is worth in all is speed and health together, and HUNT_POINTS are a part of that, so the ranks are as hard to get as when it was counted down */
+const HUNT_POINTS = 15000, liveScore = (part, combo) => Math.round(HUNT_POINTS * Math.max(0, Math.min(1, part))) + combo * 100;
+const scoreOf = (secs, target, lost, combo) => { const a = Math.max(0, 20000 + (target - secs) * 150), b = Math.max(0, 20000 - lost * 200), more = Math.max(0, Math.round(a + b) - HUNT_POINTS), speed = a + b ? Math.round(more * a / (a + b)) : 0; return { hunt: HUNT_POINTS, speed, damage: more - speed, combo: combo * 100, total: HUNT_POINTS + more + combo * 100 }; };
 const bonusLeft = now => { if (G.hunt.bonusDay !== dayKey(now)) { G.hunt.bonusDay = dayKey(now); G.hunt.bonus = 3; } return G.hunt.bonus; };
 /* lv: cats above the second number learn less there. to: the level the stage is made for, where that is lower. gold: what each rank pays, where it is not as in the street. pay: how much of the gold from the sewers on */
 const HUNT_STAGES = { street: { n: 'Street', boss: 'pigeon', bossN: 'Delinquent Pigeon', lv: [1, 5], waves: [1, 2, 4], bossLv: 5, target: 285, piece: 'cap', next: 'alley' }, alley: { n: 'Street alley', boss: 'bandit', bossN: 'Old Bandit', lv: [6, 10], waves: [6, 7, 9], bossLv: 10, target: 260, piece: 'bandana', next: 'sewers', gold: RANK_GOLD1 }, sewers: { n: 'Sewers', boss: 'ratking', bossN: 'Rat King', lv: [10, 30], to: 15, waves: [10, 11, 12, 14], bossLv: 15, target: 365, piece: 'crown', next: 'pond', pay: 1 },
@@ -468,7 +471,7 @@ const stageOpen = k => k === 'street' || G.hunt.cleared.some(q => HUNT_STAGES[q]
 const GEAR_DROPS = { second: .5, rare: .6, epic: .35, unique: .2, sure: 6, legendary: .2, high: ['pond', 'woods', 'lawn'] };
 /* the end of a run. o = {stage, won, secs, lost, combo, waves, called, left, downed}. Auto or by hand is all the same here. Who leaves before any cat was knocked out gets everybody home safe */
 function finishRun(party, o, now, r = Math.random) {
-  const S = HUNT_STAGES[o.stage], H = G.hunt, cats = party.map(catBy).filter(Boolean), out = { ...o, gold: 0, drops: [], xp: 0, score: { speed: 0, damage: 0, combo: 0, total: 0 }, rank: 'F' }; G.stats.hunts++;
+  const S = HUNT_STAGES[o.stage], H = G.hunt, cats = party.map(catBy).filter(Boolean), out = { ...o, gold: 0, drops: [], xp: 0, score: { hunt: 0, speed: 0, damage: 0, combo: 0, total: 0 }, rank: 'F' }; G.stats.hunts++;
   for (const c of cats) { const d = dayKey(now); if (c.huntDay !== d) { c.huntDay = d; c.huntDirt = 0; } if (c.huntDirt < 1) { const add = Math.min(1 / 6, 1 - c.huntDirt); c.huntDirt += add; c.dirt = Math.min(6, c.dirt + add); } }
   const all = S.waves.length + 1, part = o.won ? 1 : (o.waves || 0) / all, top = Math.max(...cats.map(levelOf));
   for (const c of cats) { const l = levelOf(c), over = Math.max(0, l - S.lv[1]), x = part * (over ? Math.max(.1, 1 - over * .2) : 1) * (l < 10 && top >= l + 5 ? 2 : 1), old = l; c.xp = Math.min(RUNS[30], c.xp + x); if (levelOf(c) > old) (out.ups ||= []).push([c.id, levelOf(c)]); }
