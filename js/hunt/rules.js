@@ -148,6 +148,16 @@ function flipPath(R) {
   for (let n = 0; n < 40 && !(g.flipT > 0); n++) physics(g, h); if (!(g.flipT > 0)) return null; const a = Math.atan2(g.vx, -g.vz); let [x, z] = [me.x, me.z];
   for (let n = 0; n < 260 && far < 3.3; n++) { physics(g, h); const d = flat2(me.x - x, me.z - z); far += d; x = me.x; z = me.z; if (far >= (l.length + 1) * .06) l.push([x, z]); } return { i, a, l };
 }
+/* the way of the first cat when it is launched right now: up to the first thing it hits, and a fifth of the board farther. Here too a copy takes the shot, on a copy of the board as it stands at this moment.
+   l: points of the way, n: how many of them come before the bounce. hit: where that is, or nothing when a pipe swallows the cat first */
+const AFTER_BOUNCE = 1.9;
+function launchPath(R) {
+  const c = lead(R); if (R.state !== 'aim' || !c) return null; const S = R.S, no = q => ({ ...q, cool: 9 }), me = { ...c }, h = 1 / 480, l = [];
+  const g = { ...R, S: { ...S, pads: S.pads.map(p => ({ ...p })), pegs: S.pegs.map(p => ({ ...p })), walls: S.walls.map(w => ({ ...w })), wheel: S.wheel && { ...S.wheel } }, cats: R.cats.map(q => q === c ? me : { ...q, box: q.box && no(q.box) }), line: [me], foes: R.foes.map(e => ({ ...no(e), born: -9, rats: e.rats?.map(no) })), ev: [], path: [], fa: undefined, swung: undefined, pow: null, up: false, wall: 0, pipeT: 0, rnd: () => .5 };
+  launch(g); let [x, z] = [me.x, me.z], far = 0, hit = null, n = 0, end = 1e9;
+  for (let i = 0; i < 1400 && far < end; i++) { const u = g.vx, v = g.vz; physics(g, h); if (g.pipeT > 0) break; far += flat2(me.x - x, me.z - z); x = me.x; z = me.z; if (!hit && flat2(g.vx - u, g.vz - v) > .15) { hit = [x, z]; n = l.length; end = far + AFTER_BOUNCE; } if (far >= (l.length + 1) * .06) l.push([x, z]); if (z > BOARD.end) break; }
+  return { l, hit, n: hit ? n : l.length };
+}
 function physics(R, h) {
   const S = R.S, F = BOARD.flip, c = lead(R); R.fa ??= [F.rest, F.rest]; R.swung ??= [0, 0]; R.fw = R.fa.map((a, i) => { const to = R.up ? F.up : F.rest, b = to > a ? Math.min(to, a + F.speed * h) : Math.max(to, a - F.speed * h); R.fa[i] = b; return (b - a) / h; });
   if (R.state !== 'play' || !c || R.hold === c) return; R.vz += HUNT.gravity * h; const sty = c.s.v || 1, cap = (R.zoomT > 0 ? HUNT.zoomCap : HUNT.cap) * sty, v = flat2(R.vx, R.vz); if (v > cap) { R.vx *= cap / v; R.vz *= cap / v; }
