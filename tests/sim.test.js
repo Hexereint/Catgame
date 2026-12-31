@@ -185,9 +185,14 @@ test('a day of litter costs about what it did, and an older save keeps its bags 
   start(); const s = JSON.parse(JSON.stringify(X.G)); delete s.box5; s.litter = 3; s.house.items.find(f => f.use != null).use = 20; s.house.items.push({ id: 90, kind: 'litterglobe', x: 3, z: 3, turn: 0, use: 14 }); const f = X.fixSave(s), l = f.house.items.filter(q => q.use != null).map(q => q.use); assert.equal(f.litter, 24); assert.equal(l[0], 2.5); assert(Math.abs(l[1] - 1.8) < 1e-9); const again = X.fixSave(JSON.parse(JSON.stringify(f))); assert.equal(again.litter, 24); assert.equal(again.house.items.find(q => q.use != null).use, 2.5);
 });
 test('strays and adopted cats learn the box from five sprayed places, bought cats know it', () => {
-  start('american'); assert(X.trained(X.G.cats[0])); assert(X.saleCats(T0).every(X.trained)); assert(X.adoptStock(T0).every(c => !X.trained(c))); const c = X.G.cats[0]; c.potty = 0; X.G.spray = 9;
+  start('american'); assert(X.trained(X.G.cats[0])); assert(X.saleCats(T0).every(X.trained)); assert(X.adoptStock(T0).every(c => c.name || !X.trained(c))); const c = X.G.cats[0]; c.potty = 0; X.G.spray = 9;
   for (let i = 0; i < 5; i++) { assert(!X.trained(c)); const s = X.goPotty(c, { k: 'poo', out: true }, T0); assert.equal(s.by, c.id); s.dry = 1; assert.equal(X.sprayed(s), c); } assert(X.trained(c)); assert.equal(X.G.spray, 4); assert.equal(X.G.spots.length, 0); for (let i = 0; i < 50; i++) assert(!X.needToGo(c, 'pee').out);
   c.potty = 0; X.advanceTo(T0 + 3 * DAY); assert.equal(c.potty, 0); assert(X.G.spots.length > 1); assert(X.G.log.some(q => q.k === 'pee')); X.advanceTo(T0 + 20 * DAY); assert.equal(X.G.spots.length, 8);
+});
+test('about half of the named grown cats at the center are potty trained, kittens and cats without a name never are', () => {
+  start(); let named = 0, knows = 0; for (let h = 0; h < 24 * 40; h++) for (const c of X.adoptStock(T0 + h * HR)) { if (!c.name || X.isKitten(c)) { assert(!X.trained(c)); continue; } named++; if (X.trained(c)) knows++; }
+  assert(named > 200 && knows / named > .38 && knows / named < .62, knows + ' of ' + named);
+  let t = T0, c; while (!(c = X.adoptStock(t).find(X.trained))) t += HR; X.G.house.size = 3; X.G.gold = 9000; const p = c.price; assert(X.ADOPT_PRICE.includes(p)); assert(X.adopt(c, 'home', t)); assert.equal(X.G.gold, 9000 - p); assert(X.trained(X.catBy(c.id))); const s = X.fixSave(JSON.parse(JSON.stringify(X.G))); assert(X.trained(s.cats.find(q => q.id === c.id)));
 });
 test('an old save: the litter is as old as before, cats at home are trained, a stray that just came is not', () => {
   start(); const s = JSON.parse(JSON.stringify(X.G)); delete s.uses; delete s.box5; for (const c of s.cats) delete c.potty; s.cats[2].moved = s.last - DAY; s.house.items.find(f => f.use != null).use = 4.5; const f = X.fixSave(s); assert.equal(f.house.items.find(q => q.use != null).use, 2.5); assert.deepEqual(f.cats.map(X.trained), [true, true, false]); const again = X.fixSave(JSON.parse(JSON.stringify(f))); assert.equal(again.house.items.find(q => q.use != null).use, 2.5);

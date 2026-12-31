@@ -174,7 +174,7 @@ function mark(c, k, when, n = 1) {
 }
 /* the box: every grown cat pees at least three times a real day and poops once. A kitten goes far more often: it pees about five times and poops at least twice. A simple box needs fresh litter after five visits, better ones later (LITTER_FOR). A bag fills a box eight times, so a day of litter costs what it always did */
 const LITTER_MAX = 5, PEE_EVERY = 7, POO_EVERY = 24, KIT_PEE = 4.8, KIT_POO = 10, LEARNT = 5, SPOTS_MAX = 8, trays = () => G.house.items.filter(f => f.use != null);
-/* strays and adopted cats come untrained. Half the time they go on the floor, until five of those places were wiped and sprayed */
+/* strays and most adopted cats come untrained. Half the time they go on the floor, until five of those places were wiped and sprayed */
 const trained = c => (c.potty ?? LEARNT) >= LEARNT, dirtySpots = () => G.spots.filter(s => !s.dry);
 /* a trained cat puts up with a full box while the player is away, and for an hour of play after that. Then some of them go next to it */
 const OLD_OK = 1;
@@ -447,13 +447,13 @@ function moveCat(c, where) { if (c.where === where || onHunt(c) || c.stay) retur
 
 /* ---------- the adoption center: three cats, new ones every hour ---------- */
 const adoptPrice = c => ADOPT_PRICE[Math.min(3, BREED_LIST[c.breed].rare + (c.eye2 || c.coat.pat === 'point' && c.breed !== 'siamese' && c.breed !== 'ragdoll' ? 1 : 0))];
-/* about one in three cats at the center already has a name */
+/* about one in three cats at the center already has a name. Somebody looked after those: half of the grown ones are potty trained. That is told on the card, and costs nothing more */
 const CAT_NAMES = 'Biscuit Pepper Miso Olive Pickle Mochi Ziggy Clover Noodle Waffle Juniper Bean Tofu Maple Pebble Figgy Sesame Dumpling Poppy Button Cricket Nutmeg Pumpkin Toast Sprout Marble Hazel Domino Acorn Peanut Truffle Willow Ginger Basil Muffin Cocoa Kiwi Pixel Taco Moss'.split(' ');
 /* every other hour the center has nothing but kittens: the even hours on the player's own clock. The rest of the time a kitten is a matter of luck */
 const kittenHour = now => new Date(Math.floor(now / HR) * HR).getHours() % 2 === 0;
 function adoptStock(now) {
   const h = Math.floor(now / HR); if (G.stock.hour === h) return G.stock.cats; G.stock.hour = h; const r = seeded(h * 7919 + G.made % 100000), out = [], kits = kittenHour(now);
-  while (out.length < 3) { const b = weighted(SHOP_BREEDS, k => [6, 4, 1.6][BREED_LIST[k].rare], r); if (out.some(c => c.breed === b)) continue; const c = makeCat(b, { near: out, food: 80, know: .3, potty: 0, ...(r() < .12 || kits ? { age: kittenAge(r) } : {}) }, r); c.price = adoptPrice(c); if (r() < .35) { const n = oneOf(CAT_NAMES, r); if (![...G.cats, ...out].some(q => q.name === n)) c.name = n; } out.push(c); }
+  while (out.length < 3) { const b = weighted(SHOP_BREEDS, k => [6, 4, 1.6][BREED_LIST[k].rare], r); if (out.some(c => c.breed === b)) continue; const c = makeCat(b, { near: out, food: 80, know: .3, potty: 0, ...(r() < .12 || kits ? { age: kittenAge(r) } : {}) }, r); c.price = adoptPrice(c); if (r() < .35) { const n = oneOf(CAT_NAMES, r); if (![...G.cats, ...out].some(q => q.name === n)) { c.name = n; if (r() < .5 && !isKitten(c)) c.potty = LEARNT; } } out.push(c); }
   return G.stock.cats = out;
 }
 /* the pet shop: ten cats a day, new at midnight, for three to five times what the center asks. Two of a breed never have the same known traits.
