@@ -107,8 +107,8 @@ function buildCat(c, id) {
     gape(v, near) { nose.open = v; bone.jaw.rotation.x = v * .5; mouth.visible = v > .05 && !near; mouth.position.set(0, HEAD[1] - .053 - v * .014 - hb[1], D.spots[3][2] - .005 - hb[2]); mouth.scale.set(.015, .005 + v * .015, .011); },
     /* kittens: small all over, with a big head. They reach full size at one year */
     get size() { return b.size * (str ? 1 : c.age < 1 ? .56 + .44 * c.age : c.age >= 20 ? .97 : 1); }, get headK() { return !str && c.age < 1 ? 1.26 - .26 * c.age : 1; }, fit(k = 1) { group.scale.setScalar(rig.size * k); bone.head.scale.setScalar(rig.headK); }, sway: uSway.value, setDirt: v => { uDirt.value = v; }, setWet: v => { uWet.value = v; }, get wet() { return uWet.value; }, rough: 0, sit: () => b.long ? PROPER_SIT : null,
-    setRough(on) { if (str || !b.long || on === rig.rough) return; rig.rough = on; const old = rig.other; rig.other = mesh.geometry; mesh.geometry = old || dressBody(on ? key + '.rough' : key, c); },
-    repaint(n) { c = n; mesh.geometry = dressBody(key, c); rig.other = null; rig.rough = 0; },
+    setRough(on) { if (str || !b.long || on === rig.rough) return; rig.rough = on; const old = rig.other; rig.other = mesh.geometry; mesh.geometry = old || dressBody(on ? key + '.rough' : key, c); if (rig.suitKey) hideSkin(rig); },
+    repaint(n) { c = n; mesh.geometry = dressBody(key, c); rig.other = null; rig.rough = 0; if (rig.suitKey) hideSkin(rig); },
     free() { mat.dispose(); mesh.skeleton.dispose?.(); group.parent?.remove(group); } };
   rig.fit(); return rig;
 }
