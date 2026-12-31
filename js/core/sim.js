@@ -229,8 +229,8 @@ function stepTime(ms, t, away) {
   const day = dayKey(t); if (G.dayNow !== day) { const was = G.dayNow; G.dayNow = day; if (was) for (const c of home) if (!c.stay && c.gladOn !== was && c.gladOn !== day && dayKey(c.since) !== was && dayKey(c.since) !== day) loseLove(c, [.8, 1.5, 2.5][needOf(c)]); G.stats.days++; for (const c of home) if (coatOf(c) === 4) { const o = home.filter(q => q !== c && coatOf(q) < 3 && q.extra?.id !== 'vita' && !(q.shine > t)); if (o.length) { const q = o[Math.floor(Math.random() * o.length)]; q.dirt = Math.min(3.4, Math.max(q.dirt + 1, [1, 2.05, 3][coatOf(q)])); } } }
   if (away && home.length) funnyAway(t, h, home);
   if (away && !G.awayMess && home.length && Math.random() < d * .5) { G.awayMess = 1; makeMess(null, home[Math.floor(Math.random() * home.length)], t); }
-  // the cafe earns for eight hours, then waits for a visit
-  const fee = CAFE[G.cafe.size], here = cafeWorkers(); if (here.length) { G.cafe.bank = Math.min(cafeCap(), G.cafe.bank + cafeRate() * h); const eat = cafeCats().length * 1.5 * d; G.cafe.feeder = Math.max(0, G.cafe.feeder - eat); }
+  // the cafe earns until the till is full, then waits for a visit. What is in the till stays there, also when fewer cats work
+  const fee = CAFE[G.cafe.size], here = cafeWorkers(); if (here.length) { G.cafe.bank = Math.max(G.cafe.bank, Math.min(cafeCap(), G.cafe.bank + cafeRate() * h)); const eat = cafeCats().length * 1.5 * d; G.cafe.feeder = Math.max(0, G.cafe.feeder - eat); }
   for (const c of cafeCats()) { c.dirt = Math.min(c.dirt + d * .3, 2.5); c.food = Math.min(100, c.food + (G.cafe.feeder > 0 ? 8 : -2) * h); c.food = Math.max(20, c.food); c.water = Math.max(c.water, 70); c.tired = Math.max(0, (c.tired || 0) - h * .2); if (c.stay && t >= c.stay.to) c.stay = null; }
   // the groomer comes for cats with a subscription
   for (const s of G.groom) { if (!s.next) s.next = nextVisit(s, t); if (t >= s.next) { const c = catBy(s.cat); s.next = nextVisit(s, t + HR); if (c && !c.stay && !onHunt(c) && G.gold >= GROOM_SUB) { G.gold -= GROOM_SUB; if (c.where === 'cafe') { c.dirt = 0; c.shine = t + 7 * DAY; } else c.stay = { at: 'groom', to: t + 2 * HR }; note(`${catName(c)} went to the groomer.`, { cat: c.id }); } else if (c) note(`The groomer’s visit for ${catName(c)} was skipped.`); } }
@@ -264,7 +264,7 @@ function addStars(kind, n) { const a = cafeLevel(kind); G.cafe.stars[kind] += n;
 /* the first cafe gives 100g an hour with nobody special in it. Good company, full bowls, a better menu, the sign and both levels add to that */
 const cafeBase = () => CAFE[G.cafe.size].g + MENU_UP[G.cafe.menu].g + (cafeHas('sign') ? 8 : 0) + cafeLevel('shift').gold + cafeLevel('pet').gold;
 function cafeRate() { const w = cafeWorkers(); if (!w.length) return 0; const nice = w.filter(c => c.traits.some(t => ['cuddly', 'gentle', 'calm'].includes(t))).length / w.length, fed = cafeCats().length ? G.cafe.feeder > 0 : true; return cafeBase() * (1 + .1 * nice) * (fed ? 1 : .8); }
-const cafeHours = () => cafeHas('till') ? 10 : 8, cafeCap = () => cafeHours() * cafeRate(), tireAt = () => cafeHas('climb') ? .06 : .12; // how much a minute of a shift tires a cat
+const cafeHours = () => cafeHas('till') ? 24 : 8, cafeCap = () => cafeHours() * cafeRate(), tireAt = () => cafeHas('climb') ? .06 : .12; // how much a minute of a shift tires a cat
 /* k: 'size', 'menu' or a key of CAFE_UPS. why not: a word for what is missing, or nothing */
 const cafePrice = k => k === 'size' ? CAFE[G.cafe.size + 1]?.p : k === 'menu' ? MENU_UP[G.cafe.menu + 1]?.p : cafeHas(k) ? undefined : CAFE_UPS[k].p;
 const cafeLock = k => { const u = CAFE_UPS[k]; return !u || cafeHas(k) ? '' : u.size > G.cafe.size ? CAFE[u.size].cats + ' cats' : u.after && !cafeHas(u.after) ? CAFE_UPS[u.after].n : ''; };
@@ -358,18 +358,20 @@ function moveCat(c, where) { if (c.where === where || onHunt(c) || c.stay) retur
 const adoptPrice = c => ADOPT_PRICE[Math.min(3, BREED_LIST[c.breed].rare + (c.eye2 || c.coat.pat === 'point' && c.breed !== 'siamese' && c.breed !== 'ragdoll' ? 1 : 0))];
 /* about one in three cats at the center already has a name */
 const CAT_NAMES = 'Biscuit Pepper Miso Olive Pickle Mochi Ziggy Clover Noodle Waffle Juniper Bean Tofu Maple Pebble Figgy Sesame Dumpling Poppy Button Cricket Nutmeg Pumpkin Toast Sprout Marble Hazel Domino Acorn Peanut Truffle Willow Ginger Basil Muffin Cocoa Kiwi Pixel Taco Moss'.split(' ');
+/* every other hour the center has nothing but kittens: the even hours on the player's own clock. The rest of the time a kitten is a matter of luck */
+const kittenHour = now => new Date(Math.floor(now / HR) * HR).getHours() % 2 === 0;
 function adoptStock(now) {
-  const h = Math.floor(now / HR); if (G.stock.hour === h) return G.stock.cats; G.stock.hour = h; const r = seeded(h * 7919 + G.made % 100000), out = [];
-  while (out.length < 3) { const b = weighted(SHOP_BREEDS, k => [6, 4, 1.6][BREED_LIST[k].rare], r); if (out.some(c => c.breed === b)) continue; const c = makeCat(b, { near: out, food: 80, know: .3, potty: 0, ...(r() < .12 ? { age: kittenAge(r) } : {}) }, r); c.price = adoptPrice(c); if (r() < .35) { const n = oneOf(CAT_NAMES, r); if (![...G.cats, ...out].some(q => q.name === n)) c.name = n; } out.push(c); }
+  const h = Math.floor(now / HR); if (G.stock.hour === h) return G.stock.cats; G.stock.hour = h; const r = seeded(h * 7919 + G.made % 100000), out = [], kits = kittenHour(now);
+  while (out.length < 3) { const b = weighted(SHOP_BREEDS, k => [6, 4, 1.6][BREED_LIST[k].rare], r); if (out.some(c => c.breed === b)) continue; const c = makeCat(b, { near: out, food: 80, know: .3, potty: 0, ...(r() < .12 || kits ? { age: kittenAge(r) } : {}) }, r); c.price = adoptPrice(c); if (r() < .35) { const n = oneOf(CAT_NAMES, r); if (![...G.cats, ...out].some(q => q.name === n)) c.name = n; } out.push(c); }
   return G.stock.cats = out;
 }
 /* the pet shop: ten cats a day, new at midnight, for three to five times what the center asks. Two of a breed never have the same known traits.
    The shopkeeper knows three traits, the cat's own one among them. One stays a secret.
-   One of the ten is a Pedigree: a cat with papers and more points than its breed has. Singapuras have papers more often than others */
+   Two of the ten are kittens. One of the ten is a Pedigree: a cat with papers and more points than its breed has. Singapuras have papers more often than others */
 const PED_PRICE = 1.8;
 function saleCats(now) {
-  const d = dayKey(now); if (G.sale.day === d) return G.sale.cats; G.sale.day = d; const r = seeded(d * 31 + G.made % 99991), out = [], key = c => c.breed + [...c.traits.slice(0, 3)].sort(), star = Math.floor(r() * 10);
-  while (out.length < 10) { const kit = r() < .15, ped = out.length === star, c = makeCat(ped ? weighted(SHOP_BREEDS, k => k === 'singapura' ? 5 : 1, r) : oneOf(SHOP_BREEDS, r), { near: out, food: 85, know: .6, ...(kit ? { age: kittenAge(r) } : {}) }, r), [a, b, e, own] = c.traits; c.traits = [a, own, b, e]; if (out.some(q => key(q) === key(c))) continue; if (ped) c.ped = papers(c.breed, r); c.price = Math.round(adoptPrice(c) * (kit ? 4 + r() : 3 + r() * 2) * (ped ? PED_PRICE : 1) / 50) * 50; out.push(c); }
+  const d = dayKey(now); if (G.sale.day === d) return G.sale.cats; G.sale.day = d; const r = seeded(d * 31 + G.made % 99991), out = [], key = c => c.breed + [...c.traits.slice(0, 3)].sort(), star = Math.floor(r() * 10), one = Math.floor(r() * 10), two = (one + 1 + Math.floor(r() * 9)) % 10;
+  while (out.length < 10) { const kit = out.length === one || out.length === two, ped = out.length === star, c = makeCat(ped ? weighted(SHOP_BREEDS, k => k === 'singapura' ? 5 : 1, r) : oneOf(SHOP_BREEDS, r), { near: out, food: 85, know: .6, ...(kit ? { age: kittenAge(r) } : {}) }, r), [a, b, e, own] = c.traits; c.traits = [a, own, b, e]; if (out.some(q => key(q) === key(c))) continue; if (ped) c.ped = papers(c.breed, r); c.price = Math.round(adoptPrice(c) * (kit ? 4 + r() : 3 + r() * 2) * (ped ? PED_PRICE : 1) / 50) * 50; out.push(c); }
   return G.sale.cats = out;
 }
 function adopt(c, where, now) { if (![...G.stock.cats, ...G.sale.cats].includes(c)) return false; if (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1) return false; if (!pay(c.price)) return false; G.stock.cats = G.stock.cats.filter(q => q !== c); G.sale.cats = G.sale.cats.filter(q => q !== c); delete c.price; if (c.name && G.cats.some(q => q.name.toLowerCase() === c.name.toLowerCase())) c.name = ''; c.since = now; c.where = where; c.moved = 1; joins(c); if (isLong(c) && !G.brushes.includes('wide') && G.cats.length <= 3) G.brushes.push('wide'); if (c.coat.pat === 'skin' && !G.brushes.includes('cloth')) G.brushes.push('cloth'); if (where === 'cafe') putToWork(c); return true; }
@@ -403,12 +405,15 @@ function putOn(c, w) { // one piece dresses one cat, and each place holds one pi
 function takeOff(c, k) { const w = G.wears.find(q => q.id === c.wear[k]); if (w) w.on = 0; delete c.wear[k]; }
 /* the hunt gear of a cat: one piece for each slot, and a piece fits only its own slot */
 const gearOf = (c, slot) => c.gear[slot] ? G?.gear.find(g => g.id === c.gear[slot]) : undefined, gearsOf = c => GEAR_SLOTS.map((_, i) => gearOf(c, i)).filter(Boolean);
-function setGear(c, slot, g) { if (g && g.slot !== slot) return false; const o = gearOf(c, slot); if (o) o.on = 0; c.gear[slot] = 0; if (!g) return true; if (g.on) { const q = catBy(g.on); if (q) q.gear = q.gear.map(i => i === g.id ? 0 : i); } g.on = c.id; c.gear[slot] = g.id; return true; }
+function setGear(c, slot, g) { if (g && g.slot !== slot) return false; const o = gearOf(c, slot); if (o) o.on = 0; c.gear[slot] = 0; if (!g) return true; if (g.on) { const q = catBy(g.on); if (q) q.gear = q.gear.map(i => i === g.id ? 0 : i); } g.on = c.id; delete g.trash; c.gear[slot] = g.id; return true; }
 function bareGear(c) { GEAR_SLOTS.forEach((_, i) => setGear(c, i, null)); }
 /* all lines a cat wears, added up for each stat */
 const gearSum = c => { const o = { atk: 0, hp: 0, skill: 0, hit: 0, charge: 0 }; for (const g of gearsOf(c)) for (const [k, n] of g.rolls) o[k] += n; return o; };
-/* sells spare pieces. What a cat wears stays */
-function sellGear(l) { const s = l.filter(g => !g.on && G.gear.includes(g)), n = s.reduce((a, g) => a + sellPrice(g), 0); G.gear = G.gear.filter(g => !s.includes(g)); G.gold += n; return n; }
+/* a mark on a piece: 'lock' keeps it from being sold, 'trash' puts it with what is sold in one go, nothing takes the mark off. A piece has one mark at most. What is locked has to be unlocked before it can be trash, and what a cat wears is no trash */
+function markGear(l, m) { let n = 0; for (const g of l) { if (m === 'trash' && (g.lock || g.on)) continue; delete g.lock; delete g.trash; if (m) g[m] = 1; n++; } return n; }
+const canSell = g => !g.on && !g.lock, trashGear = () => G.gear.filter(g => g.trash && canSell(g));
+/* sells spare pieces. What a cat wears and what is locked stays */
+function sellGear(l) { const s = l.filter(g => canSell(g) && G.gear.includes(g)), n = s.reduce((a, g) => a + sellPrice(g), 0); G.gear = G.gear.filter(g => !s.includes(g)); G.gold += n; return n; }
 const wornKeys = c => Object.values(c.wear).map(i => G.wears.find(w => w.id === i)?.key).filter(Boolean);
 
 /* ---------- hunts: levels, stats, score, pay ---------- */
@@ -429,14 +434,14 @@ const HUNT_STAGES = { street: { n: 'Street', boss: 'pigeon', bossN: 'Delinquent 
 const BOSS_STATUE = { pigeon: 'statue1', bandit: 'statue2', ratking: 'statue3', crazyfrog: 'statue4', sergeant: 'statue5', goose: 'statue6' };
 const stageOpen = k => k === 'street' || G.hunt.cleared.some(q => HUNT_STAGES[q]?.next === k);
 const GEAR_DROPS = { second: .5, rare: .6, epic: .35, unique: .2, sure: 6, legendary: .2, high: ['pond', 'woods', 'lawn'] };
-/* the end of a run. o = {stage, won, secs, lost, combo, waves, auto, called, left, downed}. Who leaves before any cat was knocked out gets everybody home safe */
+/* the end of a run. o = {stage, won, secs, lost, combo, waves, auto, hand, called, left, downed}. auto: the computer played some of it, hand: how much of the time the player did, from 0 to 1. Who leaves before any cat was knocked out gets everybody home safe */
 function finishRun(party, o, now, r = Math.random) {
   const S = HUNT_STAGES[o.stage], H = G.hunt, cats = party.map(catBy).filter(Boolean), out = { ...o, gold: 0, drops: [], xp: 0, score: { speed: 0, damage: 0, combo: 0, total: 0 }, rank: 'F' }; G.stats.hunts++;
   for (const c of cats) { const d = dayKey(now); if (c.huntDay !== d) { c.huntDay = d; c.huntDirt = 0; } if (c.huntDirt < 1) { const add = Math.min(1 / 6, 1 - c.huntDirt); c.huntDirt += add; c.dirt = Math.min(6, c.dirt + add); } }
   const all = S.waves.length + 1, part = o.won ? 1 : (o.waves || 0) / all, top = Math.max(...cats.map(levelOf));
   for (const c of cats) { const l = levelOf(c), over = Math.max(0, l - S.lv[1]), x = part * (over ? Math.max(.1, 1 - over * .2) : 1) * (l < 10 && top >= l + 5 ? 2 : 1), old = l; c.xp = Math.min(RUNS[30], c.xp + x); if (levelOf(c) > old) (out.ups ||= []).push([c.id, levelOf(c)]); }
   if (!o.won) { if (!o.called && !(o.left && !o.downed) && r() < 1 / 3) { const l = cats.filter(c => !c.hurt); if (l.length) { const c = oneOf(l, r); c.hurt = now; out.hurt = c.id; } } return out; }
-  out.score = scoreOf(o.secs, S.target, o.lost, o.combo); out.rank = rankOf(out.score.total); let g = S.pay ? Math.round(RANK_GOLD2[out.rank] * S.pay) : (S.gold || RANK_GOLD)[out.rank]; if (o.auto) g = Math.round(g / 2); else if (bonusLeft(now) > 0) { H.bonus--; g *= 2; out.bonus = 1; } if (o.extraGold) g += o.extraGold; G.gold += g; out.gold = g;
+  out.score = scoreOf(o.secs, S.target, o.lost, o.combo); out.rank = rankOf(out.score.total); let g = S.pay ? Math.round(RANK_GOLD2[out.rank] * S.pay) : (S.gold || RANK_GOLD)[out.rank]; const hand = o.hand ?? (o.auto ? 0 : 1); if (o.auto) g = Math.round(g * (1 + hand) / 2); else if (bonusLeft(now) > 0) { H.bonus--; g *= 2; out.bonus = 1; } if (o.extraGold) g += o.extraGold; G.gold += g; out.gold = g;
   if (!H.cleared.includes(o.stage)) { H.cleared.push(o.stage); out.first = 1; out.opens = S.next; G.house.store.push(BOSS_STATUE[S.boss]); }
   { const b = H.best[o.stage]; if (!b || out.score.total > b.score) { out.best = true; H.best[o.stage] = { score: out.score.total, rank: out.rank }; } /* an auto-hunt counts too. The gold frame is only for a hunt played by hand */ if (!o.auto && out.rank === 'S') H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), gold: 1 }; }
   /* gear: a common piece for certain, better ones with luck. The boss gives its own Unique, by the sixth win at the latest, and with it the thing it wore */

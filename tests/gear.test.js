@@ -1,6 +1,6 @@
 /* node tests/gear.test.js : hunt gear, what a hunt drops, selling, saves from before the new gear, and a calendar card that was begun before the tickets */
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert'), at = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const names = 'WEARS GEAR_SLOTS GEAR_STATS GRADES GR BOSS_GEAR GEAR_DROPS OLD_GEAR rollGear rollBoss gearName gearWorth sellPrice byBest addGear addWear gearOf gearSum setGear bareGear sellGear statsOf wornKeys putOn gearStock newGame makeCat finishRun fixSave giveAway takeBack HUNT_STAGES CARDS CARDS_WAS CARD_DAYS dayPrize stampDay calendarNow dayKey seeded DAY'.split(' ');
+const names = 'WEARS GEAR_SLOTS GEAR_STATS GRADES GR BOSS_GEAR GEAR_DROPS OLD_GEAR rollGear rollBoss gearName gearWorth sellPrice byBest addGear addWear gearOf gearSum setGear bareGear sellGear markGear trashGear canSell statsOf wornKeys putOn gearStock newGame makeCat finishRun fixSave giveAway takeBack HUNT_STAGES CARDS CARDS_WAS CARD_DAYS dayPrize stampDay calendarNow dayKey seeded DAY'.split(' ');
 const c = vm.createContext({ console, Math, Date }); vm.runInContext(['js/data/breeds.js', 'js/data/traits.js', 'js/data/goods.js', 'js/data/moments.js', 'js/core/sim.js', 'js/core/daily.js'].map(at).join('\n') + `\nthis.X = {${names.join(',')}, get G() { return G; }, set G(v) { G = v; }};`, c); const X = c.X;
 let n = 0; const test = (name, f) => { try { f(); n++; console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + e.message.split('\n')[0]); process.exitCode = 1; } };
 const T0 = +new Date(2026, 0, 5, 9), { DAY } = X, copy = o => JSON.parse(JSON.stringify(o)), start = () => { X.G = null; return X.newGame(T0, ['american', 'coon', 'singapura'].map(k => X.makeCat(k))); }, same = (a, b, m) => assert.equal(JSON.stringify(a), JSON.stringify(b), m);
@@ -70,5 +70,19 @@ test('whoever is in the middle of a card gets 900 gold, the furniture and the we
     assert.equal(sum('gold'), 900, `card ${card} day ${day}: ${sum('gold')} gold`); assert.equal(sum(furn), 1, `card ${card} day ${day}: furniture`); assert.equal(all.filter(p => p.wear).length, 1); for (let i = 0; i < day; i++) { const [k, n] = X.CARDS_WAS[card][i] || X.CARDS[card].d[i]; if (k !== 'wear') same(all[i], { k, n }, 'a stamped day shows what it gave'); }
     let t = now, gold = 0, got = 0; while (X.G.calendar.day < 28) { t += DAY; const p = X.stampDay(t); same({ k: p.k, n: p.n }, { k: all[X.G.calendar.day - 1].k, n: all[X.G.calendar.day - 1].n }); if (p.k === furn) got++; if (p.k === 'gold') gold += p.n; } assert.equal(got, day > 20 || day === 21 ? 0 : 1); X.G = X.fixSave(copy(X.G)); X.stampDay(t + DAY); assert.equal(X.G.calendar.from, 0, 'the next card is new'); assert.equal(X.G.calendar.day, 1); assert.equal(X.dayPrize(X.calendarNow(t + DAY), 6).k, 'gold');
   }
+});
+/* ---- lock and trash ---- */
+test('locked and worn pieces are never sold, in a storage of 600 pieces', () => {
+  start(); for (let i = 0; i < 600; i++) X.addGear(X.rollGear(i % 5, i % 4)); const [a] = X.G.cats, l = X.G.gear, worn = [20, 41, 62, 83].map(i => l[i]), locked = l.filter((g, i) => i % 7 === 0); worn.forEach(g => X.setGear(a, g.slot, g)); X.markGear(locked, 'lock'); const keep = new Set([...worn, ...locked].map(g => g.id)), sum = l.filter(g => !keep.has(g.id)).reduce((n, g) => n + X.sellPrice(g), 0), g0 = X.G.gold;
+  assert.equal(X.sellGear([...l]), sum); assert.equal(X.G.gold, g0 + sum); assert.equal(X.G.gear.length, keep.size); assert(X.G.gear.every(g => keep.has(g.id)));
+});
+test('lock and trash exclude each other, and what is locked or worn does not become trash', () => {
+  start(); const [a] = X.G.cats, [p, q, w] = [0, 1, 2].map(s => X.addGear(X.rollGear(1, s))); X.setGear(a, 2, w); assert.equal(X.markGear([p, q, w], 'trash'), 2); same(X.trashGear().map(g => g.id), [p.id, q.id]); X.markGear([p], 'lock'); assert(p.lock && !p.trash); assert.equal(X.markGear([p], 'trash'), 0); assert(p.lock && !p.trash); X.markGear([p], ''); assert(!p.lock); assert.equal(X.markGear([p], 'trash'), 1);
+  X.setGear(a, 0, p); assert(!p.trash, 'worn, so no trash any more'); X.setGear(a, 0, null); assert(!X.trashGear().includes(p)); assert.equal(X.sellGear(X.trashGear()), X.sellPrice(q)); assert(X.G.gear.includes(p) && X.G.gear.includes(w));
+});
+test('marks are saved, and a save from before them opens without any', () => { start(); const [p, q, n] = [0, 1, 2].map(s => X.addGear(X.rollGear(2, s))); X.markGear([p], 'lock'); X.markGear([q], 'trash'); const s = X.fixSave(copy(X.G)); same(s.gear.map(g => [!!g.lock, !!g.trash]), [[true, false], [false, true], [false, false]]); });
+test('a hunt pays by the share the player did, and only a full one by hand gets double gold and the gold frame', () => {
+  const win = (o) => { start(); X.G.hunt.cleared = ['street']; const g = X.finishRun(X.G.cats.map(c => c.id), { stage: 'street', won: 1, secs: 100, lost: 0, combo: 50, waves: 3, ...o }, T0, () => .99); return [g.gold, X.G.hunt.bonus, !!X.G.hunt.trophies.cap?.gold]; };
+  same(win({ auto: true, hand: 0 }), [80, 3, false]); same(win({ auto: true }), [80, 3, false]); same(win({ auto: true, hand: .5 }), [120, 3, false]); same(win({ auto: true, hand: .97 }), [158, 3, false]); same(win({ auto: false, hand: 1 }), [320, 2, true]);
 });
 console.log(n + ' passed');

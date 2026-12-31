@@ -130,5 +130,6 @@ Object.assign(ART, {
   bcrazyfrog: ['.kk...kk.', 'kwwk.kwwk', 'kwkkkkwkk', 'kgggggggk', 'kgggggggk', 'kgkkkkkgk', 'kggrrrggk', '.kgggggk.', '..kkkkk..'],
   bsergeant: ['..kkkkk..', '.kGGGGGk.', 'kGGGyGGGk', 'kkkkkkkkk', 'koooooook', 'kokoookok', 'koookoook', '.kowwwok.', '..kkkkk..'],
   bgoose: ['..kkkkk..', '.kRRRRRk.', 'kRRyyyRRk', 'kkkkkkkkk', '.kwkwkwk.', '.kwwwwwk.', '.kyyyyyk.', '..kyyyk..', '...kkk...'],
+  bin: ['...kkk...', '.kkkkkkk.', 'kvvvvvvvk', 'kkkkkkkkk', '.kvkvkvk.', '.kvkvkvk.', '.kvkvkvk.', '.kvvvvvk.', '.kkkkkkk.'],
   tick: ['.......kk', '......kwk', 'kk...kwk.', 'kwk.kwk..', '.kwkwk...', '..kwk....', '...k.....']
 });

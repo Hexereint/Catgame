@@ -1,6 +1,7 @@
 /* wardrobe.js: the page where one cat is dressed. The cat stands on a rug, with a slot for each place around it.
    A tap on a slot shows below what fits there. What may be worn together is decided by putOn() in sim.js.
-   The second tab is the hunt gear: four slots around the cat, which keeps its accessories on, and all pieces in the storage below. The squares and the card of a piece are in gear.js. */
+   The second tab is the hunt gear: four slots around the cat, which keeps its accessories on, and all pieces in the storage below. The squares and the card of a piece are in gear.js.
+   It also opens from the team page of a hunt and from the cat cafe, and goes back to where it came from. */
 (() => {
   /* name, the kinds of things that fit, its picture when it is empty, how the cat turns to show it, and where the dotted line ends: a bone and an offset */
   const SLOTS = [
@@ -8,9 +9,10 @@
     ['Tail', ['ribbon', 'lantern'], 'bowtie', -1.1, 't3', [0, 0, 0]], ['Back', ['backpack', 'cape'], 'pack2', -1.2, 'chest', [0, .1, -.06]], ['Body', ['onesie', 'apron'], 'onesie', -1.15, 'hips', [0, 0, .06]], ['Paws', ['mittens', 'anklet'], 'mitten', -.8, 'flF', [0, .02, 0]]
   ].map(([n, kinds, art, yaw, bone, at]) => ({ n, kinds, art, yaw, bone, at }));
   const UNDER = ['Collar', 'Charm', 'Back', 'Paws'], slotOf = kind => SLOTS.find(s => s.kinds.includes(kind));
-  let c = null, rig = null, room = null, sel = 'Head', gear = false, only = -1, sort = 0, marks = null, yaw = -.8, want = -.8, T = 0, hold = null, dots = null;
+  let c = null, rig = null, room = null, sel = 'Head', gear = false, only = -1, sort = 0, marks = null, from = 'home', yaw = -.8, want = -.8, T = 0, hold = null, dots = null;
   const worn = s => { const k = s.kinds.find(k => c.wear[k]); return k && G.wears.find(w => w.id === c.wear[k]); };
-  const cover = () => worn(slotOf('onesie')), covered = s => UNDER.includes(s.n) && !worn(s) && cover(), low = t => t.toLowerCase(), others = () => HOME.roster().filter(q => !onHunt(q) && !q.stay);
+  const cover = () => worn(slotOf('onesie')), covered = s => UNDER.includes(s.n) && !worn(s) && cover(), low = t => t.toLowerCase(), others = () => from === 'hunt' ? HUNTS.team() : (from === 'cafe' ? cafeCats() : HOME.roster()).filter(q => !onHunt(q) && !q.stay);
+  const back = () => from === 'hunt' ? APP.go('huntmenu', { choose: 1 }) : from === 'cafe' ? APP.go('room', { id: 'cafe', cat: c }) : APP.go('home', { cat: c });
 
   /* ---------- the buttons ---------- */
   const button = (on, f, cls, label, inside) => `<button type="button" class="${cls}" data-f="${f}" aria-pressed="${on}" aria-label="${esc(label)}">${inside}</button>`;
@@ -23,18 +25,22 @@
   const SORTS = [['Best first', byBest], ['Newest first', (a, b) => b.id - a.id], ...Object.entries(GEARUI.SHORT).map(([k, n]) => [`Most ${n === 'HP' ? n : n.toLowerCase()}`, (a, b) => { const v = g => g.rolls.find(q => q[0] === k)?.[1] || 0; return v(b) - v(a) || byBest(a, b); }])];
   const shown = () => G.gear.filter(g => only < 0 || g.slot === only).sort(SORTS[sort][1]);
   function storage() {
-    const l = shown(), m = marks && G.gear.filter(g => marks.has(g.id)), sum = m ? m.reduce((a, g) => a + sellPrice(g), 0) : 0, have = GRADES.map((q, i) => l.some(g => g.grade === i && !g.on));
-    return `<div class="wtray box store"><div class="shead"><h3>Storage <small>${l.length} ${l.length === 1 ? 'piece' : 'pieces'}</small></h3><button type="button" class="btn alt" data-f="sort" aria-label="Sorted: ${SORTS[sort][0]}. Change">${SORTS[sort][0]}</button><button type="button" class="btn ${marks ? '' : 'alt'}" data-f="many" aria-pressed="${!!marks}" ${marks || G.gear.some(g => !g.on) ? '' : 'disabled'}>${marks ? 'Stop' : 'Sell several'}</button></div>
+    const l = shown(), all = marks && G.gear.filter(g => marks.has(g.id)), m = all && all.filter(canSell), T = trashGear(), tsum = T.reduce((a, g) => a + sellPrice(g), 0), sum = m ? m.reduce((a, g) => a + sellPrice(g), 0) : 0, have = GRADES.map((q, i) => l.some(g => g.grade === i && canSell(g)));
+    return `<div class="wtray box store"><div class="shead"><h3>Storage <small>${l.length} ${l.length === 1 ? 'piece' : 'pieces'}</small></h3><button type="button" class="btn alt" data-f="sort" aria-label="Sorted: ${SORTS[sort][0]}. Change">${SORTS[sort][0]}</button><button type="button" class="btn ${marks ? '' : 'alt'}" data-f="many" aria-pressed="${!!marks}" ${marks || G.gear.some(g => !g.on) ? '' : 'disabled'}>${marks ? 'Done' : 'Sell or sort'}</button></div>
       <div class="stabs" role="group" aria-label="Show">${['All', ...GEAR_SLOTS.map(q => q.n === 'Vest' || q.n === 'Charm' ? q.n + 's' : q.n)].map((n, i) => button(only === i - 1, 'only:' + (i - 1), '', n, n)).join('')}</div>
       <div class="ggrid">${l.map(g => GEARUI.tile(g, marks?.has(g.id), !!marks)).join('') || `<p class="soft">${only < 0 ? 'No hunt gear yet. Every hunt you win brings some home.' : 'Nothing for this slot yet.'} The pet shop has four new pieces a day.</p>`}</div>
-      ${marks ? `<div class="sellbar"><span class="quick">${GRADES.map((q, i) => i < GR.unique && have[i] ? `<button type="button" class="g${i}" data-f="all:${i}">All ${q.n}</button>` : '').join('')}</span><button type="button" class="btn rose" data-f="sell" ${m.length ? '' : 'disabled'}>${m.length ? `Sell ${m.length} for ${money(sum)}g` : 'Tap what to sell'}</button></div>` : ''}</div>`;
+      ${marks ? `<div class="sellbar"><span class="quick">${GRADES.map((q, i) => i < GR.unique && have[i] ? `<button type="button" class="g${i}" data-f="all:${i}">All ${q.n}</button>` : '').join('')}</span><button type="button" class="btn" data-f="trashout" ${T.length ? '' : 'disabled'}>${T.length ? `Sell trash<small>${T.length} for ${money(tsum)}g</small>` : 'No trash'}</button></div>
+      <div class="sellbar two">${[['lock', 'Lock', 'Unlock'], ['trash', 'Trash', 'Not trash']].map(([k, on, off]) => `<button type="button" class="btn alt" data-f="set:${k}" ${(k === 'trash' ? all.some(g => !g.lock) : all.length) ? '' : 'disabled'}>${all.length && all.every(g => g[k]) ? off : on}</button>`).join('')}<button type="button" class="btn rose" data-f="sell" ${m.length ? '' : 'disabled'}>${m.length ? `Sell ${m.length} for ${money(sum)}g` : all.length ? 'These are locked' : 'Tap pieces to pick'}</button></div>` : ''}</div>`;
   }
   function gearClick(a, v) {
     if (a === 'gear') { const g = gearOf(c, +v); if (g && !marks && only === +v) { sound('tap'); return void GEARUI.card(g, c, ui); } only = only === +v ? -1 : +v; }
     if (a === 'only') only = +v; if (a === 'sort') sort = (sort + 1) % SORTS.length; if (a === 'many') marks = marks ? null : new Set(); if (a === 'mark') marks.has(+v) ? marks.delete(+v) : marks.add(+v);
     if (a === 'see') { sound('tap'); return void GEARUI.card(G.gear.find(g => g.id === +v), c, ui); }
-    if (a === 'all') { const l = shown().filter(g => g.grade === +v && !g.on), on = l.every(g => marks.has(g.id)); for (const g of l) on ? marks.delete(g.id) : marks.add(g.id); }
-    if (a === 'sell') { const l = G.gear.filter(g => marks.has(g.id)), top = l.filter(g => g.grade >= GR.unique).length, sum = l.reduce((a, g) => a + sellPrice(g), 0); return void ask({ title: `Sell ${l.length} ${l.length === 1 ? 'piece' : 'pieces'}?`, text: `You get ${money(sum)} gold.${top ? ` ${top === 1 ? 'One of them is' : top + ' of them are'} Unique or Legendary.` : ''}`, buttons: [['Keep them', null, 'alt'], [`Sell for ${money(sum)}g`, () => { sellGear(l); marks = null; sound('coin'); saveGame(); ui(); }, 'rose']] }); }
+    if (a === 'all') { const l = shown().filter(g => g.grade === +v && canSell(g)), on = l.every(g => marks.has(g.id)); for (const g of l) on ? marks.delete(g.id) : marks.add(g.id); }
+    /* lock or trash for all picked pieces at once. When all of them have the mark already, it comes off */
+    if (a === 'set') { const l = G.gear.filter(g => marks.has(g.id)), off = l.every(g => g[v]), n = markGear(l, off ? '' : v); if (n < l.length) toast(`${l.length - n} locked ${l.length - n === 1 ? 'piece stays' : 'pieces stay'} as ${l.length - n === 1 ? 'it is' : 'they are'}.`); marks = new Set(); saveGame(); }
+    if (a === 'trashout') { const l = trashGear(), n = l.length, s = sellGear(l); marks = new Set(); sound('coin'); saveGame(); ui(); return void toast(`${n} ${n === 1 ? 'piece' : 'pieces'} sold for ${money(s)}g.`); }
+    if (a === 'sell') { const l = G.gear.filter(g => marks.has(g.id) && canSell(g)), go = () => { const n = l.length, s = sellGear(l); marks = new Set(); sound('coin'); saveGame(); ui(); toast(`${n} ${n === 1 ? 'piece' : 'pieces'} sold for ${money(s)}g.`); }; if (!l.some(g => g.grade >= GR.unique)) return void go(); const top = l.filter(g => g.grade >= GR.unique).length, sum = l.reduce((a, g) => a + sellPrice(g), 0); return void ask({ title: `Sell ${l.length} ${l.length === 1 ? 'piece' : 'pieces'}?`, text: `You get ${money(sum)} gold.${top ? ` ${top === 1 ? 'One of them is' : top + ' of them are'} Unique or Legendary.` : ''}`, buttons: [['Keep them', null, 'alt'], [`Sell for ${money(sum)}g`, go, 'rose']] }); }
     if (a === 'bare') bareGear(c); sound(a === 'bare' ? 'pat' : 'tap'); ui();
   }
 
@@ -49,7 +55,7 @@
   }
   function ui() {
     const U = $('ui'), was = U.contains(document.activeElement) && document.activeElement.dataset.f, list = U.querySelector('.roll,.ggrid'), at = list && list.dataset.at === where() ? [list.scrollLeft, list.scrollTop] : null, n = SLOTS.filter(worn).length, m = gearsOf(c).length, side = gear ? [[0, 1].map(gearHtml), [2, 3].map(gearHtml)] : [SLOTS.slice(0, 4).map(slotHtml), SLOTS.slice(4).map(slotHtml)];
-    U.innerHTML = `<div class="wroom${gear ? ' gearing' : ''}"><div class="wtop"><button class="pill box" type="button" data-f="back">${art('left')}Back</button><div class="wname box"><h2>${esc(numbered(c))}</h2><small role="status">${gear ? `Hunt gear: ${m} of 4` : `Wearing ${n} of 8`}</small></div>${others().length > 1 ? `<button class="pill box" type="button" data-f="next">Next cat${art('right')}</button>` : '<span></span>'}</div>
+    U.innerHTML = `<div class="wroom${gear ? ' gearing' : ''}${gear && marks ? ' sorting' : ''}"><div class="wtop"><button class="pill box" type="button" data-f="back">${art('left')}Back</button><div class="wname box"><h2>${esc(numbered(c))}</h2><small role="status">${gear ? `Hunt gear: ${m} of 4` : `Wearing ${n} of 8`}</small></div>${others().length > 1 ? `<button class="pill box" type="button" data-f="next">Next cat${art('right')}</button>` : '<span></span>'}</div>
       <div class="pickrow">${[['acc', 'Accessories'], ['gear', 'Hunt gear']].map(([k, t]) => `<button type="button" data-f="show:${k}" aria-pressed="${gear === (k === 'gear')}">${t}</button>`).join('')}</div>
       <div class="wmid${gear ? ' two' : ''}"><div class="wside">${side[0].join('')}</div><div class="wcat">${(gear ? m : n) ? `<button type="button" class="btn alt" data-f="bare">Take all off</button>` : ''}</div><div class="wside">${side[1].join('')}</div></div>${gear ? storage() : tray()}</div>`;
     dressArt(U); drawPics(U); const l = U.querySelector('.roll,.ggrid'); if (l) { l.dataset.at = where(); if (at) [l.scrollLeft, l.scrollTop] = at; else { const o = l.querySelector('.card[aria-pressed=true]'); if (o) l.scrollLeft = o.offsetLeft - l.clientWidth / 2 + o.offsetWidth / 2; } }
@@ -85,10 +91,10 @@
   const S = {
     load: a => bodiesFor(a.cat).every(k => BODY[k]) ? null : needCats([a.cat]), loadText: () => 'Opening the wardrobe',
     enter(a) {
-      c = a.cat; room ||= build(); if (!a.next) { sel = (SLOTS.find(worn) || SLOTS[0]).n; gear = a.gear != null; only = a.gear ?? -1; } marks = null; hold = null; T = 0; rig = rigFor(c); room.add(rig.group); rig.group.visible = true; rig.mouth.visible = false; face(); yaw = want; $('ui').onclick = click; ui(); if (a.next) $('ui').querySelector('[data-f=next]')?.focus({ preventScroll: true });
+      c = a.cat; room ||= build(); if (!a.next) { from = a.from || 'home'; sel = (SLOTS.find(worn) || SLOTS[0]).n; gear = a.gear != null; only = a.gear ?? -1; } marks = null; hold = null; T = 0; rig = rigFor(c); room.add(rig.group); rig.group.visible = true; rig.mouth.visible = false; face(); yaw = want; $('ui').onclick = click; ui(); if (a.next) $('ui').querySelector('[data-f=next]')?.focus({ preventScroll: true });
     },
     leave() { rig.group.parent?.remove(rig.group); $('ui').onclick = null; rig = null; }, resize() { dots = null; },
-    escape() { APP.go('home', { cat: c }); }, tick() { if (onHunt(c) || c.stay || !G.cats.includes(c)) APP.go('home'); },
+    escape() { back(); }, tick() { if (onHunt(c) || c.stay || !G.cats.includes(c)) from === 'home' || !G.cats.includes(c) ? APP.go('home') : back(); },
     /* a finger turns the cat around, and so do the arrow keys */
     down(e) { hold = { id: e.pointerId, x: e.clientX, yaw: want }; }, move(e) { if (hold?.id === e.pointerId) want = hold.yaw + (e.clientX - hold.x) / APP.zoom * .014; }, up() { hold = null; },
     key(e, on) { if (on && !asked && /^Arrow(Left|Right)$/.test(e.key) && !e.target.closest?.('.wtray')) want += e.key === 'ArrowLeft' ? -.35 : .35; },
