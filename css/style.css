@@ -160,7 +160,7 @@ canvas.pic-cat{background:var(--sky)}.card canvas.pic-thing,.card canvas.pic-wea
 .spot .want{pointer-events:auto}
 .rank{display:flex;align-items:center;gap:12px;margin:4px 0 8px}.rank b{font-size:calc(44px*var(--ts));font-weight:400;line-height:1}.rank span{line-height:1.1}.rank .starsbig canvas{width:30px;height:auto}.rank .starsbig canvas.off{opacity:.22}
 /* a card with a speaking shopkeeper leaves room for the head and the bubble */
-#rcard.small.speaks{max-height:calc(100% - 205px)}@container(max-height:760px){#rcard.speaks .bigcat{padding:2px;height:112px;display:grid;place-items:center;overflow:hidden}#rcard.speaks .bigcat canvas{width:auto;height:106px;margin:0 auto}#rcard.speaks .btn.wide{min-height:46px;margin-top:2px}}
+#rcard.small.speaks{max-height:calc(100% - 205px)}@container(max-height:760px){#rcard.speaks .bigcat{padding:2px;height:112px;display:grid;place-items:center;overflow:hidden}#rcard.speaks .bigcat canvas{width:auto;height:106px;margin:0 auto}#rcard.speaks .btn.wide{min-height:46px;margin-top:2px}#rcard.speaks:has(.buyfoot .pay) .find{display:none}.largetext #rcard.speaks:has(.buyfoot .pay) .halves{display:none}}
 
 /* the big update: the Catalogue, colours, the slider and the name button */
 .pill.square{width:46px;padding:0;justify-content:center;flex:none}.callme{line-height:1;min-height:44px;margin:-8px 0;text-align:left}.callme.lit{background:#ffe08a;box-shadow:0 0 0 3px var(--rose);padding:0 8px;animation:lit .8s steps(2) infinite}@keyframes lit{50%{box-shadow:0 0 0 6px var(--rose)}}

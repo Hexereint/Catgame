@@ -43,6 +43,7 @@ Object.assign(ART, {
   turnl: ['...kk......', '..kwk.kkk..', '.kwwkkwwwk.', 'kwwwwwwkwwk', '.kwwkkk.kwk', '..kwk...kwk', '...kk...kwk', '.......kwwk', '....kkkwwk.', '....kwwwk..', '....kkkk...'],
   laser: ['kkk.........', 'krrkkk......', '.kkrrrkk....', '...kkbbbkk..', '.....kkbbbk.', '.......kkkk.'],
   robo: ['...yyy.yyy..', '...yy.y.yy..', '....yyyyy...', '.kk...y.....', 'kppkkkkkk...', 'kpkMMMMMMk..', '.kMMMMMMMMk.', 'kkMMMMMMMMkk', 'rMMMMMMMMk.k', '.kkoookookkk'],
+  cage: ['..kkkkkkk..', '.kk.k.k.kk.', 'k.k.k.k.k.k', 'kkkkkkkkkkk', 'k.k.kok.k.k', 'k.kookook.k', 'k.kkookkk.k', 'k.koooook.k', 'kkkkkkkkkkk', 'kbbbbbbbbbk', 'kkkkkkkkkkk'],
   cucumber: ['........kkk.', '......kkGgGk', '....kkGgGGGk', '..kkGgGGGgk.', '.kGgGGGgGk..', 'kGGGGgGkk...', 'kgGgGkk.....', '.kkkk.......'],
   paperbag: ['..kkkkkkkkk.', '.koooooooookk', 'kkkkkkkkkkkook', 'knnnnnnnnnkook', 'knnnnnnnnnkook', 'knywnnywnnkook', 'knyknnyknnkok.', 'knnnnnnnnnkk..', 'kkkkkkkkkkk...'].map(r => r.padEnd(14, '.')),
   kicker: ['.........kkkk', '.......kkttwk', '.....kkwtttwk', '...kkttwwttk.', '.kkwttttwkk..', 'kttwwtttkk...', 'ktttwtkk.....', 'kkttkk.......', '.kkk.........'],

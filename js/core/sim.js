@@ -69,19 +69,31 @@ function fun(m, c, t, what = {}, away = 0) {
 }
 /* the toys with rules of their own (home/toybox.js). KIBBLE: what one bit from the treat ball fills, KIBBLES: how many are in it each day */
 const VENT = 3 * HR, KIBBLE = 3, KIBBLES = 12, vented = c => c.vent > G.last, vent = (c, t) => { c.vent = t + VENT; };
+/* ---------- time out ----------
+   A cat the player put in a cage: c.out = { f: the piece, i: its place in there, from, to }. It ends by itself after some minutes, also while nobody plays, and then the cat looks for fewer fights for three hours */
+const outMins = (c, f) => Math.max(1.5, (c.traits.includes('feisty') || edgeOf(c) > .5 ? 8 : c.traits.some(t => ['calm', 'lazy', 'cuddly'].includes(t)) ? 3 : 5) * (vented(c) ? .6 : 1) / CALMS[levelIs(baseOf(f.kind))]);
+const outCage = c => c.out && c.where === 'home' && !c.stay && !onHunt(c) && G.house.items.find(f => f.id === c.out.f && CAGE_FOR[baseOf(f.kind)]) || null, inCage = f => G.cats.filter(c => c.out?.f === f.id && outCage(c));
+const outShare = (c, t) => c.out ? Math.max(0, Math.min(1, (t - c.out.from) / Math.max(1, c.out.to - c.out.from))) : 0, outLeft = (c, t) => Math.max(1, Math.ceil((c.out.to - t) / 60e3)), sharp = c => c.traits.includes('feisty') || edgeOf(c) > .5;
+/* why this cat can't go in there, or nothing. Two that would fight never share */
+function cageNo(c, f) { const l = inCage(f).filter(q => q !== c), n = CAGE_FOR[baseOf(f.kind)]; if (l.length >= n) return n > 1 ? 'This pen is full' : 'Somebody is in there already'; const o = l.find(q => palOf(c, q) < -5 || sharp(c) && sharp(q) && palOf(c, q) < 20); return o ? `${catName(c)} and ${catName(o)} would fight in there. One at a time` : ''; }
+/* what a cat has calmed down already counts when it goes from one cage to another */
+function timeOut(c, f, t) { const been = outCage(c) ? outShare(c, t) : 0, n = outMins(c, f) * 60e3, took = inCage(f).filter(q => q !== c).map(q => q.out.i), i = c.out?.f === f.id ? c.out.i : [0, 1, 2].find(k => !took.includes(k)); c.out = { f: f.id, i, from: t - n * been, to: t + n * (1 - been) }; }
+/* out again. Taken out early, it is calm for a shorter time */
+function letOut(c, t) { const k = outShare(c, t); if (k > .1) c.vent = Math.max(c.vent || 0, t + VENT * k); if (k === 1) logIt('calm', c, t); delete c.out; return k; }
+function timeOuts(t, away) { for (const c of G.cats) if (c.out) { const o = c.out; if (o.from > t + 1e3) { o.to = t + o.to - o.from; o.from = t; } if (t >= o.to || !outCage(c)) { const k = letOut(c, t); if (k === 1 && away) note(`${catName(c)} calmed down in time out, and came out again.`, { cat: c.id }); } } }
 /* how likely a cucumber still scares this cat, 0 to 1. Each scare counts less than the one before, and a day without one takes half a step back */
 const cukesOf = (c, t) => c.cuke ? Math.max(0, c.cuke.n - (t - c.cuke.t) / DAY * .5) : 0, cukeNerve = (c, t) => Math.max(.04, Math.min(1, (c.traits.includes('shy') ? 1.25 : ['bold', 'calm', 'lazy'].some(q => c.traits.includes(q)) ? .6 : .95) / (1 + .5 * cukesOf(c, t))));
 function spooked(c, t) { c.cuke = { n: cukesOf(c, t) + 1, t }; c.love = Math.max(0, c.love - 2); logIt('cuke', c, t); }
 /* a ball tower that stands in the house is played with while nobody looks: one to three cats, a few times a day */
 function towerAway(t, h, home) {
-  if (!G.toys.includes('balltower') || G.toysAway.includes('balltower') || Math.random() > h / 5) return; const l = home.filter(c => c.open && !c.stay && !onHunt(c) && !c.ill && !c.hurt && !c.gloom).sort(() => Math.random() - .5).slice(0, 1 + Math.floor(Math.random() * 3)); if (!l.length) return;
+  if (!G.toys.includes('balltower') || G.toysAway.includes('balltower') || Math.random() > h / 5) return; const l = home.filter(c => c.open && !c.out && !c.stay && !onHunt(c) && !c.ill && !c.hurt && !c.gloom).sort(() => Math.random() - .5).slice(0, 1 + Math.floor(Math.random() * 3)); if (!l.length) return;
   for (const c of l) { c.love = Math.min(100, c.love + 4); mark(c, 'toy', t); } for (let i = 1; i < l.length; i++) befriend(l[0], l[i], .5); logIt('tower', l[0], t - Math.random() * h * HR, l[1] ? { o: l[1].id, ...(l[2] ? { p: l[2].id } : {}) } : {});
 }
 const liking = (M, c, night) => c.traits.reduce((n, t) => n * (M.like?.[t] || 1), 1) * (night ? M.like?.night || 1 : 1);
 /* what went on while nobody looked: a few moments a day, more in a full house, each by a cat that is like that */
 const funRate = n => 1.6 + 1.5 * Math.sqrt(n);
 function funnyAway(t, h, home) {
-  const l = home.filter(c => c.open && !c.stay && !onHunt(c) && !c.ill && !c.hurt); if (!l.length || Math.random() > funRate(l.length) * h / 24) return; const H0 = new Date(t).getHours(), night = H0 >= 23 || H0 < 6, a = oneOf(l), rest = l.filter(q => q !== a), toys = G.toys.filter(k => ['ball', 'yarn', 'mouse', 'feather', 'spring'].includes(k) && !G.toysAway.includes(k)), can = [];
+  const l = home.filter(c => c.open && !c.out && !c.stay && !onHunt(c) && !c.ill && !c.hurt); if (!l.length || Math.random() > funRate(l.length) * h / 24) return; const H0 = new Date(t).getHours(), night = H0 >= 23 || H0 < 6, a = oneOf(l), rest = l.filter(q => q !== a), toys = G.toys.filter(k => ['ball', 'yarn', 'mouse', 'feather', 'spring'].includes(k) && !G.toysAway.includes(k)), can = [];
   for (const m in MOMENTS) { const M = MOMENTS[m], o = M.two ? M.only ? rest.filter(q => M.only(a, q)) : rest : null, at = M.at && G.house.items.filter(f => M.at.includes(sortOf(f)) && f.on == null && !(ON_TOP[sortOf(f)] || M.at === TOPPED) || M.at === TOPPED && TOPPED.includes(sortOf(f)) && !G.house.items.some(q => q.on === f.id)); if (!M.w || o && !o.length || at && !at.length || M.toy && !toys.length || M.bowl && !holders('food').some(q => q.load?.n > .1)) continue; can.push({ m, M, o, at }); }
   const { m, M, o, at } = weighted(can, q => q.M.w * liking(q.M, a, night)), b = o && oneOf(o), f = at && oneOf(at), when = t - Math.random() * h * HR; if (!fun(m, a, when, { ...(b ? { o: b.id } : {}), ...(f ? { i: f.id, f: M.at === TOPPED ? ON_TOP[sortOf(f)] || 'mug' : baseOf(f.kind) } : M.toy ? { f: oneOf(toys) } : {}) }, 1)) return;
   if (b) befriend(a, b, { heap: 1.5, pounce: .5 }[m] || -.5);
@@ -230,6 +242,7 @@ function advanceTo(now) {
   while (G.last < now) { const to = Math.min(now, G.last + STEP); stepTime(to - G.last, to, away); G.last = to; }
 }
 function stepTime(ms, t, away) {
+  timeOuts(t, away);
   const h = ms / HR, d = ms / DAY, home = homeCats(), soft = G.house.items.filter(sheds), cosy = 1 - .08 * Math.max(0, ...soft.filter(f => !furry(f)).map(f => levelIs(f.kind))); for (const f of soft) f.fur = Math.min(1, (f.fur || 0) + d * home.length / soft.length / FUR_AFTER[levelIs(f.kind)]); for (const c of G.cats) { growUp(c, d); learn(c, d); if (c.hook && !c.hooked) c.hook = Math.max(0, c.hook - d); }
   for (const c of home) {
     const sip = [1, 1, .8, .65][c.sip || 1];
@@ -592,5 +605,6 @@ function fixSave(s) {
   /* cats from the arcade always have papers, and the Catalogue knows every breed that ever lived here */
   for (const c of [...s.cats, ...s.given.map(g => g.cat)]) { if (BREED_LIST[c.breed]?.arcade && !Array.isArray(c.ped)) c.ped = papers(c.breed); logBreed(s, c); } s.set.hold = cap(+s.set.hold || HOLD_TIME, 1, 3); for (const k of ['music', 'voice', 'fx']) s.set[k] = cap(+(s.set[k] ?? 100), 0, 100) || 0; s.set.text = [0, 1, 2].includes(s.set.text) ? s.set.text : 0;
   for (const c of s.cats) if (c.mate && !s.cats.some(q => q.id === c.mate && q.mate === c.id)) c.mate = 0; if (!Array.isArray(s.log)) s.log = [];
+  for (const c of s.cats) if (c.out && !['f', 'i', 'from', 'to'].every(k => Number.isFinite(c.out[k]))) delete c.out;
   if (!Number.isFinite(s.gold) || s.gold < 0) s.gold = 0; s.v = SAVE_V; return s;
 }

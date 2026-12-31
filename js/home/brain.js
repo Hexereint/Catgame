@@ -4,7 +4,7 @@ const pick = o => { let t = 0; for (const k in o) t += o[k]; let r = Math.random
 const angle = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const NAPE = new THREE.Vector3(), YAW_TO_YOU = Math.PI / 4, some = l => l[Math.floor(Math.random() * l.length)];
 const STILL = ['warn', 'nibble', 'watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face', 'sun', 'vibe'];
-const BUSY = ['strike', 'trip', 'squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'wash'];
+const BUSY = ['strike', 'trip', 'squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'wash', 'timeout'];
 /* how many strokes it takes: a very dirty cat needs 14 under the shower, 4 in the first tub, 2 in the best one */
 const scrubs = (dirt, tub) => [14, 4, 3.3, 2.6, 2][tub || 0] * (.3 + .7 * clamp(dirt / 6, 0, 1));
 /* a place under the shower, if x, z is in its area. Without x: any. Two cats stand next to each other */
@@ -18,10 +18,15 @@ const NIP = [pose({ ...POSE.sit, pitch: -.7, neck: .45, head: .25 }), pose({ ...
 /* a kitten trips: front paws fold, nose down, then flat on the belly with all four out */
 const TRIP = pose({ hipY: .42, pitch: .62, spine: -.05, hock: .2, flz: -.02, frz: .04, fly: .02, fry: .1, hlz: -.42, hrz: -.34, hly: .06, neck: .35, head: .1, tail: 1.2, curl: .05, ear: .8, eye: .2 }), FLAT = pose({ hipY: .11, pitch: .06, hock: -.2, flx: .1, frx: -.1, flz: .46, frz: .42, hlx: .12, hrx: -.12, hlz: -.42, hrz: -.36, neck: .3, head: .12, tail: -.1, curl: .02, side: .3, ear: .9, eye: .1 });
 
+/* time out cages: where a cat sits in one, and whether a place on the floor is over it */
+const cageSpot = (f, i) => { const l = FURN[f.kind].seats, q = l[i] || l[0], p = useAt(f, q); return { x: p.x, y: p.y, z: p.z }; };
+const overCage = (f, x, z) => { const p = placeOf3(f), a = f.turn * Math.PI / 4, X = x - p.x, Z = z - p.z, F = FURN[f.kind]; return Math.abs(X * Math.cos(a) - Z * Math.sin(a)) < F.w * SQ / 2 + .1 && Math.abs(X * Math.sin(a) + Z * Math.cos(a)) < F.d * SQ / 2 + .1; };
+
 class Cat {
   constructor(save, world, r) {
     const p = freeSpot(r); Object.assign(this, { save, world, r, x: p.x, z: p.z, y: 0, yaw: YAW_TO_YOU + rnd(-.8, .8), rig: null }); this.reads();
     this.P = pose(POSE.sit); this.plan = []; this.step = null; this.t = 0; this.ph = 0; this.blink = rnd(1, 7); this.mouthT = 0; this.gaze = 0; this.phase = Math.random() * 6; this.vel = 0; this.spot = null; this.claw = rnd(0, 75); this.peace = rnd(45, 130); this.puff = 0; this.flinch = 0; this.slip = 0; this.wet = 0; this.goal = null;
+    const f = outCage(save); if (f && r === (f.room || 0)) return void this.force(this.inside(f, 1), 'timeout');
     this.start([{ n: some(['sit', 'loaf', 'sleep', 'groom', 'sit']), d: rnd(3, 9) }]);
   }
   reads() { this.mood = edgyMood(this.save, temper(this.save)); const c = this.save, M = this.mood, L = M.like, m = (k, v) => { for (const q of k.split(' ')) L[q] *= v; }; if (nipSoft(c)) { M.picks *= .1; M.stands *= .4; m('purr knead belly follow', 2); } if (nipHigh(c)) m('roll flop belly purr', 4); if (c.hooked && !nipHigh(c)) { M.playful *= .4; m('hunt bat bunny toss zoom dash circles stalk joyhop roll tail crab', .35); L.crave = 6; } this.voice = BREEDS[this.save.breed].voice * (this.save.age < 1 ? 1.4 : this.save.age >= 20 ? .85 : 1); }
@@ -136,13 +141,14 @@ class Cat {
   /* the player lets go, or the cat has had enough */
   letGo(broke) {
     const s = this.step, w = this.world, T = q => this.has(q), mean = T('feisty'), hit = broke && this.lash(s.part === 'tail'); if (s?.n === 'carried') return this.put(s);
-    if (s?.n !== 'pulled') return; const tail = s.part === 'tail', then = hit ? hit : !s.went && !broke ? [{ n: 'sit', d: 3, look: 1 }] : tail ? mean ? this.away(null, 1) : this.limp ? [{ n: 'sit', d: 2, turned: 1 }, { n: 'groom', d: 5 }] : [...this.away(null, 1), { n: 'groom', d: 5 }] : this.limp ? [{ n: 'flop', d: 4 }] : broke ? this.away(null, 1) : [{ n: 'shake' }, { n: 'sit', d: 3, turned: 1 }];
+    if (s?.n !== 'pulled') return; const cage = outCage(this.save); if (cage) return this.force(this.inside(cage), 'timeout'); const tail = s.part === 'tail', then = hit ? hit : !s.went && !broke ? [{ n: 'sit', d: 3, look: 1 }] : tail ? mean ? this.away(null, 1) : this.limp ? [{ n: 'sit', d: 2, turned: 1 }, { n: 'groom', d: 5 }] : [...this.away(null, 1), { n: 'groom', d: 5 }] : this.limp ? [{ n: 'flop', d: 4 }] : broke ? this.away(null, 1) : [{ n: 'shake' }, { n: 'sit', d: 3, turned: 1 }];
     if (tail && !s.zz && (s.went > .05 || broke)) { this.save.love = Math.max(0, this.save.love - 3); if (mean) { this.mouthT = .7; w.sound('hiss'); w.fx('hiss', this); } else this.meow(); } if (broke) w.told(tail ? `${this.name} does not like that. The tail stays on the cat` : `${this.name} wriggled free`);
     if (this.spot == null && !openAt(this.r, ...sqAt(this.r, this.x, this.z))) { const p = beside(this.r, this.x, this.z); if (p) return this.force([{ n: 'land', x: p.x, z: p.z, y: 0 }, ...(s.zz ? [s.zz] : then)], 'let go'); }
     if (this.spot == null) this.y = 0; this.force(s.zz ? [{ ...s.zz, d: 25 }] : this.spot != null && !hit ? [{ n: 'loaf', d: 6 }] : then, 'let go');
   }
   /* where a carried cat would come down: a free bed or perch under it, or the nearest free floor */
   below(x, z) {
+    for (const f of spotsIn(this.r)) if (kindIs(f.kind) === 'cage' && overCage(f, x, z)) return { ...cageSpot(f, 0), y: .05, cage: f };
     for (const f of spotsIn(this.r)) if (kindIs(f.kind) === 'bath') { const p = placeOf3(f); if (Math.hypot(p.x - x, p.z - z) < .62) return { ...p, y: .5, bath: 1, lv: levelIs(f.kind) }; }
     const S = showerSpot(this, x, z); if (S) return S;
     for (const f of spotsIn(this.r)) { const u = USES[f.kind], at = u && (u.nap || u.perch || u.box); if (!at || !this.free(f.id)) continue; const p = useAt(f, at); if (Math.hypot(p.x - x, p.z - z) < .5) return { ...p, f }; }
@@ -159,7 +165,11 @@ class Cat {
     if (!first) { const k = want[0].h; w.told(k.load?.n > .08 ? 'Somebody else is eating there. Try again in a moment' : `The ${k.k === 'food' ? 'food' : 'water'} is all gone. Fill it first, then bring ${this.name} back`); const b = beside(this.r, want[0].p.x, want[0].p.z, this) || this; return [{ n: 'land', x: b.x, z: b.z, y: 0 }, { n: 'face', at: want[0].p }, { n: 'meow', d: 2 }, { n: 'sit', d: 4 }]; }
     this.goal = first.key; return [{ n: 'land', x: first.x, z: first.z, y: 0 }, ...out, { n: 'groom', d: 2.5 }, { n: 'purr', d: 4, p: 'loaf' }];
   }
+  /* time out: in through the top, calm down step by step, and out at the front */
+  inside(f, there) { return [{ n: 'timeout', f: f.id, there }, { n: 'shake' }, { n: 'stretch', d: 2 }, { n: 'sit', d: 5, look: 1 }]; }
   put(s) {
+    const over = this.below(s.x, s.z), was = this.save.out; if (over.cage) { const no = cageNo(this.save, over.cage); if (!no) { this.lastLift = this.world.time; timeOut(this.save, over.cage, G.last); this.world.caged?.(this); return this.force(this.inside(over.cage), 'timeout'); } this.world.told(no); s = { ...s, ...beside(this.r, s.x, s.z, this) }; }
+    if (was) { const k = letOut(this.save, G.last); this.world.told(k > .66 ? `${this.name} is nearly calm` : `${this.name} is out early, and not quite calm yet`); }
     const fed = this.baby && this.handFed(s); if (fed) { this.lastLift = this.world.time; return this.force(fed, 'fed'); }
     const p = this.below(s.x, s.z), T = q => this.has(q), f = p.f && !(p.y < .05 && USES[p.f.kind].floor) ? p.f : null, nap = p.f && USES[p.f.kind].nap; this.lastLift = this.world.time; if (p.bath || p.shower) return this.force(this.bath(p), 'bath');
     this.force([{ n: 'land', x: p.x, z: p.z, y: f ? p.y : 0, f: f?.id }, ...(s.zz ? [{ ...s.zz, d: 25 }] : f ? [{ n: 'sit', d: 1.5, look: 1 }, { n: T('cuddly') ? 'purr' : 'loaf', d: 8 }, ...(nap && this.limp ? [sleepStep(this)] : [])] : this.wary || T('shy') ? this.away(null, 1) : T('feisty') ? [{ n: 'shake' }, { n: 'groom', d: 4 }] : T('cuddly') ? [{ n: 'rub', d: 2.5 }, { n: 'sit', d: 3, look: 1 }] : [{ n: 'shake' }, { n: 'sit', d: rnd(3, 5) }])], 'let go');
@@ -254,6 +264,17 @@ class Cat {
         }
         if (s.end != null) { const o = k - s.end; if (s.shower) { T = POSE.stand; if (o > .3) done = true; } else { const q = clamp(o / .5, 0, 1); this.x = lerp(s.at.x, s.b[0], q); this.z = lerp(s.at.z, s.b[1], q); this.y = lerp(low, 0, q) + Math.sin(q * 3.14) * .3; if (q < 1) this.yaw = Math.atan2(s.b[0] - s.at.x, s.b[1] - s.at.z); T = q < 1 ? POSE.leap : POSE.crouch; if (o > .8) { this.y = 0; done = true; } } }
         rate = 20; break;
+      }
+      case 'timeout': {
+        const f = G.house.items.find(q => q.id === s.f), k = this.t; s.a ||= [this.x, this.y, this.z];
+        if (s.end == null && (!f || !c.out)) { s.end = k; s.a = [this.x, this.y, this.z]; const o = f ? useAt(f, [0, 0, FURN[f.kind].d * SQ / 2 + .3]) : this, b = beside(this.r, o.x, o.z) || this; s.b = [b.x, b.z]; if (f) { w.told(`${this.name} is calm again`); w.sound('trill', this.voice, BREEDS[c.breed].voice); } }
+        if (s.end != null) { const q = clamp((k - s.end) / .5, 0, 1); this.spot = null; this.x = lerp(s.a[0], s.b[0], q); this.z = lerp(s.a[2], s.b[1], q); this.y = lerp(s.a[1], 0, q) + Math.sin(q * 3.14) * .3; if (q < 1) this.yaw = Math.atan2(s.b[0] - s.a[0], s.b[1] - s.a[2]); T = q < 1 ? POSE.leap : POSE.crouch; rate = 20; if (k - s.end > .8) { this.y = 0; done = true; } break; }
+        const at = cageSpot(f, c.out.i), h = s.there ? 1 : clamp(k / .4, 0, 1); this.spot = f.id; this.x = lerp(s.a[0], at.x, h); this.z = lerp(s.a[2], at.z, h); this.y = lerp(s.a[1], at.y, h) + (s.there ? 0 : Math.sin(h * 3.14) * .15); if (h < 1) { T = POSE.leap; rate = 20; break; }
+        if (!this.fired) { this.fired = 1; if (!s.there) { w.sound('pat'); w.fx('puff', this); } } const m = outShare(c, G.last), cross = sharp(c) && !vented(c); this.yaw += clamp(angle(this.yaw, YAW_TO_YOU + (m < .3 ? .9 : .15) * (c.out.i % 2 ? -1 : 1)), -dt * 3, dt * 3);
+        if (m < .35) { T = pose(POSE.sit); T.side += wave(cross ? 7 : 3) * (cross ? .45 : .25); T.yaw = this.gaze; if (cross) { T.ear = .9; if (this.fired === 1 && k > 1.2) { this.fired = 2; this.mouthT = .7; w.sound('growl', this.voice); w.fx('hiss', this); } } else T.ear = .35; }
+        else if (m < .6) { const g = this.t % 14; if (g < 7) { T = pose(POSE.groom); const q = Math.sin(this.t * 7); T.head += q * .16; T.fry += q * .015; } else { T = pose(POSE.sit); T.yaw = this.gaze; T.side += wave(1.1) * .12; } }
+        else if (m < .82) { T = pose(POSE.loaf); T.yaw = this.gaze * .7; T.eye = wave(.35) > .1 ? .35 : 1; } else { T = pose(POSE.sleep); T.hipY += wave(1.6) * .005; if (Math.random() < dt * .5) w.fx('z', this); }
+        rate = 5; break;
       }
       case 'sun': T = pose(POSE[s.d && this.t > s.d * .55 ? 'sun' : s.sit ? 'loaf' : 'sun']); T.hipY += wave(1.3) * .004; T.side += wave(.9) * .1; T.fry += wave(.6) * .03; if (Math.random() < dt * .5) w.fx('shine', this); if (Math.random() < dt * .16) w.fx('z', this); rate = 4; break;
       /* a toy between the paws, knocked from left to right and back. s.item is a loose toy, s.lure the one the player dropped */

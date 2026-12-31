@@ -53,7 +53,7 @@ function caption(word) {
 }
 /* what the settings change on every screen: letters, their size, contrast and movement. Plain letters are wider, so they are drawn smaller to look the same size */
 const TEXTS = [1, 1.15, 1.3];
-function applySet() { const s = G?.set || {}, t = TEXTS[s.text || 0], k = s.plain ? .78 : 1, r = document.documentElement; calm = !!s.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; r.style.setProperty('--ts', t * k); r.style.setProperty('--tn', s.plain ? .72 : 1); r.style.setProperty('--tt', k * (1 + (t - 1) * .4)); r.classList.toggle('plain', !!s.plain); r.classList.toggle('contrast', !!s.contrast); r.classList.toggle('calm', calm); r.classList.toggle('bigtext', !!s.text); mix(); refit(); }
+function applySet() { const s = G?.set || {}, t = TEXTS[s.text || 0], k = s.plain ? .78 : 1, r = document.documentElement; calm = !!s.calm || matchMedia('(prefers-reduced-motion: reduce)').matches; r.style.setProperty('--ts', t * k); r.style.setProperty('--tn', s.plain ? .72 : 1); r.style.setProperty('--tt', k * (1 + (t - 1) * .4)); r.classList.toggle('plain', !!s.plain); r.classList.toggle('largetext', (s.text || 0) > 1); r.classList.toggle('contrast', !!s.contrast); r.classList.toggle('calm', calm); r.classList.toggle('bigtext', !!s.text); mix(); refit(); }
 
 /* ---------- long cat names in small boxes: a name that does not fit waits, slides slowly to the left until its end shows, waits again and starts over ----------
    It looks at every new piece of the screen, so no screen has to ask for it. With less movement on, such a name ends in dots */
