@@ -26,6 +26,7 @@ function row(hexc) { // same colour, same row
   }
   const i = PALETTE.n++; PALETTE.rows.set(hexc, i); PALETTE.hex[i] = hexc; setRow(i, shades(hexc)); return i;
 }
+const EVEN = new Map(), evenRow = c => { if (!EVEN.has(c)) { const i = ownRow(c), o = shades(c); PALETTE.hex[i] = c; setRow(i, [o[0], o[2], o[2], o[2], o[2]]); EVEN.set(c, i); } return EVEN.get(c); }; // one colour in light and in shadow, with only its outline darker
 const ownRow = c => { const i = PALETTE.n < ROWS - 1 ? PALETTE.n++ : ROWS - 2; setRow(i, Array(5).fill(new THREE.Color(c))); return i; }; // one flat colour that can change later
 
 /* ---------- materials write data, not colour ---------- */
