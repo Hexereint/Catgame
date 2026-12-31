@@ -58,8 +58,14 @@ function unpackBody(u8) {
   const u = u8.byteOffset % 4 ? u8.slice() : u8, B = u.buffer; let o = u.byteOffset; const hl = new Uint32Array(B, o, 1)[0]; o += 4; const H = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + hl))); o += hl; const { n, m } = H;
   const P = new Int16Array(B, o, n * 3); o += Math.ceil(n * 6 / 4) * 4; const I = new Uint16Array(B, o, m); o += Math.ceil(m * 2 / 4) * 4; const take = (K, c) => { const a = new K(B, o, c); o += c; return a; };
   const N = take(Int8Array, n * 3), si = take(Uint8Array, n * 4), sw = take(Uint8Array, n * 4), part = take(Uint8Array, n), kind = take(Uint8Array, n), dirt = take(Uint8Array, n), tip = take(Uint8Array, n);
-  const at = (a, s, norm) => new THREE.BufferAttribute(a, s, norm), S = { position: at(Float32Array.from(P, v => v / 24000), 3), normal: at(N, 3, true), aDirt: at(dirt, 1, true), aTip: at(tip, 1, true), skinIndex: at(si, 4), skinWeight: at(sw, 4, true) };
+  giveJaw(P, si, sw, part, n, H.legs || 1); const at = (a, s, norm) => new THREE.BufferAttribute(a, s, norm), S = { position: at(Float32Array.from(P, v => v / 24000), 3), normal: at(N, 3, true), aDirt: at(dirt, 1, true), aTip: at(tip, 1, true), skinIndex: at(si, 4), skinWeight: at(sw, 4, true) };
   return { ...H, S, index: at(I, 1), part, kind };
+}
+/* the lower jaw: what lies under the lips hangs on its own bone. The closer to the lips, the more it stays with the head, so the skin between them opens like a mouth */
+function giveJaw(P, si, sw, part, n, k) {
+  const J = BONE_NAMES.indexOf('jaw'), H = BONE_NAMES.indexOf('head'), hp = PARTS.indexOf('head');
+  for (let v = 0; v < n; v++) { if (part[v] !== hp) continue; const x = Math.abs(P[v * 3] / 24000), y = legBack(P[v * 3 + 1] / 24000, k) - HEAD[1], z = P[v * 3 + 2] / 24000 - HEAD[2], w = smooth((-.045 - y) / .011) * smooth((z - .012) / .03) * smooth((.056 - x) / .024); if (w < .02) continue;
+    let h = -1, free = 0; for (let a = 0; a < 4; a++) { if (si[v * 4 + a] === H && sw[v * 4 + a]) h = a; if (sw[v * 4 + a] < sw[v * 4 + free]) free = a; } if (h < 0 || free === h) continue; const all = sw[v * 4 + h] + sw[v * 4 + free], j = Math.round(all * w); si[v * 4 + free] = J; sw[v * 4 + free] = j; sw[v * 4 + h] = all - j; }
 }
 const bodyNow = key => BODY[key] || (BODY[key] = unpackBody(packBody(key))); // the slow way, for when a file could not be fetched
 const needBody = key => BODY[key] ? Promise.resolve(BODY[key]) : LOADING[key] ||= fetch(`assets/bodies/${key}.bin`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => BODY[key] = unpackBody(new Uint8Array(b))).catch(() => { delete LOADING[key]; return null; });
@@ -89,9 +95,16 @@ function buildCat(c, id) {
   const hb = BONES.head, spot = ([x, y, z], turn, extra) => { const o = new THREE.Object3D(); o.position.set(x - hb[0], y - hb[1], z - hb[2]); o.rotation.y = turn; bone.head.add(o); return Object.assign({ node: o }, extra); };
   const col = h => new THREE.Color(h), lid = col(b.lid), dark = !str && ['black', 'tortie'].includes(c.coat.fur) ? col(0x15121c) : lid, eyes = [0, 1].map(i => spot(D.spots[i], i ? -.45 : .45, { color: col(str ? b.eye : IRIS[i && c.eye2 || c.eye]), lid: dark, breed: b.face || key, left: !!i, state: 'open' }));
   const nose = spot(D.spots[2], 0, { color: col(!str && (c.coat.fur === 'black' || c.coat.fur === 'blue' || c.coat.fur === 'seal') ? 0x4a3a44 : b.nose), nose: true });
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), dataMaterial(row(0x7a2c38), id)); mouth.position.set(0, HEAD[1] - .055 - hb[1], D.spots[3][2] - .003 - hb[2]); mouth.scale.set(.014, .018, .01); bone.head.add(mouth); mouth.visible = false;
+  // the mouth from afar: a dark hole with a tongue. Up close it is drawn by close-face.js, from the same lips
+  const PP = D.S.position.array, jb = BONES.jaw, zAt = (x, y) => { let z = 0; for (let i = 0; i < D.n; i++) if (D.part[i] === PARTS.indexOf('head') && Math.abs(PP[i * 3] - x) < .011 && Math.abs((k === 1 ? PP[i * 3 + 1] : legBack(PP[i * 3 + 1], k)) - HEAD[1] - y) < .009) z = Math.max(z, PP[i * 3 + 2]); return z || D.spots[3][2] - .01; };
+  const LIP = [[-.025, -.0415], [-.021, -.0465], [-.0125, -.049], [-.005, -.0475], [0, -.044], [.005, -.0475], [.0125, -.049], [.021, -.0465], [.025, -.0415]], lz = LIP.map(([x, y]) => zAt(x, y)); lz.forEach((z, i) => lz[i] = (z + lz[LIP.length - 1 - i]) / 2);
+  nose.lips = { head: bone.head, jaw: bone.jaw, up: LIP.map(([x, y], i) => [x, HEAD[1] + y - hb[1], lz[i] - hb[2]]), low: LIP.map(([x], i) => [x * .82, HEAD[1] - .036 - .009 * (1 - (x / .025) ** 2) - jb[1], lz[i] - jb[2]]) };
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), dataMaterial(row(0x7a2c38), id)), tongue = new THREE.Mesh(mouth.geometry, dataMaterial(row(0xe08488), id)); tongue.position.set(0, -.45, .35); tongue.scale.set(.62, .4, .8); mouth.add(tongue); bone.head.add(mouth); mouth.visible = false;
   const group = new THREE.Group(); group.add(mesh); 
-  const rig = { group, bone, eyes, nose, mouth, mesh, b, legs: k, 
+  const furDark = () => { const A = mesh.geometry.attributes.aRow.array; for (const e of [...eyes, nose]) { const s = D.spots[e.nose ? 2 : e.left ? 1 : 0]; let b = 0, bd = 9; for (let i = 0; i < D.n; i++) { const d = Math.hypot(PP[i * 3] - s[0], (k === 1 ? PP[i * 3 + 1] : legBack(PP[i * 3 + 1], k)) - s[1] + (e.nose ? .012 : .01), PP[i * 3 + 2] - s[2]); if (d < bd) { bd = d; b = i; } } const q = col(PALETTE.hex[A[b * 2]] ?? 0x888888); e.dark = q.r * .3 + q.g * .6 + q.b * .1 < .36; /* up close the lid takes after the fur around it */ if (!e.nose) e.near = q.clone().multiplyScalar(.34).lerp(e.lid, .3); } };
+  const rig = { group, bone, eyes, nose, mouth, mesh, b, legs: k, furDark,
+    /* open the mouth: 0 shut, .55 a meow, 1 a yawn. near: the close-up draws the inside */
+    gape(v, near) { nose.open = v; bone.jaw.rotation.x = v * .5; mouth.visible = v > .05 && !near; mouth.position.set(0, HEAD[1] - .053 - v * .014 - hb[1], D.spots[3][2] - .005 - hb[2]); mouth.scale.set(.015, .005 + v * .015, .011); },
     /* kittens: small all over, with a big head. They reach full size at one year */
     get size() { return b.size * (str ? 1 : c.age < 1 ? .56 + .44 * c.age : c.age >= 20 ? .97 : 1); }, get headK() { return !str && c.age < 1 ? 1.26 - .26 * c.age : 1; }, fit(k = 1) { group.scale.setScalar(rig.size * k); bone.head.scale.setScalar(rig.headK); }, sway: uSway.value, setDirt: v => { uDirt.value = v; }, setWet: v => { uWet.value = v; }, get wet() { return uWet.value; }, rough: 0, sit: () => b.long ? PROPER_SIT : null,
     setRough(on) { if (str || !b.long || on === rig.rough) return; rig.rough = on; const old = rig.other; rig.other = mesh.geometry; mesh.geometry = old || dressBody(on ? key + '.rough' : key, c); },

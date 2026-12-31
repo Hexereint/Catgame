@@ -177,16 +177,16 @@ function pixelRenderer(canvas) {
     snap(o) { const px = 1 / self.ppu, a = o.position.dot(right), b = o.position.dot(up); o.position.addScaledVector(right, Math.round(a / px) * px - a).addScaledVector(up, Math.round(b / px) * px - b); },
     /* faces: list of {node, breed, left, state, color, lid} */
     faces(list) { self.last = list; list = list.filter(f => !f.off);
-      const close = self.close && self.ppu > CLOSE.from; if (close) { near2 ||= closeMaterial(face.uniforms, face.vertexShader); near2.uniforms.st.value = closeSheet(self.close); } points.material = close ? near2 : face;
+      const close = self.close && self.ppu > CLOSE.from; if (close) { near2 ||= closeMaterial(face.uniforms, face.vertexShader); near2.uniforms.st.value = closeSheet.tex; } points.material = close ? near2 : face;
       const seen = self.ppu * self.catScale, size = seen < 60 ? 0 : seen < 88 ? 1 : 2;
       shown = 0;
       for (const f of list) {
         if (shown >= MAX_STAMPS) break; if (!f) continue;
         f.node.updateWorldMatrix(true, false); v3.set(0, 0, 1).applyQuaternion(f.node.getWorldQuaternion(q4)); const face = v3.dot(dir), side = v3.dot(right);
-        if (face < .18) continue; f.node.getWorldPosition(v3); const z = -v3.clone().applyMatrix4(cam.matrixWorldInverse).z - near, p = v3.project(cam); if (Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1) continue; const i = shown++;
+        if (face < .18) continue; f.node.getWorldPosition(v3); const z = -v3.clone().applyMatrix4(cam.matrixWorldInverse).z - near, p = v3.project(cam); if (Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1) continue; const i = shown; if (close && (i >= CLOSE.parts || !closePart(f, i, self.close, right, up, self.ppu))) continue; shown++;
         SA.position.setXYZ(i, Math.floor((p.x + 1) / 2 * self.w), Math.floor((p.y + 1) / 2 * self.h), z);
         const st = f.nose ? +(face < .62) : face < .6 ? (f.state === 'shut' || f.state === 'relaxed' ? 3 : 1) : EYE_STATES.indexOf(f.state || 'open');
-        if (close) SA.cell.setXYZ(i, ...closeCell(f, face, self.ppu * self.catScale), 0); else SA.cell.setXYZ(i, st, FACE_ROWS[f.nose ? 'nose' : f.breed] + (f.size ?? size), (f.nose ? side < 0 : f.left) ? 1 : 0); SA.col.setXYZ(i, f.color.r, f.color.g, f.color.b); if (f.lid) SA.lid.setXYZ(i, f.lid.r, f.lid.g, f.lid.b);
+        if (close) SA.cell.setXYZ(i, i, 0, 0); else SA.cell.setXYZ(i, st, FACE_ROWS[f.nose ? 'nose' : f.breed] + (f.size ?? size), (f.nose ? side < 0 : f.left) ? 1 : 0); SA.col.setXYZ(i, f.color.r, f.color.g, f.color.b); const lid = close && f.near || f.lid; if (lid) SA.lid.setXYZ(i, lid.r, lid.g, lid.b);
       }
       for (const n in SA) SA[n].needsUpdate = true; SG.setDrawRange(0, shown);
     },

@@ -91,7 +91,7 @@
   const S = {
     load: a => bodiesFor(a.cat).every(k => BODY[k]) ? null : needCats([a.cat]), loadText: () => 'Opening the wardrobe',
     enter(a) {
-      c = a.cat; room ||= build(); if (!a.next) { from = a.from || 'home'; sel = (SLOTS.find(worn) || SLOTS[0]).n; gear = a.gear != null; only = a.gear ?? -1; } marks = null; hold = null; T = 0; rig = rigFor(c); room.add(rig.group); rig.group.visible = true; rig.mouth.visible = false; face(); yaw = want; $('ui').onclick = click; ui(); if (a.next) $('ui').querySelector('[data-f=next]')?.focus({ preventScroll: true });
+      c = a.cat; room ||= build(); if (!a.next) { from = a.from || 'home'; sel = (SLOTS.find(worn) || SLOTS[0]).n; gear = a.gear != null; only = a.gear ?? -1; } marks = null; hold = null; T = 0; rig = rigFor(c); room.add(rig.group); rig.group.visible = true; rig.gape(0); face(); yaw = want; $('ui').onclick = click; ui(); if (a.next) $('ui').querySelector('[data-f=next]')?.focus({ preventScroll: true });
     },
     leave() { rig.group.parent?.remove(rig.group); $('ui').onclick = null; rig = null; }, resize() { dots = null; },
     escape() { back(); }, tick() { if (onHunt(c) || c.stay || !G.cats.includes(c)) from === 'home' || !G.cats.includes(c) ? APP.go('home') : back(); },

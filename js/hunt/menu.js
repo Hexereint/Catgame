@@ -36,7 +36,7 @@
   }
   /* ---- the three cats on their crates ---- */
   let sat = []; const unseat = () => { for (const r of sat) { r.group.parent?.remove(r.group); r.group.scale.setScalar(r.size); } sat = []; };
-  function seatCats() { unseat(); line ||= lineup(); sat = HUNTS.team().map(c => { const r = rigFor(c); r.group.scale.setScalar(r.size * 1.62); r.group.visible = true; r.mouth.visible = false; line.scene.add(r.group); return r; }); }
+  function seatCats() { unseat(); line ||= lineup(); sat = HUNTS.team().map(c => { const r = rigFor(c); r.group.scale.setScalar(r.size * 1.62); r.group.visible = true; r.gape(0); line.scene.add(r.group); return r; }); }
   const S = {
     load(o) { const l = needCats([...G.cats]), r = needBody('raccoon'); return l || r ? Promise.all([l, r]) : null; }, loadText: () => 'Looking at the map',
     enter(o = {}) { if (HUNTS.done) { const r = HUNTS.done; return setTimeout(() => APP.go('hunt', { result: r }), 0); } HUNTS.wake(); tab = o.tab || 'stages'; win = o.fresh || ''; choosing = !!o.choose && !G.run; if (win) pickT = PIECES.indexOf(win); if (G.run) pickS = G.run.stage; else if (o.fresh === undefined && !stageOpen(pickS)) pickS = 'street'; if (!o.tab && !G.run) { const n = KEYS.filter(stageOpen).find(k => !G.hunt.cleared.includes(k)); if (n && !S.been) pickS = n; S.been = 1; } show(); $('ui').onclick = clicks; HUNTS.onEnd = () => S.enter(); },
