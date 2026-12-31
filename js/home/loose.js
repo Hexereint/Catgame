@@ -1,7 +1,7 @@
 /* loose.js: things that roll, tip and fall, and how paws and the player's hand move them.
    Small rigid bodies against the room's furniture; an item at rest sleeps until something disturbs it. */
 const PHYS = { g: 7, bounce: .28, grip: .5, steps: 4, lift: .16, throwCap: 3.4 };
-const PTOYS = ['ball', 'yarn', 'mouse', 'feather', 'spring']; // toys that lie on the floor and roll
+const PTOYS = ['ball', 'yarn', 'mouse', 'feather', 'spring', 'robo']; // toys that lie on the floor and roll. robo drives by itself (playthings.js)
 let solids = [], RX = 2.2, RZ = 2.2; // the furniture and walls of the room on show, as boxes: [x0, y0, z0, x1, y1, z1]
 const TOPS = { table: .625, coffee: .415, tsquare: .625, toval: .45, tside: .555, dresser: .965, books: 1.62, boxes: 1.08, lamps: .53 };
 function solidsOf(r) {
@@ -30,6 +30,7 @@ function buildItems(scene) {
     mouse: h => item('mouse', { h: [.05, .036, .09], toy: 1, m: .4, soft: 1 }, h, g => { part(g, ball(.05), 0x9a94a4).scale.set(.95, .75, 1.75); for (const q of [-1, 1]) part(g, ball(.024), 0xf0a9b0, q * .036, .036, .035); part(g, box(.014, .014, .15), 0xf0a9b0, 0, -.015, -.14); }),
     feather: h => item('feather', { h: [.03, .02, .12], toy: 1, m: .2, soft: 1 }, h, g => { for (let i = -2; i < 3; i++) part(g, box(.07 - Math.abs(i) * .012, .016, .05), i % 2 ? 0xcdbfb4 : 0xfbf2e4, 0, 0, i * .05); part(g, box(.01, .02, .3), 0xa87c4a); }),
     spring: h => item('spring', { h: [.05, .07, .05], tube: 1, toy: 1, m: .4 }, h, g => { for (let i = 0; i < 5; i++) part(g, new THREE.TorusGeometry(.05, .011, 6, 12), 0x5aa39b, 0, -.055 + i * .027, 0, Math.PI / 2); }),
+    robo: h => item('robo', { h: [.062, .05, .11], toy: 1, m: .6 }, h, g => { part(g, ball(.062), 0x4c80a0, 0, 0, 0).scale.set(1, .8, 1.7); part(g, box(.1, .02, .16), 0x3a2430, 0, -.036, 0); for (const q of [-1, 1]) { part(g, ball(.03), 0xf0a9b0, q * .042, .045, .045); part(g, ball(.011), 0x3a2430, q * .028, .018, .096); } part(g, ball(.013), 0xe4576b, 0, .002, .108); part(g, box(.014, .014, .16), 0xf0a9b0, 0, -.01, -.16); const key = new THREE.Group(); part(key, cyl(.008, .008, .05), 0xc98a2c, 0, .02, 0); for (const q of [-1, 1]) part(key, new THREE.TorusGeometry(.022, .009, 6, 10), 0xf0c25a, q * .024, .056, 0); key.position.set(0, .04, -.02); g.add(key); (g.userData ||= {}).key = key; }),
     mug: h => item('mug', { h: [.058, .068, .058], tube: 1, m: .8, sound: 'clink' }, h, g => { part(g, cyl(.058, .05, .136), 0xf6f0e4); part(g, cyl(.048, .048, .006), 0x7a4a34, 0, .067); part(g, cyl(.06, .06, .03), 0xe4576b, 0, .01); }),
     book: h => item('book', { h: [.085, .03, .12], m: .8 }, h, g => { part(g, box(.17, .06, .24), 0x4c80a0); part(g, box(.164, .04, .22), 0xf6ead2, .008, 0, 0); })
   };

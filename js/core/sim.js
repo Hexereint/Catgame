@@ -93,7 +93,7 @@ const houseRoom = () => HOUSE[G.house.size].cats - homeCats().length, cafeRoom =
 const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
-  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0,
+  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0, nip: 0, fluff: [], robo: 'circle',
     cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, coats: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
@@ -184,17 +184,17 @@ const picked = f => PICKED[levelIs(f.kind)] * (furry(f) ? .4 : 1); // how often 
 const bestBrush = c => c.coat.pat === 'skin' ? 'cloth' : isLong(c) ? 'wide' : 'basic';
 function brushCat(c, brush, when) {
   const first = !(c.day === dayKey(when) && c.today.brush); mark(c, 'brush', when); G.stats.brushed++; c.love = Math.min(100, c.love + 8); if (!first) return 0;
-  const b = brush === bestBrush(c) ? 1.5 : brush === 'cloth' || c.coat.pat === 'skin' ? .4 : .75, old = c.dirt; if (c.dirt > 1) c.dirt = Math.max(1, c.dirt - b); c.flies = 0; return old - c.dirt;
+  const b = brush === bestBrush(c) ? 1.5 : brush === 'cloth' || c.coat.pat === 'skin' ? .4 : .75, old = c.dirt; if (c.dirt > 1) c.dirt = Math.max(1, c.dirt - b); c.flies = 0; for (const k of ['shed', 'balls']) c[k] = Math.max(0, (c[k] || 0) - .4); /* what is in the brush does not end up on the floor, or in the cat */ return old - c.dirt;
 }
 
 /* ---------- mood ---------- */
 /* a cat at its happiest: nothing is wrong, and it got what its traits ask for today */
 function content(c) {
-  if (c.where !== 'home' || c.ill || c.hurt || fedOf(c) > 1 || wetOf(c) > 1 || coatOf(c) > 2) return false; const t = c.day === dayKey(G.last) ? c.today : {}, T = c.traits;
+  if (c.where !== 'home' || c.ill || c.hurt || c.hooked && !nipHigh(c) || fedOf(c) > 1 || wetOf(c) > 1 || coatOf(c) > 2) return false; const t = c.day === dayKey(G.last) ? c.today : {}, T = c.traits;
   if (litterOld()) return false; if (T.includes('playful') && !t.play) return false; if (T.includes('cuddly') && !t.pet) return false; if (T.includes('vain') && coatOf(c) > 1) return false; if (T.includes('independent')) return true; return !!(t.play || t.pet || t.brush);
 }
 /* the one thing a cat wants most, for its portrait */
-const wantOf = c => c.ill || c.hurt ? 'vet' : fedOf(c) > 1 ? 'food' : wetOf(c) > 1 ? 'water' : coatOf(c) > 2 ? 'brush' : c.love < 25 ? 'hand' : '';
+const wantOf = c => c.ill || c.hurt ? 'vet' : fedOf(c) > 1 ? 'food' : wetOf(c) > 1 ? 'water' : coatOf(c) > 2 ? 'brush' : c.hooked ? 'vet' : c.love < 25 ? 'hand' : '';
 
 /* ---------- friendships ---------- */
 const palKey = (a, b) => a < b ? a + '-' + b : b + '-' + a, palOf = (a, b) => G.pals[palKey(a.id, b.id)] ?? 0;
@@ -209,16 +209,16 @@ function advanceTo(now) {
   while (G.last < now) { const to = Math.min(now, G.last + STEP); stepTime(to - G.last, to, away); G.last = to; }
 }
 function stepTime(ms, t, away) {
-  const h = ms / HR, d = ms / DAY, home = homeCats(), soft = G.house.items.filter(sheds), cosy = 1 - .08 * Math.max(0, ...soft.filter(f => !furry(f)).map(f => levelIs(f.kind))); for (const f of soft) f.fur = Math.min(1, (f.fur || 0) + d * home.length / soft.length / FUR_AFTER[levelIs(f.kind)]); for (const c of G.cats) { growUp(c, d); learn(c, d); }
+  const h = ms / HR, d = ms / DAY, home = homeCats(), soft = G.house.items.filter(sheds), cosy = 1 - .08 * Math.max(0, ...soft.filter(f => !furry(f)).map(f => levelIs(f.kind))); for (const f of soft) f.fur = Math.min(1, (f.fur || 0) + d * home.length / soft.length / FUR_AFTER[levelIs(f.kind)]); for (const c of G.cats) { growUp(c, d); learn(c, d); if (c.hook && !c.hooked) c.hook = Math.max(0, c.hook - d); }
   for (const c of home) {
     const sip = [1, 1, .8, .65][c.sip || 1];
-    const baby = isKitten(c), low = n => baby && away ? Math.min(n, BABY_FLOOR) : 0; c.food = Math.max(low(c.food), hungrier(c, h)); c.water = Math.max(low(c.water), c.water - 6 * sip * h); c.low = baby && babyNeed(c) ? c.low || t : 0; c.love = Math.max(0, c.love - (c.traits.includes('independent') ? 1 : c.traits.includes('cuddly') ? 3 : 2) * cosy * h);
+    const baby = isKitten(c), low = n => baby && away ? Math.min(n, BABY_FLOOR) : 0; c.food = Math.max(low(c.food), hungrier(c, h)); c.water = Math.max(low(c.water), c.water - 6 * sip * h); c.low = baby && babyNeed(c) ? c.low || t : 0; c.love = Math.max(0, c.love - (c.traits.includes('independent') ? 1 : c.traits.includes('cuddly') ? 3 : 2) * cosy * h - (c.hooked && !nipHigh(c) ? h : 0)); if (!c.stay && !onHunt(c)) hairs(c, h, t, away);
     const until = c.shine || 0; c.dirt = t < until ? c.dirt : Math.min(6, c.dirt + dirtRate(c) * d);
     if (baby && away && Math.random() < SELF_FEED(c) * h * .8) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
     if (!baby && (away || c.quietEat)) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
     if (!(baby && away) && (fedOf(c) === 3 || wetOf(c) === 3) || coatOf(c) === 4) { c.badH += h * (c.food <= 12 || c.water <= 12 ? 1 : 1); if (c.badH >= 48 && !c.ill) { c.ill = t; loseLove(c, 1.5); note(`${catName(c)} is ill.`, { cat: c.id }); } } else c.badH = Math.max(0, c.badH - h * 2);
     goodDay(c, t); if (c.extra && t > c.extra.to) c.extra = null;
-    if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { c.ill = 0; c.hurt = 0; c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
+    if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { c.ill = c.hurt = c.hooked = c.hook = 0; c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
   }
   // litter
   G.oldFor = away || !litterOld() ? 0 : (G.oldFor || 0) + h;
@@ -248,6 +248,35 @@ const nextVisit = (s, t) => { const d = new Date(t); d.setHours(s.hour, 0, 0, 0)
 const MESSY = ['plant', 'cactus', 'fishbowl', 'tank'];
 function makeMess(item, by, t = G.last) { if (G.mess.length >= 3) return null; const l = G.house.items.filter(f => MESSY.includes(f.kind) && f.on == null && !G.mess.some(m => m.item === f.id)), f = item || l[Math.floor(Math.random() * l.length)]; if (!f || G.mess.some(m => m.item === f.id)) return null; const m = { item: f.id, wet: /fish|tank/.test(f.kind), x: f.x + 1, z: f.z + 1, room: f.room || 0, left: 3, by: by?.id }; G.mess.push(m); logIt('mess', by, t, { f: f.kind, i: f.id }); return m; }
 function spillFood(h, by) { if (G.mess.length >= 3) return null; const m = { item: 0, food: h.k === 'food', wet: h.k === 'water', x: h.f.x - .9, z: h.f.z + .4, room: h.f.room || 0, left: 3, by: by?.id }; G.mess.push(m); logIt('mess', by, G.last, { f: h.k, i: h.f.id }); if (h.load) h.load.n = Math.max(0, h.load.n - (h.k === 'food' ? .1 : 1)); return m; }
+
+/* ---------- hair and furballs ----------
+   Long coats leave tufts of hair on the floor. Every cat that washes itself swallows hair, and now and then a furball comes back up. A brushed cat does both less.
+   c.shed and c.balls count up to 1, and then c.due says what is coming. The cat does it where the player can see it (home/brain.js), or by itself after half an hour. Never more than FLUFF lie around, and fewer after a time away */
+const FLUFF = { hair: [4, 3], ball: [2, 1] }, SHED_HOURS = { very: 9, long: 13 }, BALL_HOURS = 120, LICKS = 3600;
+const brushedToday = (c, t = G.last) => !!(c.day === dayKey(t) && c.today.brush), hairOn = c => c.coat.pat === 'skin' || isKitten(c) ? 0 : { very: 3, long: 2.5 }[BREED_LIST[c.breed].body.coatLen] || 1;
+const furHex = c => FURS[c.coat.fur]?.[1] ?? POINTS[c.coat.fur]?.[3] ?? 0xeadcc2;
+function dropFluff(c, k, t, at, away = 0) {
+  if (G.fluff.filter(q => q.k === k).length >= FLUFF[k][away ? 1 : 0]) return null; const p = at || floorSquare(), q = { k, x: p.x, z: p.z, by: c.id, left: k === 'hair' ? 2 : 1, c: furHex(c), turn: Math.floor(Math.random() * 6) }; G.fluff.push(q); if (k === 'ball') logIt('ball', c, t); return q;
+}
+/* seconds of washing that the player could watch */
+const licked = (c, s) => { c.balls = Math.min(1.2, (c.balls || 0) + s / LICKS * hairOn(c) * (brushedToday(c) ? .5 : 1)); };
+function hairs(c, h, t, away) {
+  const n = hairOn(c), less = brushedToday(c, t) ? .4 : 1; if (!n) { c.due = null; return; } if (isLong(c)) c.shed = (c.shed ?? Math.random() * .6) + h / (SHED_HOURS[BREED_LIST[c.breed].body.coatLen] || 13) * less; c.balls = (c.balls ?? Math.random() * .6) + h / BALL_HOURS * n * less * (c.traits.includes('vain') ? 1.5 : 1) * (coatOf(c) > 2 ? 1.5 : 1);
+  if (c.due) { if ((c.due.at += h) > .5 || away) { dropFluff(c, c.due.k, t, null, away); c.due = null; } return; }
+  for (const [q, k] of [['shed', 'hair'], ['balls', 'ball']]) if (c[q] >= 1) { c[q] = Math.random() * .2; if (away) dropFluff(c, k, t, null, 1); else if (!c.due) c.due = { k, at: 0 }; }
+}
+
+/* ---------- catnip ----------
+   As with real cats: three of ten feel nothing, and kittens don't either. The others roll, rub and race for a few minutes, are blissful for ten, and then it does nothing for two hours.
+   An angry cat stays soft for an hour. c.hook counts what a cat had lately, one off for each day. Too much in a few days, and the cat is hooked: only the vet ends that. It never makes a cat ill */
+const CATNIP = { wild: 3 * 60e3, high: 10 * 60e3, soft: HR, rest: 2 * HR, warn: 3, hooked: 4.5, top: 6 };
+const nipFeels = c => (Math.imul((c.coat?.seed || 0) + (c.palate || 1) * 31, 0x5bd1e995) >>> 9) % 10 < 7, nipAgo = c => c.nip ? G.last - c.nip : Infinity, nipWild = c => nipAgo(c) < CATNIP.wild, nipHigh = c => nipAgo(c) < CATNIP.high, nipSoft = c => nipAgo(c) < CATNIP.soft;
+/* may this cat have some now? '' is yes. 'warn' and 'last' are yes too, after a word of warning: 'last' is the one that is too many */
+const nipAsk = c => isKitten(c) ? 'kitten' : c.ill || c.hurt ? 'ill' : c.nipNo ? 'never' : nipAgo(c) < CATNIP.rest ? 'rest' : !nipFeels(c) || c.hooked ? '' : (c.hook || 0) + 1 >= CATNIP.hooked ? 'last' : (c.hook || 0) + 1 >= CATNIP.warn ? 'warn' : '';
+function giveNip(c, when) {
+  if (!(G.nip > 0) || ['kitten', 'ill', 'never', 'rest'].includes(nipAsk(c))) return ''; G.nip--; if (!nipFeels(c)) { c.nipNo = 1; return 'no'; }
+  c.nip = when; c.hook = Math.min(CATNIP.top, (c.hook || 0) + 1); c.love = Math.min(100, c.love + 6); mark(c, 'play', when); if (c.hooked || c.hook < CATNIP.hooked) return 'yes'; c.hooked = when; note(`${catName(c)} is hooked on catnip. The vet can help.`, { cat: c.id }); return 'hooked';
+}
 
 /* ---------- accidents: only while the game is open, checked once a day, never in the first week ---------- */
 function accidentToday(now) {
@@ -301,8 +330,10 @@ function petDone(score) { const g = petGold(score), st = petStars(score), P = G.
 function collectCafe() { const n = Math.floor(G.cafe.bank); G.cafe.bank -= n; return n ? earnCafe(n) : 0; }
 
 /* ---------- vet, groomer ---------- */
-const vetPrice = c => c.ill ? VET_ILL : c.hurt ? VET_HURT : 0;
-function toVet(c, now) { const p = vetPrice(c); if (!p || c.stay) return false; if (!pay(p)) { const got = G.gold; G.gold = 0; G.cafe.debt += p - got; } if (c.where === 'cafe') { c.ill = c.hurt = 0; } else c.stay = { at: 'vet', to: now + (c.ill ? 3 : 1.5) * HR }; return true; }
+const vetPrice = c => (c.ill ? VET_ILL : c.hurt ? VET_HURT : 0) + (c.hooked ? VET_NIP : 0), vetHours = c => c.ill ? 3 : c.hooked ? 2 : 1.5;
+/* what is wrong with a cat, in a word or two */
+const ailing = c => [c.ill ? 'Ill' : c.hurt ? 'Hurt' : '', c.hooked ? (c.ill || c.hurt ? 'hooked on catnip' : 'Hooked on catnip') : ''].filter(Boolean).join(' and ');
+function toVet(c, now) { const p = vetPrice(c); if (!p || c.stay) return false; if (!pay(p)) { const got = G.gold; G.gold = 0; G.cafe.debt += p - got; } if (c.where === 'cafe') { c.ill = c.hurt = c.hooked = c.hook = 0; } else c.stay = { at: 'vet', to: now + vetHours(c) * HR }; return true; }
 function groomNow(c, now) { if (c.stay || !pay(GROOM)) return false; c.stay = { at: 'groom', to: now + 1.5 * HR }; return true; }
 
 /* ---------- help for a player with nothing left ---------- */
@@ -488,7 +519,7 @@ function fixSave(s) {
   if (s.set && s.set.buzz === undefined) s.set.buzz = s.set.calm ? 0 : 1; // vibration used to follow the movement setting
   /* from before the cafe had levels: every shift worked so far counts for one star, and the new places at work are filled if the old ones were */
   if (s.cafe && !s.cafe.got) { const c = s.cafe; c.stars = { shift: c.rounds || 0, pet: 0 }; c.got = {}; if (Array.isArray(c.work) && c.work.length >= [3, 4, 5, 6, 7][c.size]) for (const q of s.cats) if (q?.where === 'cafe' && c.work.length < CAFE[c.size].work && !c.work.includes(q.id)) c.work.push(q.id); }
-  s.guide ??= s.tut >= 5 ? -1 : -2; fill(s, base); if (!Array.isArray(s.alley)) s.alley = []; s.alley = s.alley.filter(a => a?.cat && BREED_LIST[a.cat.breed] && a.cat.coat); for (const a of s.alley) a.from ??= Math.max(s.last || 0, Date.now()); /* nobody leaves at once in an older save */
+  s.guide ??= s.tut >= 5 ? -1 : -2; fill(s, base); s.fluff = Array.isArray(s.fluff) ? s.fluff.filter(q => q && FLUFF[q.k] && Number.isFinite(q.x) && Number.isFinite(q.z)) : []; if (!Number.isFinite(s.nip)) s.nip = 0; if (!['circle', 'patrol'].includes(s.robo)) s.robo = 'circle'; if (!Array.isArray(s.alley)) s.alley = []; s.alley = s.alley.filter(a => a?.cat && BREED_LIST[a.cat.breed] && a.cat.coat); for (const a of s.alley) a.from ??= Math.max(s.last || 0, Date.now()); /* nobody leaves at once in an older save */
   /* alley cats from before regulars were told apart: whoever ate already is a new stray, the ones who are here longest are the regulars */
   { const l = s.alley.filter(a => a.reg === undefined), n = REGULARS - s.alley.filter(a => a.reg).length; l.filter(a => !a.fed).sort((a, b) => a.since - b.since).slice(0, Math.max(0, n)).forEach(a => { a.reg = 1; a.wary = Math.max(1, a.wary); }); for (const a of l) a.reg ||= 0; }
   /* a stray that hid in the alley, from before food was held out on a hand, is one of the alley cats now and keeps its meals */

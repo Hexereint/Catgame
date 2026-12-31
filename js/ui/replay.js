@@ -21,7 +21,7 @@ const REPLAY = (() => {
     for (const a of H.cats) if (a.rig) { a.rig.group.visible = false; a.rig.gape(0); if (a.hold) a.hold.visible = false; } H.models = new Map(); H.things = new THREE.Group(); H.dirt = new THREE.Group(); H.scene.add(H.things, H.dirt); H.items = buildItems(H.scene); H.tape = null; H.cats = []; real.same = 0; look(room);
   }
   /* the game as it was in that room. Rules that ask G get the answers of that day; saving is off, and it all happens in one go */
-  function within(room, f, more) { const g = G, off = saveOff; saveOff = true; G = Object.assign({}, g, more?.(), copy({ mess: room.mess, spots: room.spots, gifts: room.gifts, toys: room.toys }), { toysAway: [], house: { ...g.house, size: room.size, theme: room.theme, items: copy(room.items), store: [] } }); const hand = H.inHand; H.inHand = null; plansChanged(); try { return f(); } finally { G = g; saveOff = off; H.inHand = hand; plansChanged(); } }
+  function within(room, f, more) { const g = G, off = saveOff; saveOff = true; G = Object.assign({}, g, more?.(), copy({ mess: room.mess, spots: room.spots, gifts: room.gifts, toys: room.toys }), { toysAway: [], fluff: [], house: { ...g.house, size: room.size, theme: room.theme, items: copy(room.items), store: [] } }); const hand = H.inHand; H.inHand = null; plansChanged(); try { return f(); } finally { G = g; saveOff = off; H.inHand = hand; plansChanged(); } }
   const look = room => within(room, dress); // the furniture, the bowls and the floor of one moment
   function dress() { const r = [G.house.size, G.house.theme], at = real.at || real.room; if (r[0] !== at[0] || r[1] !== at[1]) { real.at = r; H.room(0); } else { H.furnish(); H.dirtChanged(); } }
   function unswap() {
@@ -44,7 +44,7 @@ const REPLAY = (() => {
     }
   }
   function take(q, C, room) {
-    const night = lightAt(hourOf(q.t)).night > .5; let hit = null, T = 0; const W = Object.assign(Object.create(H), { replay: 1, time: 100, cats: [], easy: false, tool: '', lure: null, treat: null, posing: null, shown: 0, told() { }, fun() { hit ??= T; }, noise() { }, fed() { }, hurt() { }, washed() { }, messChanged() { }, ambush() { }, hour: () => hourOf(q.t), dark: () => night, spats: { now: 1, stop() { } } }), P1 = W.tape = H.tape = new Tape(W);
+    const night = lightAt(hourOf(q.t)).night > .5; let hit = null, T = 0; const W = Object.assign(Object.create(H), { replay: 1, time: 100, cats: [], easy: false, tool: '', lure: null, dot: null, treat: null, posing: null, shown: 0, told() { }, fun() { hit ??= T; }, noise() { }, fed() { }, hurt() { }, washed() { }, messChanged() { }, ambush() { }, hour: () => hourOf(q.t), dark: () => night, spats: { now: 1, stop() { } } }), P1 = W.tape = H.tape = new Tape(W);
     W.kick = (c, b, k = 1) => { if (!b || Math.hypot(b.p.x - c.x, b.p.z - c.z) > 1.3) return; const a = Math.atan2(b.p.x - c.x, b.p.z - c.z), v = b.toy ? 1.6 : k > 1 ? 2.3 : .5 * k; /* the last push always sends it over the edge */ H.items.push(b, V(b.p.x, b.p.y + b.h.y * .6, b.p.z), V(Math.sin(a) * v, b.toy ? .7 : .15, Math.cos(a) * v).multiplyScalar(b.m)); };
     /* what the scene leaves behind: the very thing that lay there when the player came home, or a new one like it */
     W.dropGift = c => { G.gifts.push({ kind: q.f, x: c.x + Math.sin(c.yaw) * .7, z: c.z + Math.cos(c.yaw) * .7, room: 0, by: c.save.id }); c.gift = c.hold = null; H.dirtChanged(); };

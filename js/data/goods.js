@@ -24,10 +24,10 @@ const EXTRAS = { // supplements: one cat, one day, one at a time
   oil: { n: 'Coat oil', p: 40, art: 'oil', t: 'Gets dirty half as fast today.' }, calm: { n: 'Calming treat', p: 40, art: 'treat', t: 'Starts fewer fights today.' }, vita: { n: 'Vitamins', p: 40, art: 'medicine', t: 'A filthy cat can’t make it dirty today.' }
 };
 const TOYS = { // move: how the cats take it
-  string: { n: 'String', p: 0, art: 'string' }, ball: { n: 'Ball', p: 40, art: 'ball', t: 'Rolls. Cats chase it.' }, yarn: { n: 'Yarn', p: 40, art: 'yarn', t: 'Soft, and rolls for ages.' }, mouse: { n: 'Toy mouse', p: 60, art: 'mouse', t: 'For pouncing.' }, wand: { n: 'Feather wand', p: 80, art: 'play', t: 'Every cat wants it.' }, feather: { n: 'Feather', p: 30, art: 'feather', t: 'Floats and drops.' }, spring: { n: 'Spring', p: 40, art: 'spring', t: 'Hops away when hit.' }, laser: { n: 'Light dot', p: 150, art: 'laser', t: 'Never caught.' }
+  string: { n: 'String', p: 0, art: 'string' }, ball: { n: 'Ball', p: 40, art: 'ball', t: 'Rolls. Cats chase it.' }, yarn: { n: 'Yarn', p: 40, art: 'yarn', t: 'Soft, and rolls for ages.' }, mouse: { n: 'Toy mouse', p: 60, art: 'mouse', t: 'For pouncing.' }, wand: { n: 'Feather wand', p: 80, art: 'play', t: 'Every cat wants it.' }, feather: { n: 'Feather', p: 30, art: 'feather', t: 'Floats and drops.' }, spring: { n: 'Spring', p: 40, art: 'spring', t: 'Hops away when hit.' }, laser: { n: 'Laser pointer', p: 300, art: 'laser', t: 'The dot stays where you point it. Cats chase it, and strike at whatever it is on.' }, robo: { n: 'Moving mouse', p: 180, art: 'robo', t: 'Drives in circles or patrols the house. Hunters can’t resist.' }
 };
 const BRUSHES = { basic: { n: 'Basic brush', p: 0, art: 'brush' }, wide: { n: 'Wide comb', p: 150, art: 'comb', t: 'For long coats. The basic brush works half as well on them.' }, cloth: { n: 'Damp cloth', p: 0, art: 'cloth' } };
-const CARE = { litter: { n: 'Bag of litter', p: 30, art: 'litter', t: 'Enough to fill a litter box eight times.', x: 8 }, spray: { n: 'Pee spray', p: 40, art: 'spray', t: 'Ten squirts, for potty training.', x: 10 } };
+const CARE = { litter: { n: 'Bag of litter', p: 30, art: 'litter', t: 'Enough to fill a litter box eight times.', x: 8 }, spray: { n: 'Pee spray', p: 40, art: 'spray', t: 'Ten squirts, for potty training.', x: 10 }, nip: { n: 'Catnip', p: 50, art: 'nip', t: 'Five pinches. Most cats go wild, then soft.', x: 5 } };
 
 /* furniture: shop = who sells it, use = what cats do there, mess = can get messy. Shapes are in home/furniture.js */
 /* for cats: price, what cats do with it, the kind of piece, and its level: 1 basic, 2 good, 3 premium, 4 luxury.
@@ -131,5 +131,5 @@ const CAFE_UPS = {
   sign: { tab: 'away', n: 'Street sign', t: '8g more an hour', p: 500, art: 'flag' }, climb: { tab: 'away', n: 'Climbing spots', t: 'Cats at work tire half as fast', p: 600, art: 'post' }, till: { tab: 'away', n: 'Bigger till', t: 'Holds 24 hours of gold, not 8', p: 800, art: 'coin' },
   corner: { tab: 'pet', n: 'Petting corner', t: 'One-minute petting rounds', p: 1500, art: 'palm', size: 2 }, brush: { tab: 'tools', n: 'Soft brushes', t: '10g more a round', p: 300, tip: 10, art: 'brush', after: 'corner' }, treat: { tab: 'tools', n: 'Treat cups', t: '15g more a round', p: 450, tip: 15, art: 'treat', after: 'corner' }, feather: { tab: 'tools', n: 'Feather wands', t: '20g more a round', p: 600, tip: 20, art: 'feather', after: 'corner' }
 };
-const START_GOLD = 1000, GROOM = 450, GROOM_SUB = 540, VET_ILL = 300, VET_HURT = 100, DRAW = 300, DRAW5 = 1500, SURE = 50;
+const START_GOLD = 1000, GROOM = 450, GROOM_SUB = 540, VET_ILL = 300, VET_HURT = 100, VET_NIP = 200, DRAW = 300, DRAW5 = 1500, SURE = 50;
 const MACHINES = [{ id: 'a', n: 'Moonlit machine', cat: 'khao', wear: 'nightcape', c: 0x5a4f9a }, { id: 'b', n: 'Sunset machine', cat: 'toyger', wear: 'firefly', c: 0xe08a3c }];

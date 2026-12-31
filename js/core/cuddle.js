@@ -11,7 +11,8 @@ function cuddleTaste(c) {
   for (const i in CUDDLE_TRUST) { const q = r(), never = cool ? .45 : warm ? .1 : .25; t[i] = q < never ? -1 : q < never + .2 ? 0 : q > .72 ? 2 : 1; } return t;
 }
 /* what the player may know about a spot: '' not tried, 'love', 'like', 'hate', 'never', or 'wait' while the cat does not trust you enough */
-const spotOpen = (c, i) => !CUDDLE_TRUST[i] || trustOf(c) >= CUDDLE_TRUST[i], spotSeen = (c, i) => !!((c.cud?.seen || 0) >> i & 1);
+/* an hour of catnip counts as two more steps of trust, and the cat puts up with a wrong spot for three times as long */
+const spotOpen = (c, i) => !CUDDLE_TRUST[i] || trustOf(c) + (nipSoft(c) ? 2 : 0) >= CUDDLE_TRUST[i], spotSeen = (c, i) => !!((c.cud?.seen || 0) >> i & 1);
 const spotKnown = (c, i) => !spotOpen(c, i) ? 'wait' : !spotSeen(c, i) ? '' : { 2: 'love', 1: 'like', 0: 'hate', '-1': 'never' }[cuddleTaste(c)[i]];
 /* v: how full the purr is. used: how much each spot gave already, because a cat has enough of one spot after a while. cross: how long it has been putting up with a bad spot */
 const CUDDLE = { love: { rate: .11, most: .35, joy: 3 }, like: { rate: .045, most: .15, joy: 1.2 }, flick: .35, swat: 1.5, sour: .1, full: 10, swatCost: 1 };
@@ -24,7 +25,7 @@ function cuddleStep(S, dt, i, move, now) {
   if (like < 1) {
     if (S.bad !== i) { S.bad = i; S.cross = 0; } const was = S.cross; S.cross += dt * (.5 + .5 * move); S.v = Math.max(0, S.v - CUDDLE.sour * dt);
     if (was < CUDDLE.flick && S.cross >= CUDDLE.flick) { const fresh = open && !spotSeen(c, i); if (open) seeSpot(c, i); return fresh ? 'new' : 'flick'; }
-    if (S.cross >= CUDDLE.swat) { S.cross = 0; S.bad = -1; S.v = Math.max(0, S.v - .15); c.love = Math.max(0, c.love - CUDDLE.swatCost); return 'swat'; } return '';
+    if (S.cross >= CUDDLE.swat * (nipSoft(c) ? 3 : 1)) { S.cross = 0; S.bad = -1; S.v = Math.max(0, S.v - .15); c.love = Math.max(0, c.love - CUDDLE.swatCost); return 'swat'; } return '';
   }
   S.cross = 0; S.bad = -1; const K = CUDDLE[like > 1 ? 'love' : 'like'], add = Math.min(K.most - S.used[i], dt * K.rate * (.25 + .75 * move)); S.t += dt; let say = '';
   if (add > 0) { S.used[i] += add; S.v += add; c.love = Math.min(100, c.love + add / K.rate * K.joy); if (S.used[i] >= K.most - 1e-9) say = 'enough'; }
