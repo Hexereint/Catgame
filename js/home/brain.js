@@ -26,7 +26,7 @@ class Cat {
   }
   reads() { this.mood = temper(this.save); const c = this.save, M = this.mood, L = M.like, m = (k, v) => { for (const q of k.split(' ')) L[q] *= v; }; if (nipSoft(c)) { M.picks *= .1; M.stands *= .4; m('purr knead belly follow', 2); } if (nipHigh(c)) m('roll flop belly purr', 4); if (c.hooked && !nipHigh(c)) { M.playful *= .4; m('hunt bat bunny toss zoom dash circles stalk joyhop roll tail crab', .35); L.crave = 6; } this.voice = BREEDS[this.save.breed].voice * (this.save.age < 1 ? 1.4 : this.save.age >= 20 ? .85 : 1); }
   get baby() { return isKitten(this.save); }
-  get sad() { const c = this.save; return c.food <= 12 || c.water <= 12 || c.ill || c.hurt; }
+  get sad() { const c = this.save; return c.food <= 12 || c.water <= 12 || c.ill || c.hurt || c.gloom; }
   get busy() { return this.step && BUSY.includes(this.step.n); }
   get asleep() { return this.step?.n === 'sleep'; }
   get wary() { return !this.save.open; } // new here: keeps away from the others and from hands until it settles in

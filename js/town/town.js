@@ -3,7 +3,7 @@ const TOWN_LIST = [['cafe', 'cafe'], ['shop', 'shop'], ['furn', 'couch'], ['vet'
 const STREETS = {}; // the street and the alley are drawn once and kept
 (() => {
  let x = 12, vx = 0, tags = [], ptr = null, town = null, sel = '';
- const need = () => G.cats.some(c => vetPrice(c) && !c.stay) ? { vet: 1 } : {}, marks = () => ({ ...need(), ...(G.tickets.length ? { shop: 1 } : {}), ...(G.cafe.bank >= cafeCap() * .95 && cafeCap() ? { cafe: 1 } : {}), ...(alleyCalls(G.last) ? { stray: 1 } : {}) });
+ const need = () => G.cats.some(c => vetPrice(c) && !c.stay) ? { vet: 1 } : {}, marks = () => ({ ...need(), ...(G.tickets.length ? { shop: 1 } : {}), ...(cafeGloomy().length || G.cafe.bank >= cafeCap() * .95 && cafeCap() ? { cafe: 1 } : {}), ...(alleyCalls(G.last) ? { stray: 1 } : {}) });
  const lightScene = (L, night) => { for (const k of ['r', 'g', 'b']) view.tint[k] = Math.min(1.04, L.amb[k] * L.ambI + L.key[k] * L.keyI); };
  APP.screens.town = {
    load: () => town ? null : new Promise(r => setTimeout(r, 50)), loadText: () => 'Walking to town',

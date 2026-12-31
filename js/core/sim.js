@@ -94,7 +94,7 @@ const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
   G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0, nip: 0, fluff: [], robo: 'circle',
-    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, coats: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
+    cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, fair: now, seen: now, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, seen: {}, dex: {}, coats: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, gearDay: 0, gearStock: [], helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
   const b = findItem('bowls'); b.load = [{ id: 'basic', n: 0 }, { id: 'water', n: 0 }];
@@ -148,8 +148,8 @@ function mark(c, k, when, n = 1) {
   if (!t.done && (t.meals || 0) >= 2 && t.drinks && (t.brush || t.pet || t.play) && c.where === 'home') { t.done = 1; c.care++; c.bond++; } goodDay(c, when);
   return t;
 }
-/* the box: every cat pees at least three times a real day and poops once. A simple box needs fresh litter after five visits, better ones later (LITTER_FOR). A bag fills a box eight times, so a day of litter costs what it always did */
-const LITTER_MAX = 5, PEE_EVERY = 7, POO_EVERY = 24, LEARNT = 5, SPOTS_MAX = 8, trays = () => G.house.items.filter(f => f.use != null);
+/* the box: every grown cat pees at least three times a real day and poops once. A kitten goes far more often: it pees about five times and poops at least twice. A simple box needs fresh litter after five visits, better ones later (LITTER_FOR). A bag fills a box eight times, so a day of litter costs what it always did */
+const LITTER_MAX = 5, PEE_EVERY = 7, POO_EVERY = 24, KIT_PEE = 4.8, KIT_POO = 10, LEARNT = 5, SPOTS_MAX = 8, trays = () => G.house.items.filter(f => f.use != null);
 /* strays and adopted cats come untrained. Half the time they go on the floor, until five of those places were wiped and sprayed */
 const trained = c => (c.potty ?? LEARNT) >= LEARNT, dirtySpots = () => G.spots.filter(s => !s.dry);
 /* a trained cat puts up with a full box while the player is away, and for an hour of play after that. Then some of them go next to it */
@@ -193,7 +193,7 @@ function content(c) {
   if (litterOld()) return false; if (T.includes('playful') && !t.play) return false; if (T.includes('cuddly') && !t.pet) return false; if (T.includes('vain') && coatOf(c) > 1) return false; if (T.includes('independent')) return true; return !!(t.play || t.pet || t.brush);
 }
 /* the one thing a cat wants most, for its portrait */
-const wantOf = c => c.ill || c.hurt ? 'vet' : fedOf(c) > 1 ? 'food' : wetOf(c) > 1 ? 'water' : coatOf(c) > 2 ? 'brush' : c.hooked ? 'vet' : c.love < 25 ? 'hand' : '';
+const wantOf = c => c.ill || c.hurt ? 'vet' : fedOf(c) > 1 ? 'food' : wetOf(c) > 1 ? 'water' : coatOf(c) > 2 ? 'brush' : c.gloom ? 'gloom' : c.hooked ? 'vet' : c.love < 25 ? 'hand' : '';
 
 /* ---------- friendships ---------- */
 const palKey = (a, b) => a < b ? a + '-' + b : b + '-' + a, palOf = (a, b) => G.pals[palKey(a.id, b.id)] ?? 0;
@@ -216,13 +216,13 @@ function stepTime(ms, t, away) {
     if (baby && away && Math.random() < SELF_FEED(c) * h * .8) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
     if (!baby && (away || c.quietEat)) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
     if (!(baby && away) && (fedOf(c) === 3 || wetOf(c) === 3) || coatOf(c) === 4) { c.badH += h * (c.food <= 12 || c.water <= 12 ? 1 : 1); if (c.badH >= 48 && !c.ill) { c.ill = t; loseLove(c, 1.5); note(`${catName(c)} is ill.`, { cat: c.id }); } } else c.badH = Math.max(0, c.badH - h * 2);
-    goodDay(c, t); if (c.extra && t > c.extra.to) c.extra = null;
-    if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { c.ill = c.hurt = c.hooked = c.hook = 0; c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
+    unwind(c, h); goodDay(c, t); if (c.extra && t > c.extra.to) c.extra = null;
+    if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { healed(c); c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
   }
   // litter
   G.oldFor = away || !litterOld() ? 0 : (G.oldFor || 0) + h;
   for (const c of home) {
-    c.pee = (c.pee ?? Math.random()) + h / PEE_EVERY; c.poo = (c.poo ?? Math.random()) + h / POO_EVERY; if (c.need) { if (away || (c.need.at += h) > .4) goPotty(c, c.need, t); else continue; }
+    const kit = isKitten(c); c.pee = (c.pee ?? Math.random()) + h / (kit ? KIT_PEE : PEE_EVERY); c.poo = (c.poo ?? Math.random()) + h / (kit ? KIT_POO : POO_EVERY); if (c.need) { if (away || (c.need.at += h) > .4) goPotty(c, c.need, t); else continue; }
     for (const [q, k] of [['pee', 'pee'], ['poo', 'poo']]) if (c[q] >= 1 && !c.need) { c[q]--; c.need = needToGo(c, k); if (away) goPotty(c, c.need, t); }
   }
   // once a day: a filthy cat spreads its dirt one step, never past dirty
@@ -230,8 +230,9 @@ function stepTime(ms, t, away) {
   if (away && home.length) funnyAway(t, h, home);
   if (away && !G.awayMess && home.length && Math.random() < d * .5) { G.awayMess = 1; makeMess(null, home[Math.floor(Math.random() * home.length)], t); }
   // the cafe earns until the till is full, then waits for a visit. What is in the till stays there, also when fewer cats work
-  const fee = CAFE[G.cafe.size], here = cafeWorkers(); if (here.length) { G.cafe.bank = Math.max(G.cafe.bank, Math.min(cafeCap(), G.cafe.bank + cafeRate() * h)); const eat = cafeCats().length * 1.5 * d; G.cafe.feeder = Math.max(0, G.cafe.feeder - eat); }
+  const here = cafeWorkers(); if (here.length) { G.cafe.bank = Math.max(G.cafe.bank, Math.min(cafeCap(), G.cafe.bank + cafeRate() * h)); const eat = cafeCats().length * 1.5 * d; G.cafe.feeder = Math.max(0, G.cafe.feeder - eat); }
   for (const c of cafeCats()) { c.dirt = Math.min(c.dirt + d * .3, 2.5); c.food = Math.min(100, c.food + (G.cafe.feeder > 0 ? 8 : -2) * h); c.food = Math.max(20, c.food); c.water = Math.max(c.water, 70); c.tired = Math.max(0, (c.tired || 0) - h * .2); if (c.stay && t >= c.stay.to) c.stay = null; }
+  if (t > (G.cafe.fair || 0)) cafeMoods(h, t, here);
   // the groomer comes for cats with a subscription
   for (const s of G.groom) { if (!s.next) s.next = nextVisit(s, t); if (t >= s.next) { const c = catBy(s.cat); s.next = nextVisit(s, t + HR); if (c && !c.stay && !onHunt(c) && G.gold >= GROOM_SUB) { G.gold -= GROOM_SUB; if (c.where === 'cafe') { c.dirt = 0; c.shine = t + 7 * DAY; } else c.stay = { at: 'groom', to: t + 2 * HR }; note(`${catName(c)} went to the groomer.`, { cat: c.id }); } else if (c) note(`The groomer’s visit for ${catName(c)} was skipped.`); } }
   // a new stray about once a week: at the door, or as a new face in the alley
@@ -284,7 +285,28 @@ function accidentToday(now) {
 }
 
 /* ---------- the cafe ---------- */
-const cafeWorkers = () => { const n = CAFE[G.cafe.size].work, l = G.cafe.work.map(catBy).filter(c => c && !c.stay && !onHunt(c)); return l.slice(0, n); };
+const poorly = c => !!(c.ill || c.gloom), cafeWorkers = () => { const n = CAFE[G.cafe.size].work, l = G.cafe.work.map(catBy).filter(c => c && !c.stay && !onHunt(c) && !poorly(c)); return l.slice(0, n); };
+/* the bad days at the cafe. Every cat that lives there falls ill on one day in ten, and only the vet helps.
+   Work makes a cat gloomy, after three days to a week: traits say how long it lasts, and a breed brings its own traits. c.toil counts the hours at work, c.duty the same without what makes them feel longer:
+   a wild kid that nobody stopped, and every hour once the player has not been to the cafe for a day. Those bring the gloom sooner, but never before the third day.
+   A cat that rests at the cafe keeps its count. At home it is gone within six hours, and the gloom with it */
+const CAFE_ILL = .1, GLOOM = { least: 3, most: 7, mid: 5, kid: 12, alone: 24, lonely: 1.5, home: 6 }, STAMINA = { calm: 1, gentle: 1, bold: 1, cuddly: .5, chatty: .5, playful: .5, motherly: .5, curious: .5, silly: .5, greedy: .5, lazy: .5, quiet: -.5, vain: -.5, picky: -.5, hunter: -.5, climber: -.5, owl: -.5, clumsy: -.5, mischievous: -.5, jealous: -1, territorial: -1, feisty: -1, independent: -1, shy: -1.5 };
+const gloomDays = c => cap(GLOOM.mid + c.traits.reduce((n, t) => n + (STAMINA[t] || 0), 0), GLOOM.least, GLOOM.most), gloomNear = c => (c.toil || 0) / (gloomDays(c) * 24), gloomLeft = c => Math.min(1, gloomNear(c)) * GLOOM.home;
+const healed = c => { c.ill = c.hurt = c.hooked = c.hook = 0; delete c.caught; }, cafeSeen = t => { G.cafe.seen = Math.max(G.cafe.seen || 0, t); };
+/* alone: how long the cats at the cafe have been without the player. Independent ones don't mind */
+const cafeAlone = t => (t - Math.max(G.cafe.seen || 0, G.cafe.fair || 0)) / HR > GLOOM.alone;
+function cafeMoods(h, t, here) {
+  const alone = cafeAlone(t); for (const c of here) { c.duty = (c.duty || 0) + h; c.toil = (c.toil || 0) + h * (alone && !c.traits.includes('independent') ? GLOOM.lonely : 1); if (c.duty >= GLOOM.least * 24 && gloomNear(c) >= 1) { c.gloom = t; logIt('gloom', c, t); note(`${catName(c)} is gloomy.`, { cat: c.id }); } }
+  for (const c of cafeCats()) if (!c.ill && !c.stay && !onHunt(c) && Math.random() < 1 - Math.pow(1 - CAFE_ILL, h / 24)) { c.ill = t; c.caught = 1; logIt('ill', c, t); note(`${catName(c)} is ill.`, { cat: c.id }); }
+}
+const kidPulled = c => { c.toil = (c.toil || 0) + GLOOM.kid; };
+function unwind(c, h) { if (!c.toil && !c.duty && !c.gloom) return; const k = h / GLOOM.home, full = gloomDays(c) * 24; c.toil = Math.min(c.toil || 0, full) - full * k; c.duty = Math.max(0, (c.duty || 0) - full * k); if (c.toil <= 0) { c.toil = c.duty = 0; if (c.gloom) { c.gloom = 0; note(`${catName(c)} is cheerful again.`, { cat: c.id }); } } }
+/* the vet for everybody at the cafe at once. What the player can't pay now, the cafe pays back over time */
+const cafeIll = () => cafeCats().filter(c => c.ill && !c.stay), cafeGloomy = () => cafeCats().filter(c => c.gloom && !c.ill && !c.stay && !onHunt(c));
+/* who could take a free place at work, the freshest first */
+const cafeSpare = () => cafeCats().filter(c => !poorly(c) && !c.stay && !onHunt(c) && !cafeWorkers().includes(c)).sort((a, b) => gloomNear(a) - gloomNear(b));
+/* a full house and a full cafe: two cats trade places */
+function tradeCats(c, d) { if (c.where !== 'cafe' || d.where !== 'home' || [c, d].some(q => q.stay || onHunt(q))) return false; const at = G.cafe.work.indexOf(c.id); c.where = 'home'; d.where = 'cafe'; if (at >= 0) G.cafe.work.splice(at, 1); putToWork(d); return true; }
 const cafeHas = k => !!G.cafe.got[k];
 /* shifts and petting rounds each have a level. The stars of every round fill the bar to the next one, and each level adds to what the cafe earns by itself, for good */
 const LEVEL_TOP = 10, LEVEL_GOLD = 3, starsFor = lv => { let n = 0; for (let i = 1; i < lv; i++) n += 3 + 3 * i; return n; }; // 6 stars for level 2, 9 more for level 3, and so on
@@ -332,7 +354,7 @@ function collectCafe() { const n = Math.floor(G.cafe.bank); G.cafe.bank -= n; re
 const vetPrice = c => (c.ill ? VET_ILL : c.hurt ? VET_HURT : 0) + (c.hooked ? VET_NIP : 0), vetHours = c => c.ill ? 3 : c.hooked ? 2 : 1.5;
 /* what is wrong with a cat, in a word or two */
 const ailing = c => [c.ill ? 'Ill' : c.hurt ? 'Hurt' : '', c.hooked ? (c.ill || c.hurt ? 'hooked on catnip' : 'Hooked on catnip') : ''].filter(Boolean).join(' and ');
-function toVet(c, now) { const p = vetPrice(c); if (!p || c.stay) return false; if (!pay(p)) { const got = G.gold; G.gold = 0; G.cafe.debt += p - got; } if (c.where === 'cafe') { c.ill = c.hurt = c.hooked = c.hook = 0; } else c.stay = { at: 'vet', to: now + vetHours(c) * HR }; return true; }
+function toVet(c, now) { const p = vetPrice(c); if (!p || c.stay) return false; if (!pay(p)) { const got = G.gold; G.gold = 0; G.cafe.debt += p - got; } if (c.where === 'cafe') healed(c); else c.stay = { at: 'vet', to: now + vetHours(c) * HR }; return true; }
 function groomNow(c, now) { if (c.stay || !pay(GROOM)) return false; c.stay = { at: 'groom', to: now + 1.5 * HR }; return true; }
 
 /* ---------- help for a player with nothing left ---------- */
@@ -382,7 +404,8 @@ function lureStep(L, dt, r = Math.random) {
     L.on = Math.abs(L.x - L.z) <= L.w / 2; if (L.on) L.trust += h / 8; else if (L.t > L.calm) L.trust -= drain * h; if (L.trust >= 1) L.end = 'fed'; else if (L.trust <= 0) L.end = 'ran';
   } return L;
 }
-const putToWork = c => { if (G.cafe.work.length < CAFE[G.cafe.size].work && !G.cafe.work.includes(c.id)) G.cafe.work.push(c.id); };
+/* a cat that can't work makes way for one that can */
+const putToWork = c => { if (G.cafe.work.includes(c.id)) return; if (G.cafe.work.length >= CAFE[G.cafe.size].work) { const i = G.cafe.work.findIndex(q => { const o = catBy(q); return !o || poorly(o); }); if (i < 0 || poorly(c)) return; G.cafe.work.splice(i, 1); } G.cafe.work.push(c.id); };
 function moveCat(c, where) { if (c.where === where || onHunt(c) || c.stay) return false; if (where === 'home' ? houseRoom() < 1 : cafeRoom() < 1) return false; c.where = where; G.cafe.work = G.cafe.work.filter(i => i !== c.id); if (where === 'cafe') putToWork(c); return true; }
 
 /* ---------- the adoption center: three cats, new ones every hour ---------- */
@@ -520,6 +543,8 @@ function fixSave(s) {
   if (s.calendar && s.calendar.from === undefined) s.calendar.from = s.calendar.day || 0;
   if (s.set && s.set.buzz === undefined) s.set.buzz = s.set.calm ? 0 : 1; // vibration used to follow the movement setting
   /* from before the cafe had levels: every shift worked so far counts for one star, and the new places at work are filled if the old ones were */
+  /* from before cats at the cafe could fall ill or get gloomy: it starts now, and not with the days the player was away */
+  if (s.cafe && s.cafe.fair === undefined) s.cafe.fair = s.cafe.seen = Math.max(s.last || 0, Date.now());
   if (s.cafe && !s.cafe.got) { const c = s.cafe; c.stars = { shift: c.rounds || 0, pet: 0 }; c.got = {}; if (Array.isArray(c.work) && c.work.length >= [3, 4, 5, 6, 7][c.size]) for (const q of s.cats) if (q?.where === 'cafe' && c.work.length < CAFE[c.size].work && !c.work.includes(q.id)) c.work.push(q.id); }
   s.guide ??= s.tut >= 5 ? -1 : -2; fill(s, base); s.fluff = Array.isArray(s.fluff) ? s.fluff.filter(q => q && FLUFF[q.k] && Number.isFinite(q.x) && Number.isFinite(q.z)) : []; if (!Number.isFinite(s.nip)) s.nip = 0; if (!['circle', 'patrol'].includes(s.robo)) s.robo = 'circle'; if (!Array.isArray(s.alley)) s.alley = []; s.alley = s.alley.filter(a => a?.cat && BREED_LIST[a.cat.breed] && a.cat.coat); for (const a of s.alley) a.from ??= Math.max(s.last || 0, Date.now()); /* nobody leaves at once in an older save */
   /* alley cats from before regulars were told apart: whoever ate already is a new stray, the ones who are here longest are the regulars */

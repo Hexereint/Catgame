@@ -19,6 +19,7 @@ Object.assign(ART, {
   milk: ['..kkkk..', '..kbbk..', '..kwwk..', '.kwwwwk.', 'kwwwwwwk', 'kbbbbbbk', 'kwwwwwwk', 'kwwwwwsk', 'kkkkkkkk'],
   house: ['kk......kk', 'krkkkkkkrk', 'krrrrrrrrk', 'krrkkkkrrk', 'krkooookrk', 'krkooookrk', 'krkooookRk', 'krkooookRk', 'kkkkkkkkkk'],
   plaster: ['......kkk.', '.....kook.', '....koyook', '...kwwook.', '..kowwok..', '.kooowk...', 'kooyok....', '.kook.....', '..kk......'],
+  gloom: ['...kkkk....', '..kwwwwk...', '.kwwwwwwkk.', 'kwwwwwwwwsk', 'kssssssssk.', '.kkkkkkkk..', '..b..b..b..', '.b..b..b...'],
   medicine: ['...kkkk...', '...kssk...', '..kkkkkk..', '.krrrrrrk.', '.krwwwwRk.', '.kwwrrwwk.', '.kwwrrwwk.', '.krwwwwRk.', '.krrrrRRk.', '..kkkkkk..'],
   apron: ['..k....k..', '..kr..rk..', '..krrrrk..', '..krrrrk..', 'kkrrrrrrkk', '.krrrrrrk.', '.krppppRk.', '.krppppRk.', '.krrrrRRk.', '.kkkkkkkk.'],
   bandana: ['kkkkkkkkkkk', 'krrrrrrrrRk', 'kkrwrrrwrkk', '.krrrwrrRk.', '..krrrrRk..', '...krwRk...', '....krk....', '.....k.....'],

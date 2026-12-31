@@ -271,3 +271,7 @@ canvas.pic-cat{background:var(--sky)}.card canvas.pic-thing,.card canvas.pic-wea
 .colroll .chip>span,.cattile>span,.catlist button>span,.slot>b,.bench button>span,.xp>span{display:block;width:100%;min-width:0;box-sizing:border-box}
 name-box{display:block;overflow:hidden;white-space:nowrap;padding:3px 0;margin:-3px 0}name-run{display:inline-block;vertical-align:top}name-box.nameend{text-overflow:ellipsis;text-align:left}.nameend name-run{display:inline}
 #ask h2,#ask p,#rcard h2,#rcard p,#rcard .btn,.who h2,.gl>span,.cut>div,.down p{overflow-wrap:anywhere}.gl>span{min-width:0}
+
+/* a cat at the cafe that is ill or gloomy: a mark on its tile, and a line at the top of the list that says what helps */
+.cattile:has(.ail){position:relative;background:#e9e3ea}.ail{position:absolute;right:2px;top:2px;display:grid}.gl.unwell{background:#fdeec0}.main .town em{background:var(--gold)}
+.fillup{margin-bottom:10px}
