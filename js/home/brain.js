@@ -4,7 +4,15 @@ const pick = o => { let t = 0; for (const k in o) t += o[k]; let r = Math.random
 const angle = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const NAPE = new THREE.Vector3(), YAW_TO_YOU = Math.PI / 4, some = l => l[Math.floor(Math.random() * l.length)];
 const STILL = ['warn', 'nibble', 'watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face', 'sun', 'vibe'];
-const BUSY = ['strike', 'trip', 'squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'soak'];
+const BUSY = ['strike', 'trip', 'squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'wash'];
+/* how many strokes it takes: a very dirty cat needs 14 under the shower, 4 in the first tub, 2 in the best one */
+const scrubs = (dirt, tub) => [14, 4, 3.3, 2.6, 2][tub || 0] * (.3 + .7 * clamp(dirt / 6, 0, 1));
+/* a place under the shower, if x, z is in its area. Without x: any. Two cats stand next to each other */
+function showerSpot(a, x, z) {
+  const S = a.r ? null : houseNow().shower; if (!S) return null; if (x != null) { const i = x / SQ + ROOMSIZE[0].w / 2, j = z / SQ + ROOMSIZE[0].d / 2; if (i < S[0] || i > S[0] + S[2] || j < S[1] || j > S[1] + S[3]) return null; }
+  const mx = toX(0, S[0] + S[2] / 2), mz = toZ(0, S[1]) + .8, l = []; for (let i = S[0]; i < S[0] + S[2]; i++) for (let j = S[1] + 1; j < S[1] + S[3]; j++) if (openAt(0, i, j)) { const p = { x: toX(0, i + .5), z: toZ(0, j + .5) }; if (!a.world.cats.some(o => o !== a && !o.gone && o.step?.n === 'wash' && Math.hypot(o.x - p.x, o.z - p.z) < .7)) l.push([Math.hypot(p.x - mx, p.z - mz), p]); }
+  l.sort((p, q) => p[0] - q[0]); return l[0] ? { ...l[0][1], y: 0, shower: 1 } : null;
+}
 /* a nip: the head goes down, then snaps up at the hand and holds on. A swipe from a seat, for cats that sit on something */
 const NIP = [pose({ ...POSE.sit, pitch: -.7, neck: .45, head: .25 }), pose({ ...POSE.sit, hipY: .2, hipZ: -.06, pitch: -1.2, neck: -.25, head: -.45, fly: .62, fry: .56, flz: .34, frz: .3 })], PAW = [pose({ ...POSE.sit, frx: -.1, fry: .75, frz: .25, neck: -.1 }), pose({ ...POSE.sit, frx: .03, fry: .4, frz: .75, neck: .2, yaw: .2, tilt: .2 })];
 /* a kitten trips: front paws fold, nose down, then flat on the belly with all four out */
@@ -136,6 +144,7 @@ class Cat {
   /* where a carried cat would come down: a free bed or perch under it, or the nearest free floor */
   below(x, z) {
     for (const f of spotsIn(this.r)) if (kindIs(f.kind) === 'bath') { const p = placeOf3(f); if (Math.hypot(p.x - x, p.z - z) < .62) return { ...p, y: .5, bath: 1, lv: levelIs(f.kind) }; }
+    const S = showerSpot(this, x, z); if (S) return S;
     for (const f of spotsIn(this.r)) { const u = USES[f.kind], at = u && (u.nap || u.perch || u.box); if (!at || !this.free(f.id)) continue; const p = useAt(f, at); if (Math.hypot(p.x - x, p.z - z) < .5) return { ...p, f }; }
     if (openAt(this.r, ...sqAt(this.r, x, z))) return { x, z, y: 0 }; return { ...(beside(this.r, x, z) || { x: this.x, z: this.z }), y: 0 };
   }
@@ -152,11 +161,16 @@ class Cat {
   }
   put(s) {
     const fed = this.baby && this.handFed(s); if (fed) { this.lastLift = this.world.time; return this.force(fed, 'fed'); }
-    const p = this.below(s.x, s.z), T = q => this.has(q), f = p.f && !(p.y < .05 && USES[p.f.kind].floor) ? p.f : null, nap = p.f && USES[p.f.kind].nap; this.lastLift = this.world.time; if (p.bath) return this.force(this.bath(p), 'bath');
+    const p = this.below(s.x, s.z), T = q => this.has(q), f = p.f && !(p.y < .05 && USES[p.f.kind].floor) ? p.f : null, nap = p.f && USES[p.f.kind].nap; this.lastLift = this.world.time; if (p.bath || p.shower) return this.force(this.bath(p), 'bath');
     this.force([{ n: 'land', x: p.x, z: p.z, y: f ? p.y : 0, f: f?.id }, ...(s.zz ? [{ ...s.zz, d: 25 }] : f ? [{ n: 'sit', d: 1.5, look: 1 }, { n: T('cuddly') ? 'purr' : 'loaf', d: 8 }, ...(nap && this.limp ? [sleepStep(this)] : [])] : this.wary || T('shy') ? this.away(null, 1) : T('feisty') ? [{ n: 'shake' }, { n: 'groom', d: 4 }] : T('cuddly') ? [{ n: 'rub', d: 2.5 }, { n: 'sit', d: 3, look: 1 }] : [{ n: 'shake' }, { n: 'sit', d: rnd(3, 5) }])], 'let go');
   }
-  /* into the water, and out again, thin and wet */
-  bath(at) { this.tub = at.lv || 1; return [{ n: 'soak', at: { x: at.x, z: at.z, y: .5 }, hit: () => this.world.washed(this) }, { n: 'shake' }, { n: 'sit', d: 3, turned: 1 }, { n: 'groom', d: 7 }, { n: 'shake' }, { n: 'groom', d: 5 }]; }
+  /* into the water, and out again, thin and wet. at.shower: under the shower, else in a tub of level at.lv */
+  bath(at) { this.tub = at.shower ? 0 : at.lv || 1; return [{ n: 'wash', at: { x: at.x, z: at.z, y: at.shower ? 0 : .5 }, shower: at.shower }, { n: 'shake' }, { n: 'sit', d: 3, turned: 1 }, { n: 'groom', d: 7 }, { n: 'shake' }, { n: 'groom', d: 5 }]; }
+  /* k: how many strokes the hand just made on the wet cat. Each one takes a bit of dirt off, so a cat that leaves early stays half clean */
+  scrub(k) {
+    const s = this.step, c = this.save; if (s?.n !== 'wash' || s.end != null || this.t < .4) return; s.need ||= scrubs(c.dirt, this.tub); s.from ??= c.dirt; k = Math.min(k, 1, s.need - (s.did || 0)); s.did = (s.did || 0) + k; s.away = 0;
+    if (s.from > 1) c.dirt = lerp(s.from, 1, Math.min(1, s.did / s.need)); if (s.did >= s.need - 1e-6) { s.end = this.t; this.world.washed(this); }
+  }
   get name() { return catName(this.save); }
 
   moveTo(x, z) { const [i, j] = sqAt(this.r, this.x, this.z), inside = openAt(this.r, i, j), tight = !onFloor(this.r, this.x, this.z, .15), ok = (a, b) => !inside || openAt(this.r, ...sqAt(this.r, a, b)) && (tight || onFloor(this.r, a, b, .15)), R = ROOMSIZE[this.r], X = R.w * SQ / 2 - .25, Z = R.d * SQ / 2 - .25; x = clamp(x, -X, X); z = clamp(z, -Z, Z); if (ok(x, z)) { this.x = x; this.z = z; } else if (ok(x, this.z)) this.x = x; else if (ok(this.x, z)) this.z = z; }
@@ -229,10 +243,17 @@ class Cat {
         T = pose({ ...POSE.crouch, hipY: .24, pitch: -.12, neck: .1, head: -.1, tail: .75, curl: -.1, ear: .15, eye: s.k === 'poo' ? .25 : .5 }); if (s.k === 'poo') T.hipX = wave(16) * .008; rate = 6;
         if (!this.fired && this.t > s.d * .6 && c.need) { this.fired = 1; const S = goPotty(c, c.need, G.last, s.f ? { f: s.f } : { spot: s.old && G.spots.includes(s.old) ? s.old : null, x: (this.x - Math.sin(this.yaw) * .24) / SQ + ROOMSIZE[this.r].w / 2, z: (this.z - Math.cos(this.yaw) * .24) / SQ + ROOMSIZE[this.r].d / 2 }); if (S) { w.messChanged(); w.told(`${this.name} ${s.k === 'poo' ? 'pooped' : 'peed'} on the floor`, 5); } else w.fed(this); }
         break; }
-      case 'soak': {
-        if (!s.a) { s.a = [this.x, this.y, this.z]; const q = beside(this.r, s.at.x, s.at.z, this) || this; s.b = [q.x, q.z]; } const k = this.t, IN = 4.8; if (k < .4) { const q = k / .4; this.x = lerp(s.a[0], s.at.x, q); this.z = lerp(s.a[2], s.at.z, q); this.y = lerp(s.a[1], s.at.y - .14, q) + Math.sin(q * 3.14) * .25; T = POSE.leap; }
-        else if (k < IN) { this.wet = 1.9; this.y = s.at.y - .14; this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 5, dt * 5); T = pose({ ...POSE.sit, ear: .95, eye: 1, neck: -.1, head: .05, yaw: wave(1.4) * .5 }); T.hipX = Math.sin(k * 24) * .008; if (!this.fired) { this.fired = 1; w.sound('splash'); for (let i = 0; i < 9; i++) w.fx('drip', this); } if (this.fired === 1 && k > 1.6) { this.fired = 2; this.meow(); } if (this.fired === 2 && k > 3.6) { this.fired = 3; s.hit?.(); } if (Math.random() < dt * 9) w.fx('drip', this); if (Math.random() < dt * 5) w.fx('foam', this); }
-        else { const q = clamp((k - IN) / .5, 0, 1); this.x = lerp(s.at.x, s.b[0], q); this.z = lerp(s.at.z, s.b[1], q); this.y = lerp(s.at.y - .14, 0, q) + Math.sin(q * 3.14) * .3; if (q < 1) this.yaw = Math.atan2(s.b[0] - s.at.x, s.b[1] - s.at.z); T = q < 1 ? POSE.leap : POSE.crouch; } rate = 20; if (k > IN + .7) { this.y = 0; done = true; } break;
+      /* under the shower or in a tub. It gets clean only while the player rubs it: scrub() below. s.away: how long nobody did */
+      case 'wash': {
+        const k = this.t, low = s.shower ? 0 : s.at.y - .14, hates = this.has('feisty') || this.has('shy') || this.has('independent'); s.a ||= [this.x, this.y, this.z]; if (!s.b) { const q = s.shower ? s.at : beside(this.r, s.at.x, s.at.z, this) || this; s.b = [q.x, q.z]; }
+        if (k < .4) { const q = k / .4; this.x = lerp(s.a[0], s.at.x, q); this.z = lerp(s.a[2], s.at.z, q); this.y = lerp(s.a[1], low, q) + Math.sin(q * 3.14) * .2; T = POSE.leap; rate = 20; break; }
+        if (s.end == null) {
+          this.x = s.at.x; this.z = s.at.z; this.y = low; this.wet = 1.9; this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 5, dt * 5); s.away = (s.away || 0) + dt; const rubbed = s.away < .5; T = pose({ ...POSE.sit, ear: rubbed && !hates ? .5 : .95, eye: rubbed ? hates ? .8 : .35 : 1, neck: -.1, head: .05, yaw: wave(1.4) * (rubbed ? .2 : .5) }); T.hipX = Math.sin(k * 24) * (hates ? .014 : .006); if (hates) T.side += wave(9) * .4;
+          if (!this.fired) { this.fired = 1; w.sound('splash'); if (!s.shower) for (let i = 0; i < 9; i++) w.fx('drip', this); } if (this.fired === 1 && k > 1.6) { this.fired = 2; this.meow(); } if (Math.random() < dt * (s.shower ? 7 : 4)) w.fx('drip', this); if (rubbed && Math.random() < dt * 9) w.fx('foam', this);
+          if (s.away > (hates ? 7 : 12)) { s.end = k; if (c.dirt > 1.2) w.told(`${this.name} got bored and left. ${s.did ? 'It is a bit cleaner now' : 'Rub it with the Hand to get it clean'}`); }
+        }
+        if (s.end != null) { const o = k - s.end; if (s.shower) { T = POSE.stand; if (o > .3) done = true; } else { const q = clamp(o / .5, 0, 1); this.x = lerp(s.at.x, s.b[0], q); this.z = lerp(s.at.z, s.b[1], q); this.y = lerp(low, 0, q) + Math.sin(q * 3.14) * .3; if (q < 1) this.yaw = Math.atan2(s.b[0] - s.at.x, s.b[1] - s.at.z); T = q < 1 ? POSE.leap : POSE.crouch; if (o > .8) { this.y = 0; done = true; } } }
+        rate = 20; break;
       }
       case 'sun': T = pose(POSE[s.d && this.t > s.d * .55 ? 'sun' : s.sit ? 'loaf' : 'sun']); T.hipY += wave(1.3) * .004; T.side += wave(.9) * .1; T.fry += wave(.6) * .03; if (Math.random() < dt * .5) w.fx('shine', this); if (Math.random() < dt * .16) w.fx('z', this); rate = 4; break;
       /* a toy between the paws, knocked from left to right and back. s.item is a loose toy, s.lure the one the player dropped */
