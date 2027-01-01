@@ -45,7 +45,7 @@ ROOMS.boutique = {
     const fit = () => { if (model) { model.save.tryOn = tries; wearNow(model.rig, model.save); } };
     this.wipe = () => { if (model) dropRig(model.save); model = null; }; stand((arg?.cat && DRESSING.all().includes(arg.cat) ? arg.cat : DRESSING.all()[0]) || null);
     k.tick((dt, t) => { if (!model) return; const to = (sel ? FACE[sel.place] : .2) + (calm ? 0 : Math.sin(t * .7) * (sel ? .5 : .25)); model.yaw = calm ? to : lerp(model.yaw, to, 1 - Math.exp(-dt * 5)); });
-    const nextCat = async () => { const l = DRESSING.all(), c = l[(l.indexOf(who) + 1) % l.length]; await needCats([c]); if (!card.isConnected) return; const keep = sel; stand(c); if (keep) tries = tryKeys(tries, keep.id); fit(); draw(); };
+    const swap = async c => { if (c === who || !c) return; const mine = swap.n = (swap.n || 0) + 1; await needCats([c]); if (mine !== swap.n || !card?.isConnected) return; bought = null; sound('pat'); const keep = sel; stand(c); if (keep) tries = tryKeys(tries, keep.id); fit(); draw(); };
 
     let card = null, draw = () => {};
     const TABS = ['On sale', 'Sets', 'All', 'Head', 'Face', 'Neck', 'Back', 'Paws', 'Tail', 'Body'];
@@ -53,8 +53,8 @@ ROOMS.boutique = {
       if (t) kind = TABS.includes(t) ? t : 'All';
       const fresh = new Set(DRESS.filter(g => G.seen[g.id] === undefined && Object.keys(G.seen).length)); for (const g of DRESS) G.seen[g.id] = 1; sel = bought = null;
       game.menu(model || keeper, e => {
-        card = e; const head = el('header'), tabs = el('div', 'tabs'), list = el('div', 'rlist'), foot = el('div', 'buyfoot'); head.append(el('h2', '', 'Cat boutique'), el('button', 'close', 'Close', game.unlook)); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Categories');
-        tabs.append(...TABS.map(n => { const b = el('button', n === 'On sale' ? 'onsale' : '', n === 'On sale' ? art('star') + n : n, () => { kind = n; sel = bought = null; list.scrollTop = 0; draw(); }); b.dataset.k = n; return b; })); card.append(head, tabs, list, foot);
+        card = e; const head = el('header'), tabs = el('div', 'tabs'), list = el('div', 'rlist'), foot = el('div', 'buyfoot'), crew = DRESSING.all(), row = crew.length > 1 && catRow(crew, who, swap); head.append(el('h2', '', 'Cat boutique'), el('button', 'close', 'Close', game.unlook)); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Categories');
+        tabs.append(...TABS.map(n => { const b = el('button', n === 'On sale' ? 'onsale' : '', n === 'On sale' ? art('star') + n : n, () => { kind = n; sel = bought = null; list.scrollTop = 0; draw(); }); b.dataset.k = n; return b; })); card.append(head, ...row ? [row] : [], tabs, list, foot);
         const tile = (g, off) => {
           const on = sel?.id === g.id, p = priceNow(g.id, G.last), less = p < g.p, have = G.wears.filter(w => w.key === g.id).length, b = el('button', 'good dress', `${pic('wear', g.id)}<span>${g.n}</span>${have ? `<small>You have ${have}</small>` : ''}<b>${less ? `<s>${money(g.p)}</s>` : ''}${gold(p)}</b>${less ? `<i class="saleoff">-${off[g.id]}%</i>` : ''}${!on && fresh.has(g) ? '<i class="fresh">New</i>' : ''}`, () => pick(g));
           b.setAttribute('aria-pressed', !!on); b.setAttribute('aria-label', `${g.n}, ${g.place}, ${less ? `on sale, ${p} gold instead of ${g.p}` : p + ' gold'}`); return b;
@@ -66,12 +66,12 @@ ROOMS.boutique = {
           /* the tailor talks until a piece is tried on, and then the cat is in the picture */
           if (show && model && !said) game.talk(''); else game.talk(said || DRESS_TALK[kind], keeper);
           for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.k === kind); const at = tabs.querySelector('[aria-pressed=true]'); if (at) tabs.scrollLeft = at.offsetLeft - tabs.offsetWidth / 2 + at.offsetWidth / 2;
-          const top = list.scrollTop, out = [];
+          row?.mark?.(who); const top = list.scrollTop, out = [];
           if (kind === 'On sale') { const d = el('div', 'goods'); d.append(...sale.l.map(id => tile(DRESS.find(g => g.id === id), off))); out.push(el('p', 'soft fact salefact', `${art('clock')}<span>New pieces in <b>${saleLeft(G.last)}</b></span>`), d); }
           else if (kind === 'Sets') for (const n of new Set(DRESS.filter(g => g.set).map(g => g.set))) { const l = DRESS.filter(g => g.set === n); out.push(...group(n, l, off, model && el('button', 'btn alt', 'Try all on', () => { bought = null; sel = l[l.length - 1]; for (const g of l) tries = tryKeys(tries, g.id); sound('pat'); fit(); draw(); }))); }
           else for (const p of kind === 'All' ? TABS.slice(3) : [kind]) out.push(...group(p, DRESS.filter(g => g.place === p), off));
           list.replaceChildren(...out); list.scrollTop = top; foot.hidden = !sel && !bought; foot.replaceChildren(); const pay = el('div', 'pay');
-          if (sel || bought) { const g = sel || bought, on = who && el('div', 'trying', `<span>${esc(numbered(who))} tries it on</span>`); if (on && sel) { if (DRESSING.all().length > 1) on.append(el('button', 'btn alt', 'Other cat', nextCat)); on.append(el('button', 'btn alt', 'Take off', () => { sel = null; tries = wornKeys(who); fit(); draw(); })); foot.append(on); } }
+          if (sel || bought) { const g = sel || bought, on = who && el('div', 'trying', `<span>${esc(numbered(who))} tries it on</span>`); if (on && sel) { on.append(el('button', 'btn alt', 'Take off', () => { sel = null; tries = wornKeys(who); fit(); draw(); })); foot.append(on); } }
           if (sel) { const p = priceNow(sel.id, G.last), short = p - G.gold, b = el('button', 'btn rose', short > 0 ? `${money(short)}g short` : `Buy ${gold(p)}`, buy); b.disabled = short > 0; pay.append(b); foot.append(pay); }
           else if (bought) { foot.append(el('p', 'soft', bought.on ? `${esc(numbered(who))} wears it now. What a sight!` : `Yours now: ${bought.n}. Look in the Wardrobe.`)); if (who && !bought.on) pay.append(el('button', 'btn rose', `Put it on ${esc(numbered(who))}`, () => { putOn(who, G.wears.find(w => w.id === bought.w)); sound('happy'); saveGame(); tries = wornKeys(who); fit(); for (let i = 0; i < 5; i++) game.fx('heart', model); bought.on = 1; draw(); })); if (pay.children.length) foot.append(pay); }
           dressArt(card); drawPics(card); list.querySelector('.good[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });

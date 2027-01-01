@@ -70,5 +70,7 @@ const ROOM = (() => {
  return { game, get kit() { return K; } };
 })();
 /* a cat in a menu: a tile with its picture */
+/* a row of small cat portraits: a tap on one picks it. mark(c) shows which one it is */
+function catRow(l, cur, tap) { const r = el('div', 'catrow'); r.setAttribute('role', 'group'); r.setAttribute('aria-label', 'Which cat?'); const all = l.map(c => { const b = el('button', '', pic('cat', c.id), () => tap(c)); b.dataset.cat = c.id; b.setAttribute('aria-label', numbered(c)); r.append(b); return [c, b]; }); let was = null; r.mark = c => { for (const [q, b] of all) { b.setAttribute('aria-pressed', q === c); if (q === c && was !== c) r.scrollLeft = b.offsetLeft - r.offsetWidth / 2 + b.offsetWidth / 2; } was = c; }; r.mark(cur); return r; }
 const catTile = (c, on, sub, tap) => { const b = el('button', 'cattile', `${pic('cat', c.id)}<span>${esc(numbered(c))}</span>${sub ? `<small>${sub}</small>` : ''}`, tap); b.setAttribute('aria-pressed', !!on); return b; };
 const until = t => { const m = Math.max(1, Math.round((t - G.last) / 60e3)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
