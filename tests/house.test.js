@@ -2,7 +2,7 @@
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert'), at = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const test = (name, f) => { try { f(); console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + e.message.split('\n')[0]); process.exitCode = 1; } };
 const brain = at('js/home/brain.js'), scene = at('js/home/scene.js'), themes = at('js/home/themes.js');
-const c = vm.createContext({ Math, console }); vm.runInContext(`const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t; const SQ = .55, FURN = { sofa: { w: 4, d: 2, h: .8 } }; let G = null; const reachOf = () => [0, 0];
+const c = vm.createContext({ Math, console }); vm.runInContext(`const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t; const SQ = .55, rnd = (a, b) => a + Math.random() * (b - a), FURN = { sofa: { w: 4, d: 2, h: .8 } }; let G = null; const reachOf = () => [0, 0];
 ${at('js/data/goods.js')}\n${at('js/home/furniture.js').match(/function settle[\s\S]*?function squares[\s\S]*?\n}/)[0]}\n${at('js/home/plan.js')}
 const washNeed = () => 1;
 ${brain.match(/const scrubs = .*\n/)[0]}${brain.match(/function showerSpot[\s\S]*?\n\}/)[0]}
@@ -11,7 +11,7 @@ const hash3 = () => .5; ${themes.match(/const THEMES = \[[\s\S]*?\n\];/)[0]}
 const H = { ${scene.match(/  oneRoom\(\) \{[\s\S]*?\n  \},/)[0]} };
 ${at('js/engine/cat-model.js').match(/const smooth = .*/)[0]} const placeOf3 = f => ({ x: toX(0, f.x), z: toZ(0, f.z) }), useAt = (f, [lx, y, lz]) => { const p = placeOf3(f), a = f.turn * Math.PI / 4; return { x: p.x + lx * Math.cos(a) + lz * Math.sin(a), y, z: p.z - lx * Math.sin(a) + lz * Math.cos(a) }; };
 ${at('js/home/daylight.js').match(/const WINDOW[\s\S]*?\nfunction patchAt.*\n/)[0]}
-this.X = { skyLight, openWins, patchAt, WINDOW, slideWin, winRoom, sills, HOUSE, LAYOUT, scrubs, showerSpot, cat, THEMES, H, SQ, spotsIn, openAt, itemsIn, set(g) { G = g; plansChanged(); } };`, c); const X = c.X;
+this.X = { skyLight, openWins, patchAt, WINDOW, slideWin, winRoom, sills, route, freeSpot, HOUSE, LAYOUT, scrubs, showerSpot, cat, THEMES, H, SQ, spotsIn, openAt, itemsIn, set(g) { G = g; plansChanged(); } };`, c); const X = c.X;
 const house = (size, v = 2) => { const g = { house: { size, v, theme: 0, items: [], store: [] }, mess: [], spots: [], gifts: [] }; X.set(g); return g; };
 const wash = (dirt, tub) => { const a = Object.assign(Object.create(X.cat), { tub, t: 1, save: { dirt }, step: { n: 'wash' }, clean: 0 }); a.world = { washed: () => a.clean++ }; return a; };
 
@@ -42,3 +42,4 @@ test('what stands on a windowsill goes along with its window', () => { const g =
 test('the sun comes in by day and moves over the floor, and the light is long early and late', () => {
   house(2); const w = X.openWins(), L = w.find(q => q.left), B = w.find(q => !q.left), at = (q, h) => X.patchAt(q, X.skyLight(h)); assert(X.skyLight(12).day && !X.skyLight(23).day && !X.skyLight(3).day); for (const h of [7, 9, 12, 15, 18, 22, 2]) { const S = X.skyLight(h); assert(S.dir[0] > 0 && S.dir[2] > 0 && S.dir[1] < 0); assert(Math.abs(Math.hypot(...S.dir) - 1) < 1e-9); } assert(at(L, 8).x > at(L, 12).x && at(L, 12).x > at(L, 17).x); assert(at(B, 8).z < at(B, 12).z && at(B, 12).z < at(B, 17).z); const long = h => X.patchAt(B, X.skyLight(h), 0, 1).z - X.patchAt(B, X.skyLight(h), 0, 0).z; assert(long(17.5) > long(12)); assert(X.skyLight(6.6).power < .2 && X.skyLight(12).power === 1);
 });
+test('cats find their way through the biggest house quickly, also on long walks', () => { const g = house(4); for (let i = 0; i < 60; i++) g.house.items.push({ id: 100 + i, kind: 'sofa', x: 3 + (i * 7) % 32, z: 3 + (i * 5) % 22, turn: 0 }); X.set(g); for (let i = 0; i < 400; i++) { const a = X.freeSpot(0), b = X.freeSpot(0), t = Date.now(); X.route(0, a, b); assert(Date.now() - t < 400, 'a walk took ' + (Date.now() - t) + ' ms'); } });
