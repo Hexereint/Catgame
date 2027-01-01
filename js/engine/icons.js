@@ -67,6 +67,7 @@ Object.assign(ART, {
   lazy: ['kkkkkkk....', 'kwwwwwk....', 'kkkkwwk....', '..kwwk.....', '.kwwk......', 'kwwkkkkkkkk', 'kwwwwwkwwwk', 'kkkkkkkkkwk', '......kkwkk', '......kwwwk', '......kkkkk'],
   silly: ['...kkkkk...', '..kyyyyyk..', '.kykkkkkyk.', 'kykyyyyykyk', 'kykykkkykyk', 'kykykykkykk', 'kykyyykkyk.', '.kykkkkyyk.', '..kyyyyyk..', '...kkkkk...'],
   vain: ['..kkkkk....', '.kbwwbbk...', 'kbwwbbbbk..', 'kbwbbbbbk..', 'kbbbbbbwk..', '.kbbbbbk...', '..kkkkkk...', '......kok..', '.......kok.', '........kk.'],
+  claws: ['.k..k..k.', 'kr.kr.kr.', 'kr.kr.kr.', '.kr.kr.kr', '.kr.kr.kr', '..k..k..k'],
   slashy: ['.......k.k', '......kwkw', '.....kwkwk', '....kwkwk.', '...kwkwk..', '..kwkwk...', '.kwkwk....', 'kwkwk.....', '.k.k......'],
   flag: ['.kk......', '.krkkkk..', '.krrrrrk.', '.krrrrrrk', '.krrrrrk.', '.krkkkk..', '.kk......', '.kk......', '.kk......', '.kk......'],
   eye: ['...kkkkk...', '.kkwwwwwkk.', 'kwwwggkwwwk', 'kwwggkkgwwk', 'kwwggkkgwwk', 'kwwwggggwwk', '.kkwwwwwkk.', '...kkkkk...'],

@@ -341,7 +341,7 @@ const healed = c => { c.ill = c.hurt = c.hooked = c.hook = 0; delete c.caught; }
 /* alone: how long the cats at the cafe have been without the player. Independent ones don't mind */
 const cafeAlone = t => (t - Math.max(G.cafe.seen || 0, G.cafe.fair || 0)) / HR > GLOOM.alone;
 function cafeMoods(h, t, here) {
-  const alone = cafeAlone(t); for (const c of here) { c.duty = (c.duty || 0) + h; c.toil = (c.toil || 0) + h * (alone && !c.traits.includes('independent') ? GLOOM.lonely : 1); if (c.duty >= GLOOM.least * 24 && gloomNear(c) >= 1) { c.gloom = t; logIt('gloom', c, t); note(`${catName(c)} is gloomy.`, { cat: c.id }); } }
+  const alone = cafeAlone(t), kind = here.some(c => hasPerk(c, 'motherly')) ? PERK.motherly : 1; for (const c of here) { c.duty = (c.duty || 0) + h; c.toil = (c.toil || 0) + h * kind * (alone && !c.traits.includes('independent') ? GLOOM.lonely : 1); if (c.duty >= GLOOM.least * 24 && gloomNear(c) >= 1) { c.gloom = t; logIt('gloom', c, t); note(`${catName(c)} is gloomy.`, { cat: c.id }); } }
   for (const c of cafeCats()) if (!c.ill && !c.stay && !onHunt(c) && Math.random() < 1 - Math.pow(1 - CAFE_ILL, h / 24)) { c.ill = t; c.caught = 1; logIt('ill', c, t); note(`${catName(c)} is ill.`, { cat: c.id }); }
 }
 const kidPulled = c => { c.toil = (c.toil || 0) + GLOOM.kid; };
@@ -392,7 +392,7 @@ function strokeStop(S) { if (!S.end && S.v >= S.z) S.end = S.v <= S.z + S.w ? 'g
 const petPoints = (S, fits) => (fits ? 4 : 1) + (S.end === 'flick' ? 1 : (S.end === 'great' ? 12 : 6) + (S.taste[S.spot] > 1 ? 4 : 2));
 /* full marks (100) pay 60g in the corner and 120g in the garden, and each tool adds its tip */
 const petTips = () => Object.keys(CAFE_UPS).reduce((n, k) => n + (CAFE_UPS[k].tip && cafeHas(k) ? CAFE_UPS[k].tip : 0), 0), petGold = n => Math.round(((G.cafe.size > 3 ? 120 : 60) + petTips()) * n / 100);
-function petDone(score) { const g = petGold(score), st = petStars(score), P = G.cafe.pet, best = P.best; earnCafe(g); P.rounds++; P.best = Math.max(P.best, g); G.stats.petting = (G.stats.petting || 0) + 1; return { gold: g, stars: st, best, up: addStars('pet', st) }; }
+function petDone(score, more = 0) { const g = petGold(score + more), /* more: what the cuddly cats bring on top */ st = petStars(score), P = G.cafe.pet, best = P.best; earnCafe(g); P.rounds++; P.best = Math.max(P.best, g); G.stats.petting = (G.stats.petting || 0) + 1; return { gold: g, stars: st, best, up: addStars('pet', st) }; }
 function collectCafe() { const n = Math.floor(G.cafe.bank); G.cafe.bank -= n; return n ? earnCafe(n) : 0; }
 
 /* ---------- vet, groomer ---------- */
@@ -556,7 +556,7 @@ function finishRun(party, o, now, r = Math.random) {
   if (!H.cleared.includes(o.stage)) { H.cleared.push(o.stage); out.first = 1; out.opens = S.next; G.house.store.push(BOSS_STATUE[S.boss]); }
   { const b = H.best[o.stage]; if (!b || out.score.total > b.score) { out.best = true; H.best[o.stage] = { score: out.score.total, rank: out.rank }; } /* a hunt on Auto counts just the same, gold frame included */ if (out.rank === 'S') H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), gold: 1 }; }
   /* gear: a common piece for certain, better ones with luck. The boss gives its own Unique, by the sixth win at the latest, and with it the thing it wore */
-  const drop = grade => out.drops.push({ gear: addGear(rollGear(grade, Math.floor(r() * 4), r)) }), D = GEAR_DROPS;
+  const drop = grade => out.drops.push({ gear: addGear(rollGear(grade, Math.floor(r() * 4), r)) }), D = { ...GEAR_DROPS }, keen = 1 + (PERK.hunt - 1) * perkTeam(cats, 'hunter'); for (const k of ['second', 'rare', 'epic', 'unique', 'legendary']) D[k] *= keen;
   H.miss[S.boss] = (H.miss[S.boss] || 0) + 1; if (H.miss[S.boss] >= D.sure || r() < D.unique) { H.miss[S.boss] = 0; out.drops.push({ gear: addGear(rollBoss(S.boss, r)) }, { wear: addWear(S.piece) }); H.trophies[S.piece] = { ...(H.trophies[S.piece] || {}), got: 1 }; }
   if (D.high.includes(o.stage) && r() < D.legendary) drop(GR.legendary); if (r() < D.epic) drop(GR.epic); if (r() < D.rare) drop(GR.rare); if (r() < D.second) drop(GR.common); drop(GR.common);
   if (r() < .1) out.drops.push({ wear: addWear(oneOf(wearIds(1), r)) });

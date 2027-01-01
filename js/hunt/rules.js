@@ -33,7 +33,7 @@ function toLine(x, z, w) { const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], t =
 
 /* o = {stage, cats: [{id, st: [attack, hp, skill, speed], shape, skill, lv, fx, charge, hits}], auto, r}. st has the gear in it. fx: the bosses whose gear it wears. charge and hits: percent from gear, for the skill gauge and for extra hits */
 function newRun(o) {
-  const cats = o.cats.map((c, i) => { const s = styleOf(c.shape), max = Math.round(100 * c.st[1] / 100 * (s.hp || 1)); return { ...c, i, s, max, hp: max, bounce: 29 * c.st[0] / 100 * (s.bounce || 1), swipe: 9.5 * c.st[0] / 100, every: .62 * 100 / c.st[3], sp: c.st[2] / 100, fill: s.fill || 1, charge: 0, x: 0, z: 0, yaw: Math.PI, cool: Math.random() * .4, v: 0, hurt: 0, box: null, boxes: 0, chain: 0, chainT: 0, fx: c.fx || [], gain: 1 + (c.charge || 0) / 100, extra: (c.hits || 0) / 100, more: 0 }; });
+  const cats = o.cats.map((c, i) => { const s = styleOf(c.shape), max = Math.round(100 * c.st[1] / 100 * (s.hp || 1)); return { ...c, i, s, max, hp: max, bounce: 29 * c.st[0] / 100 * (s.bounce || 1), swipe: 9.5 * c.st[0] / 100, every: .62 * 100 / c.st[3], sp: c.st[2] / 100, fill: s.fill || 1, charge: 0, x: 0, z: 0, yaw: Math.PI, cool: Math.random() * .4, v: 0, hurt: 0, box: null, boxes: 0, chain: 0, chainT: 0, fx: c.fx || [], gain: (1 + (c.charge || 0) / 100) * (c.traits?.includes('clever') ? PERK.hunt : 1), zing: c.traits?.includes('feisty') ? PERK.hunt : 1, reach: c.traits?.includes('climber') ? PERK.hunt : 1, brave: c.traits?.includes('bold') ? PERK.hunt : 1, dark: o.night && c.traits?.includes('owl') ? PERK.hunt : 1, extra: (c.hits || 0) / 100, more: 0 }; });
   const R = { stage: o.stage, auto: !!o.auto, rnd: o.r || Math.random, cats, line: [...cats], level: -1, secs: 0, lost: 0, best: 0, combo: 0, meter: 0, pow: null, zoom: 0, zoomT: 0, dashT: 0, foes: [], shots: [], ev: [], state: 'aim', t: 0, gold: 0, part: 0, up: false, ang: 0, vx: 0, vz: 0, path: [], buff: {}, id: 0, full: cats.reduce((a, c) => a + c.max, 0) };
   nextBoard(R); return R;
 }
@@ -74,14 +74,14 @@ function strike(R, e, c, dmg, how = 'bounce', part) {
   if (e.hp <= 0 || e.gone) return; const bounce = how === 'bounce' || how === 'dash';
   if (c.s.chain && how !== 'curse') { c.chain = c.chainT > 0 ? Math.min(6, c.chain + 1) : 0; c.chainT = 1.5; dmg *= 1 + c.chain * c.s.chain; }
   if (c.fx.includes('pigeon') && !e.capped && how !== 'curse') { e.capped = 1; dmg *= 1.6; } if (how === 'dash' && c.fx.includes('bandit')) dmg *= 1.4; if (c.pillow > 0 && how === 'bounce') { c.pillow--; dmg *= 2; }
-  dmg *= power(R) * (.88 + R.rnd() * .24) * (e.stun > 0 ? 1.1 : 1);
+  dmg *= c.dark * (e.T.boss ? c.brave : 1) * power(R) * (.88 + R.rnd() * .24) * (e.stun > 0 ? 1.1 : 1);
   if (e.kind === 'ratking') { const open = e.rats.filter(r => r.dizzy > 0).length > 1; if (part) { part.take += dmg; if (part.take > KING.dizzy * e.hitK && !(part.dizzy > 0)) { part.dizzy = 9; part.take = 0; say2(R, 'dizzy', part.i); } dmg *= .7; } else dmg *= open ? 1.7 : .35; }
   if (e.kind === 'pigeon' && (R.pow || how === 'dash' || how === 'skill') && !(e.blind > 0)) { e.blind = 4.5; e.calling = 0; say2(R, 'cap'); }
   if (e.kind === 'sergeant' && R.foes.some(q => q.kind === 'squirrel' && !q.gone)) dmg *= .7; if (e.kind === 'goose' && e.way === 3) dmg *= 1.5; if (how === 'swipe' && c.fx.includes('sergeant')) dmg *= 1.3;
   /* the curse works by itself: it fills no bar and counts for no combo */
   if (how === 'curse') { dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; say2(R, 'sting', e.x, e.z, dmg, e.T.r); if (e.hp <= 0) beaten(R, e); return; }
   dmg = Math.max(1, Math.round(dmg)); e.hp -= dmg; e.hurt = .16; R.combo++; R.idle = 0; R.meter++; R.best = Math.max(R.best, R.combo); const big = e.T.boss ? 1 : .38;
-  if (R.zoomT <= 0) R.zoom = Math.min(100, R.zoom + (bounce ? 4.2 : 1.3) * big * c.fill); c.charge = Math.min(100, c.charge + (bounce ? 5.5 : 2) * c.fill * c.gain * (c.fx.includes('crazyfrog') ? 1.2 : 1));
+  if (R.zoomT <= 0) R.zoom = Math.min(100, R.zoom + (bounce ? 4.2 : 1.3) * big * c.fill * c.zing); c.charge = Math.min(100, c.charge + (bounce ? 5.5 : 2) * c.fill * c.gain * (c.fx.includes('crazyfrog') ? 1.2 : 1));
   const at = part ? ratAt(e, part.i) : [e.x, e.z]; say2(R, 'hit', at[0], at[1], dmg, bounce, e.T.r); if (c.fx.includes('ratking') && how !== 'more') { const n = near(R, e.x, e.z, 1.6, e)[0]; if (n) strike(R, n, c, 9 * c.st[0] / 100, 'more'); }
   if (e.T.hop === 1 && e.hp > 0 && !e.T.boss) e.hopT = Math.min(e.hopT, .12); if (e.hp <= 0) beaten(R, e);
 }
@@ -106,7 +106,7 @@ function outOfBox(R, c, k = .5) { const b = c.box; c.box = null; c.hp = Math.rou
 /* ---- dash and skills ---- */
 /* how far a pounce goes: farther when nothing was hit for a while, so that the last enemy does not take forever */
 const pounceReach = R => R.idle > HUNT.stuck ? HUNT.far : HUNT.reach;
-function dash(R) { if (R.state !== 'play' || R.dashT > 0 && R.zoomT <= 0) return false; let best = null, bd = pounceReach(R); for (const c of awake(R)) for (const e of R.foes) if (!e.gone) { const d = flat2(e.x - c.x, e.z - c.z) - e.T.r; if (d < bd) { bd = d; best = [c, e]; } } if (!best) { say2(R, 'far', lead(R).x, lead(R).z); return false; } const [c, e] = best; R.dashT = HUNT.dashRest; if (c === lead(R)) { const d = flat2(e.x - c.x, e.z - c.z) || .01, v = 9.6; R.vx = (e.x - c.x) / d * v; R.vz = (e.z - c.z) / d * v; R.dashLead = .45; } else c.lunge = { e, t: 0 }; say2(R, 'dash', c.x, c.z); return true; }
+function dash(R) { if (R.state !== 'play' || R.dashT > 0 && R.zoomT <= 0) return false; let best = null, bd = 9; for (const c of awake(R)) for (const e of R.foes) if (!e.gone) { const d = flat2(e.x - c.x, e.z - c.z) - e.T.r; if (d < bd && d < pounceReach(R) * c.reach) { bd = d; best = [c, e]; } } if (!best) { say2(R, 'far', lead(R).x, lead(R).z); return false; } const [c, e] = best; R.dashT = HUNT.dashRest; if (c === lead(R)) { const d = flat2(e.x - c.x, e.z - c.z) || .01, v = 9.6; R.vx = (e.x - c.x) / d * v; R.vz = (e.z - c.z) / d * v; R.dashLead = .45; } else c.lunge = { e, t: 0 }; say2(R, 'dash', c.x, c.z); return true; }
 function skill(R, i) {
   const c = R.cats[i]; if (!c || c.box || c.charge < 100 || R.state !== 'play') return false; c.charge = c.next = 0; const k = c.sp, a = Math.sqrt(c.st[0] / 100), all = R.foes.filter(e => !e.gone), small = all.filter(e => !e.T.boss), top = [...all].sort((a, b) => b.hp - a.hp)[0], bang = (e, n) => e && !e.gone && strike(R, e, c, n * k * a, 'skill'), stun = (e, t) => { if (e) e.stun = Math.max(e.stun, e.T.boss ? t * .55 : t); }, go = e => e && (c.flash = { x: e.x, z: e.z + .3, t: .5 });
   say2(R, 'skill', i, c.skill); const run = {

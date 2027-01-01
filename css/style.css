@@ -292,3 +292,5 @@ name-box{display:block;overflow:hidden;white-space:nowrap;padding:3px 0;margin:-
 .known .hid{background:#cfd3de}.known .what{width:62px;height:52px;display:grid;place-items:center}.known .what canvas{width:auto;height:30px}
 /* the row of cat portraits in the boutique: whoever is tapped takes the stand */
 .catrow{display:flex;gap:7px;overflow-x:auto;padding:3px 3px 9px;margin:0 -3px;scrollbar-width:none;touch-action:pan-x;position:relative;flex:none}.catrow button{flex:none;width:54px;height:48px;padding:0;background:var(--sky);box-shadow:0 0 0 var(--ol) var(--ink);display:grid;place-items:center;overflow:hidden}.catrow canvas{width:54px;height:48px;object-fit:cover}.catrow button[aria-pressed=true]{background:var(--gold);box-shadow:0 0 0 3px var(--rose)}
+/* what a trait is good for at the cafe (cup) or on a hunt (claw marks) */
+.trait .perk{grid-column:1/-1;display:flex;gap:6px;align-items:center;margin-top:6px;font-style:normal;font-size:calc(17px*var(--ts));line-height:1;color:var(--ink)}.perk canvas{flex:none;zoom:.72}

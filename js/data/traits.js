@@ -7,6 +7,13 @@ const TRAIT_LIST = { // name, what the player reads, icon
   clumsy: ['Clumsy', 'Misses jumps and bumps into things', 'plaster'], climber: ['Climber', 'Takes the highest free spot', 'post'], hunter: ['Hunter', 'Leaves “gifts” at your feet', 'mouse'], owl: ['Night owl', 'Runs about at 3 AM', 'owl'], jealous: ['Jealous', 'Pushes in when you pet another cat', 'mood'],
   territorial: ['Territorial', 'Guards one spot and hisses', 'bed'], vain: ['Vain', 'Sulks when its coat is dirty', 'vain'], motherly: ['Motherly', 'Grooms and sits by poorly cats', 'plus']
 };
+/* twelve of them help somewhere else, too: six at the cafe (a tiny cup) and six on a hunt (tiny claw marks) */
+const PERKS = { calm: ['cafe', 'Ignores wild kids'], cuddly: ['cafe', 'Earns more petting'], playful: ['cafe', 'Bigger play tips'], gentle: ['cafe', 'Settles wild kids'], chatty: ['cafe', 'Guests wait longer'], motherly: ['cafe', 'Happier cafe cats'],
+  hunter: ['hunt', 'Finds more gear'], bold: ['hunt', 'Hits bosses harder'], feisty: ['hunt', 'Fills Zoomies faster'], clever: ['hunt', 'Faster skill'], climber: ['hunt', 'Longer pounce'], owl: ['hunt', 'Stronger at night'] };
+const PERK = { hunt: 1.1, petting: .25, playTip: 3, wait: 1.5, waitMax: 2, motherly: .8 }; // hunt: all six are worth a tenth. petting: a quarter more gold for that visitor. wait: seconds for each chatty cat, two at most
+const hasPerk = (c, t) => !!c?.traits?.includes(t), perkTeam = (l, t, max = 9) => Math.min(max, l.filter(c => hasPerk(c, t)).length);
+const perkLine = k => PERKS[k] ? `<em class="perk">${art(PERKS[k][0] === 'cafe' ? 'latte' : 'claws')}<span>${PERKS[k][1]}</span></em>` : '';
+const traitTile = (k, own) => { const t = TRAIT_LIST[k]; return `<div class="trait${own ? ' own' : ''}">${art(t[2])}<b>${t[0]}</b><small>${t[1]}</small>${perkLine(k)}</div>`; };
 const OPPOSITE = { playful: 'lazy', cuddly: 'independent', feisty: 'gentle', bold: 'shy', mischievous: 'calm', chatty: 'quiet', greedy: 'picky', clever: 'silly' };
 for (const k of Object.keys(OPPOSITE)) OPPOSITE[OPPOSITE[k]] = k;
 const CLASH = [...Object.entries(OPPOSITE), ['lazy', 'climber'], ['lazy', 'hunter'], ['lazy', 'owl'], ['feisty', 'calm'], ['feisty', 'shy'], ['feisty', 'motherly'], ['territorial', 'gentle'], ['curious', 'shy'], ['independent', 'jealous']];
