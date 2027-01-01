@@ -15,7 +15,7 @@ const COATS = ['Beautiful', 'Clean', 'Normal', 'Dirty', 'Filthy'], coatOf = c =>
 /* the condition of the coat, 0 to 1: it follows the coat slowly, over about two days, so a bath on the day itself is not enough */
 const coatGoal = c => [1, .85, .6, .25, 0][coatOf(c)], condOf = c => c.cond ?? coatGoal(c), condStep = (c, h) => { c.cond = condOf(c) + (coatGoal(c) - condOf(c)) * (1 - Math.exp(-h / 40)); };
 /* what the save remembers about the grooming show, see show.js */
-const newShow = () => ({ rank: 0, week: 0, used: [], wins: [0, 0, 0, 0, 0], best: [], tools: [], day: 0, paid: 0, taught: {} });
+const newShow = () => ({ rank: 0, week: 0, used: [], won: 0, wins: [0, 0, 0, 0, 0], best: [], tools: [], day: 0, paid: 0, taught: {} });
 const FED = ['Full', 'Normal', 'Hungry', 'Famished'], fedOf = c => c.food > 70 ? 0 : c.food > 40 ? 1 : c.food > 12 ? 2 : 3;
 const WET = ['Quenched', 'Normal', 'Thirsty', 'Parched'], wetOf = c => c.water > 70 ? 0 : c.water > 40 ? 1 : c.water > 12 ? 2 : 3;
 const mealOf = c => c.food <= 25 || c.traits.includes('greedy') ? 1 : c.traits.includes('picky') || c.traits.includes('lazy') ? .6 : .75; // in packs: a third, a fifth or a quarter of a bowl

@@ -2,11 +2,11 @@
    The show is on Saturdays and Sundays in the square beside the cafe. At the groomer a player can practise any day.
    A round: two kinds of spots to rub away, each with its own tool, and four paws to clip. Rubbing raises the stress, petting brings it down. Then the judges give five times 20 points. */
 const SHOW_RANKS = [
-  { n: 'Local Show', time: 90, stress: .7, chaos: 0, rivals: 54, gold: 250, c: 0x6fa8c8, tool: 'soft' },
-  { n: 'Town Championship', time: 80, stress: .9, chaos: 1, rivals: 63, gold: 500, c: 0x79ad6c, tool: 'silk', wear: 'showbow' },
-  { n: 'Regional Championship', time: 75, stress: 1, chaos: 1, strict: 1, rivals: 72, gold: 900, c: 0xe4576b, tool: 'quiet' },
-  { n: 'Grand Championship', time: 60, stress: 1.05, chaos: 3, strict: 1, rivals: 88, gold: 1400, c: 0x8d74a8, tool: 'hush', wear: 'champcape' },
-  { n: 'Grand Master', time: 60, stress: 1.1, chaos: 3, strict: 1, must: 1, rivals: 94, gold: 2200, c: 0xf0c25a, tool: 'golden', piece: 'showcup' }
+  { n: 'Local Show', time: 90, stress: .7, chaos: 0, rivals: 54, gold: [2000, 800, 400], c: 0x6fa8c8, tool: 'soft' },
+  { n: 'Town Championship', time: 80, stress: .9, chaos: 1, rivals: 63, gold: [5000, 2000, 1000], c: 0x79ad6c, tool: 'silk', wear: 'showbow' },
+  { n: 'Regional Championship', time: 75, stress: 1, chaos: 1, strict: 1, rivals: 72, gold: [10000, 4000, 2000], c: 0xe4576b, tool: 'quiet' },
+  { n: 'Grand Championship', time: 60, stress: 1.05, chaos: 3, strict: 1, rivals: 88, gold: [25000, 10000, 5000], c: 0x8d74a8, tool: 'hush', wear: 'champcape' },
+  { n: 'Grand Master', time: 60, stress: 1.1, chaos: 3, strict: 1, must: 1, rivals: 94, gold: [50000, 20000, 10000], c: 0xf0c25a, tool: 'golden', piece: 'showcup' }
 ], SHOW_HOWTO = ['The cats stay calm for longer.', 'Something may disturb your cat once.', 'The judges also see missed spots and stress.', 'Three things disturb your cat.', 'Three things disturb your cat, and its clothes must fit the theme.'];
 /* better tools, one for the first win in each rank */
 const SHOW_TOOLS = { soft: ['Soft brush', 'Brushing stresses a cat less.'], silk: ['Silk sponge', 'Sponge and cloth work faster.'], quiet: ['Quiet clippers', 'Clipping stresses a cat much less.'], hush: ['Whisper dryer', 'The dryer works faster.'], golden: ['Golden comb', 'Petting calms a cat faster.'] };
@@ -90,10 +90,10 @@ function judge(R, theme) {
 const RIVAL_NAMES = ['Duchess', 'Sir Fluff', 'Pearl', 'Bruno', 'Lady Mew', 'Figaro', 'Coco', 'Baron', 'Juno', 'Truffle', 'Opal', 'Caesar', 'Velvet', 'Pip', 'Marquise', 'Rocco', 'Dahlia', 'Noodle'];
 function showRivals(rank, week, n) { const r = seeded(week * 131 + rank * 17 + n * 7 + 3), names = [...RIVAL_NAMES].sort((a, b) => a < b ? -1 : 1), top = SHOW_RANKS[rank].rivals, L = Object.keys(BREED_LIST).filter(k => !BREED_LIST[k].arcade); let s = top - Math.floor(r() * 5); return [0, 1, 2].map(i => { const breed = L[Math.floor(r() * L.length)], q = { id: 'r' + i, breed, ...randomCoat(breed, r), age: 3, traits: [], dirt: 0, wear: {}, gear: [], show: 'none', rival: 1, name: names.splice(Math.floor(r() * names.length), 1)[0], open: true, score: s }; s -= 3 + Math.floor(r() * 7); return q; }); }
 /* an entry counts from the moment the round starts */
-function enterShow(c, now) { if (showLeft(now) < 1 || showNot(c, now)) return null; const w = weekOf(now), S = G.show; if (S.week !== w) { S.week = w; S.used = []; } const n = S.used.length, rank = S.rank; S.used.push(c.id); return { R: newGroom(c, rank, { tools: S.tools }), rivals: showRivals(rank, w, n), theme: themeIn(w), rank }; }
-/* the end of a contest: place 1 to 4 (a tie goes to the player), gold, and for a first win in a rank the ribbon, a tool and sometimes more */
+function enterShow(c, now) { if (showLeft(now) < 1 || showNot(c, now)) return null; const w = weekOf(now), S = G.show; if (S.week !== w) { S.week = w; S.used = []; S.won = 0; } const n = S.used.length, rank = S.rank; S.used.push(c.id); return { R: newGroom(c, rank, { tools: S.tools }), rivals: showRivals(rank, w, n), theme: themeIn(w), rank }; }
+/* the end of a contest: place 1 to 4 (a tie goes to the player), gold (once a weekend, for the best result: a better cat later gets only the difference), and for a first win in a rank the ribbon, a tool and sometimes more */
 function endShow(R, rivals, theme) {
-  const S = G.show, J = judge(R, theme), Q = SHOW_RANKS[R.rank], place = 1 + rivals.filter(q => q.score > J.total).length, gold = Math.round(Q.gold * [1, .5, .25, 0][place - 1] / 10) * 10, o = { ...J, place, gold, prizes: [], rank: R.rank }; G.gold += gold; S.best[R.rank] = Math.max(S.best[R.rank] || 0, J.total);
+  const S = G.show, J = judge(R, theme), Q = SHOW_RANKS[R.rank], place = 1 + rivals.filter(q => q.score > J.total).length, prize = Q.gold[place - 1] || 0, gold = Math.max(0, prize - (S.won || 0)), o = { ...J, place, prize, gold, topUp: gold > 0 && S.won > 0, prizes: [], rank: R.rank }; G.gold += gold; S.won = Math.max(S.won || 0, prize); S.best[R.rank] = Math.max(S.best[R.rank] || 0, J.total);
   if (place === 1) { if (!S.wins[R.rank]) { o.first = 1; if (!S.tools.includes(Q.tool)) { S.tools.push(Q.tool); o.prizes.push({ n: SHOW_TOOLS[Q.tool][0], t: SHOW_TOOLS[Q.tool][1] }); } if (Q.wear) { addWear(Q.wear); o.prizes.push({ n: WEARS[Q.wear].n, t: 'Your cats can wear it.', wear: Q.wear }); } if (Q.piece) { G.house.boxes.push(Q.piece); o.prizes.push({ n: 'Grand Master trophy', t: 'It waits in a box at the door.', piece: Q.piece }); } if (S.rank === R.rank && SHOW_RANKS[R.rank + 1]) { S.rank++; o.up = SHOW_RANKS[S.rank].n; } } S.wins[R.rank]++; }
   cared(R.c); return o;
 }
