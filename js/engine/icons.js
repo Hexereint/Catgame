@@ -159,3 +159,6 @@ Object.assign(ART, {
   bin: ['...kkk...', '.kkkkkkk.', 'kvvvvvvvk', 'kkkkkkkkk', '.kvkvkvk.', '.kvkvkvk.', '.kvkvkvk.', '.kvvvvvk.', '.kkkkkkk.'],
   tick: ['.......kk', '......kwk', 'kk...kwk.', 'kwk.kwk..', '.kwkwk...', '..kwk....', '...k.....']
 });
+/* the bottles of the pet shop: one shape, and the colours say which. A letter on the label would be too small, so each has its own little picture */
+for (const [k, body, cap, label] of [['oat', 'y', 'o', ['wow', 'owo', 'wow']], ['tangle', 'v', 'w', ['v.v', 'v.v', 'vvv']], ['fluffy', 'p', 'w', ['.p.', 'ppp', '.p.']], ['gloss', 'Y', 'k', ['.y.', 'yyy', '.y.']], ['rinse', 'g', 'n', ['g..', '.g.', '..g']], ['curls', 'o', 'y', ['oo.', 'o.o', '.oo']], ['balm', 't', 'w', ['t.t', 'ttt', '.t.']], ['bright', 'B', 'b', ['b.b', '.b.', 'b.b']]])
+  ART['bot' + k] = ['...kkk...', `...k${cap}k...`, `..kk${cap}kk..`, `.k${body.repeat(5)}k.`, `k${body}w${body.repeat(4)}${body}k`.slice(0, 9).replace(/.$/, 'k'), ...label.map(l => `k${body}w${l.replace(/\./g, 'w')}w${body}k`), `k${body.repeat(7)}k`, `k${body.repeat(7)}k`, '.kkkkkkk.'];

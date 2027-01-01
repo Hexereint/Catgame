@@ -4,6 +4,7 @@ const test = (name, f) => { try { f(); console.log('ok   ' + name); } catch (e) 
 const brain = at('js/home/brain.js'), scene = at('js/home/scene.js'), themes = at('js/home/themes.js');
 const c = vm.createContext({ Math, console }); vm.runInContext(`const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t; const SQ = .55, FURN = { sofa: { w: 4, d: 2, h: .8 } }; let G = null; const reachOf = () => [0, 0];
 ${at('js/data/goods.js')}\n${at('js/home/furniture.js').match(/function settle[\s\S]*?function squares[\s\S]*?\n}/)[0]}\n${at('js/home/plan.js')}
+const washNeed = () => 1;
 ${brain.match(/const scrubs = .*\n/)[0]}${brain.match(/function showerSpot[\s\S]*?\n\}/)[0]}
 const cat = { ${brain.match(/  scrub\(k\) \{[\s\S]*?\n  \}/)[0]} };
 const hash3 = () => .5; ${themes.match(/const THEMES = \[[\s\S]*?\n\];/)[0]}

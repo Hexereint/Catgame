@@ -11,6 +11,14 @@ const isNight = t => { const h = hourOf(t); return h < 8 || h >= 22; };
 /* fur decides how fast a cat gets dirty: a Persian in 2 days, other long coats in 2.5, short ones in 3.5 */
 const dirtRate = c => { const k = BREED_LIST[c.breed].body.coatLen; let days = k === 'very' ? 2 : k === 'long' ? 2.5 : 3.5; for (const t of c.traits) days += { playful: -.5, curious: -.5, lazy: .5, vain: .5 }[t] || 0; return 3 / Math.max(1.5, days) * (c.extra?.id === 'oil' ? .5 : 1); };
 const isLong = c => !!BREED_LIST[c.breed].body.long;
+/* the coat types of a cat, for the bottles. Every cat has at least one. A mixed cat goes by its own coat */
+const COAT_SETS = { bare: 'sphynx lykoi', curly: 'devon cornish selkirk', white: 'khao angora van', thick: 'british russian siberian forest chartreux manx exotic american' }, COAT_WORDS = { bare: 'bare skin', curly: 'curly', white: 'white', thick: 'thick', long: 'long', sleek: 'sleek and short' };
+const coatKinds = c => { const l = Object.keys(COAT_SETS).filter(k => COAT_SETS[k].split(' ').includes(c.breed)); if (c.coat.pat === 'skin' && !l.includes('bare')) l.push('bare'); if (c.coat.fur === 'white' && c.coat.pat !== 'skin' && !l.includes('white')) l.push('white'); if (isLong(c)) l.push('long'); if (!l.some(k => k !== 'white')) l.push('sleek'); return l; };
+const washFits = (c, id) => !!WASHES[id] && (WASHES[id].fits === 'any' || coatKinds(c).includes(WASHES[id].fits)), washNeed = (c, id) => washFits(c, id) && WASHES[id].need || 1;
+/* what a bottle does after the wash. days: how long the coat stays clean without it */
+function washDone(c, id, now, days = 0) { const W = washFits(c, id) ? WASHES[id] : {}, n = days + (W.keep || 0); if (n) c.shine = Math.max(c.shine || 0, now + n * DAY); if (W.less) c.less = now + W.less * DAY; if (W.slow) c.slow = now + W.slow * DAY; if (W.gleam) c.gleam = now + n * W.gleam * DAY; return n; }
+/* the groomer does the scrubbing, so only bottles that last are of use there */
+const groomWashes = c => Object.keys(WASHES).filter(k => WASHES[k].fits !== 'any' && !WASHES[k].need && washFits(c, k));
 const COATS = ['Beautiful', 'Clean', 'Normal', 'Dirty', 'Filthy'], coatOf = c => c.dirt < 1 ? 0 : c.dirt < 2.05 ? 1 : c.dirt < 3 ? 2 : c.dirt < 5 ? 3 : 4;
 /* the condition of the coat, 0 to 1: it follows the coat slowly, over about two days, so a bath on the day itself is not enough */
 const coatGoal = c => [1, .85, .6, .25, 0][coatOf(c)], condOf = c => c.cond ?? coatGoal(c), condStep = (c, h) => { c.cond = condOf(c) + (coatGoal(c) - condOf(c)) * (1 - Math.exp(-h / 40)); };
@@ -119,7 +127,7 @@ const houseRoom = () => HOUSE[G.house.size].cats - homeCats().length, cafeRoom =
 const anyRoom = () => houseRoom() > 0 || cafeRoom() > 0;
 
 function newGame(now, starters) {
-  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [], fresh: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0, nip: 0, kibbles: 12, kibbleDay: '', fluff: [], robo: 'circle',
+  G = { v: SAVE_V, made: now, last: now, gold: START_GOLD, nextCat: 1, nextItem: 1, cats: [], house: { size: 0, theme: 0, themes: [0], items: [], store: [], boxes: [], fresh: [] }, mess: [], spots: [], food: { basic: 5 }, drink: {}, wash: {}, extra: {}, treat: { pureec: 1 }, toys: [], toysAway: [], uses: 1, brushes: ['basic'], litter: 4, box5: 1, spray: 0, nip: 0, kibbles: 12, kibbleDay: '', fluff: [], robo: 'circle',
     cafe: { size: 0, menu: 0, work: [], since: now, bank: 0, feeder: 0, debt: 0, rounds: 0, fair: now, seen: now, got: {}, stars: { shift: 0, pet: 0 }, pet: { rounds: 0, best: 0 } }, groom: [], stray: null, strayAt: now + 2.5 * DAY, alley: [], alleyNext: [], alleyLeft: [], lured: 0, moved: {}, given: [], tickets: [], draws: { a: 0, b: 0 }, turns: 0, calendar: { card: 0, round: 0, day: 0, last: 0, seen: 0, from: 0 }, gear: [], wears: [], pals: {}, hunt: { best: {}, cleared: [], miss: {}, bonusDay: 0, bonus: 3, trophies: {}, firsts: {}, speed: 1 }, run: null, show: newShow(), seen: {}, dex: {}, coats: {}, foods: 1, gear4: 1, tut: 0, guide: 0, accidentDay: 0, alerts: { on: false, from: 22, to: 8, day: 0, sent: 0 }, set: { sound: 1, calm: 0, awake: 0, hold: HOLD_TIME, music: 100, voice: 100, fx: 100, buzz: 1, text: 0, plain: 0, contrast: 0, caps: 0 }, news: [], log: [], sale: { day: 0, cats: [] }, stock: { hour: 0, cats: [] }, helpDay: 0, stats: { days: 1, fed: 0, brushed: 0, hunts: 0 } };
   const base = [['sheet', 4.5, 4, 0], ['boxes', 2, 1, 0], ['boxbed', 1, 4, 0], ['litter', 7, 1, 0], ['carton', 7, 4, 6], ['bowls', 7.5, 6, 2]];
   for (const [kind, x, z, turn] of base) addItem(kind, { x, z, turn });
@@ -258,12 +266,12 @@ function stepTime(ms, t, away) {
   for (const c of home) {
     const sip = [1, 1, .8, .65][c.sip || 1];
     const baby = isKitten(c), low = n => baby && away ? Math.min(n, BABY_FLOOR) : 0; c.food = Math.max(low(c.food), hungrier(c, h)); c.water = Math.max(low(c.water), c.water - 6 * sip * h); c.low = baby && babyNeed(c) ? c.low || t : 0; c.love = Math.max(0, c.love - (c.traits.includes('independent') ? 1 : c.traits.includes('cuddly') ? 3 : 2) * cosy * h - (c.hooked && !nipHigh(c) ? h : 0)); if (!c.stay && !onHunt(c)) hairs(c, h, t, away);
-    const until = c.shine || 0; c.dirt = t < until ? c.dirt : Math.min(6, c.dirt + dirtRate(c) * d); condStep(c, h);
+    const until = c.shine || 0; c.dirt = t < until ? c.dirt : Math.min(6, c.dirt + dirtRate(c) * d * (t < (c.slow || 0) ? .5 : 1)); condStep(c, h);
     if (baby && away && Math.random() < SELF_FEED(c) * h * .8) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
     if (!baby && (away || c.quietEat)) { if (c.food < 42) eatOnce(c, t); if (c.water < 45) drinkOnce(c, t); }
     if (!(baby && away) && (fedOf(c) === 3 || wetOf(c) === 3) || coatOf(c) === 4) { c.badH += h * (c.food <= 12 || c.water <= 12 ? 1 : 1); if (c.badH >= 48 && !c.ill) { c.ill = t; loseLove(c, 1.5); note(`${catName(c)} is ill.`, { cat: c.id }); } } else c.badH = Math.max(0, c.badH - h * 2);
     unwind(c, h); goodDay(c, t); if (c.extra && t > c.extra.to) c.extra = null;
-    if (c.stay && t >= c.stay.to) { const k = c.stay.at; c.stay = null; if (k === 'vet') { healed(c); c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; c.shine = t + 7 * DAY; note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
+    if (c.stay && t >= c.stay.to) { const k = c.stay.at, w = c.stay.wash; c.stay = null; if (k === 'vet') { healed(c); c.badH = 0; c.food = Math.max(c.food, 60); c.water = Math.max(c.water, 60); c.dirt = Math.min(c.dirt, 2.9); note(`${catName(c)} is back from the vet, all well.`, { cat: c.id }); } if (k === 'groom') { c.dirt = 0; washDone(c, w, t, 7); note(`${catName(c)} is back from the groomer.`, { cat: c.id }); } }
   }
   // litter
   G.oldFor = away || !litterOld() ? 0 : (G.oldFor || 0) + h;
@@ -277,7 +285,7 @@ function stepTime(ms, t, away) {
   if (away && !G.awayMess && home.length && Math.random() < d * .5) { G.awayMess = 1; makeMess(null, home[Math.floor(Math.random() * home.length)], t); }
   // the cafe earns until the till is full, then waits for a visit. What is in the till stays there, also when fewer cats work
   const here = cafeWorkers(); if (here.length) { G.cafe.bank = Math.max(G.cafe.bank, Math.min(cafeCap(), G.cafe.bank + cafeRate() * h)); const eat = cafeCats().length * 1.5 * d; G.cafe.feeder = Math.max(0, G.cafe.feeder - eat); }
-  for (const c of cafeCats()) { c.dirt = Math.min(c.dirt + d * .3, 2.5); condStep(c, h); c.food = Math.min(100, c.food + (G.cafe.feeder > 0 ? 8 : -2) * h); c.food = Math.max(20, c.food); c.water = Math.max(c.water, 70); c.tired = Math.max(0, (c.tired || 0) - h * .2); if (c.stay && t >= c.stay.to) c.stay = null; }
+  for (const c of cafeCats()) { if (!(t < (c.shine || 0))) c.dirt = Math.min(c.dirt + d * (t < (c.slow || 0) ? .15 : .3), 2.5); condStep(c, h); c.food = Math.min(100, c.food + (G.cafe.feeder > 0 ? 8 : -2) * h); c.food = Math.max(20, c.food); c.water = Math.max(c.water, 70); c.tired = Math.max(0, (c.tired || 0) - h * .2); if (c.stay && t >= c.stay.to) c.stay = null; }
   if (t > (G.cafe.fair || 0)) cafeMoods(h, t, here);
   // the groomer comes for cats with a subscription
   for (const s of G.groom) { if (!s.next) s.next = nextVisit(s, t); if (t >= s.next) { const c = catBy(s.cat); s.next = nextVisit(s, t + HR); if (c && !c.stay && !onHunt(c) && G.gold >= GROOM_SUB) { G.gold -= GROOM_SUB; if (c.where === 'cafe') { c.dirt = 0; c.shine = t + 7 * DAY; } else c.stay = { at: 'groom', to: t + 2 * HR }; note(`${catName(c)} went to the groomer.`, { cat: c.id }); } else if (c) note(`The groomer’s visit for ${catName(c)} was skipped.`); } }
@@ -307,7 +315,7 @@ function dropFluff(c, k, t, at, away = 0) {
 /* seconds of washing that the player could watch */
 const licked = (c, s) => { c.balls = Math.min(1.2, (c.balls || 0) + s / LICKS * hairOn(c) * (brushedToday(c) ? .5 : 1)); };
 function hairs(c, h, t, away) {
-  const n = hairOn(c), less = brushedToday(c, t) ? .4 : 1; if (!n) { c.due = null; return; } if (isLong(c)) c.shed = (c.shed ?? Math.random() * .6) + h / (SHED_HOURS[BREED_LIST[c.breed].body.coatLen] || 13) * less; c.balls = (c.balls ?? Math.random() * .6) + h / BALL_HOURS * n * less * (c.traits.includes('vain') ? 1.5 : 1) * (coatOf(c) > 2 ? 1.5 : 1);
+  const n = hairOn(c), less = (brushedToday(c, t) ? .4 : 1) * (t < (c.less || 0) ? .3 : 1); if (!n) { c.due = null; return; } if (isLong(c)) c.shed = (c.shed ?? Math.random() * .6) + h / (SHED_HOURS[BREED_LIST[c.breed].body.coatLen] || 13) * less; c.balls = (c.balls ?? Math.random() * .6) + h / BALL_HOURS * n * less * (c.traits.includes('vain') ? 1.5 : 1) * (coatOf(c) > 2 ? 1.5 : 1);
   if (c.due) { if ((c.due.at += h) > .5 || away) { dropFluff(c, c.due.k, t, null, away); c.due = null; } return; }
   for (const [q, k] of [['shed', 'hair'], ['balls', 'ball']]) if (c[q] >= 1) { c[q] = Math.random() * .2; if (away) dropFluff(c, k, t, null, 1); else if (!c.due) c.due = { k, at: 0 }; }
 }
@@ -404,7 +412,8 @@ const vetPrice = c => (c.ill ? VET_ILL : c.hurt ? VET_HURT : 0) + (c.hooked ? VE
 /* what is wrong with a cat, in a word or two */
 const ailing = c => [c.ill ? 'Ill' : c.hurt ? 'Hurt' : '', c.hooked ? (c.ill || c.hurt ? 'hooked on catnip' : 'Hooked on catnip') : ''].filter(Boolean).join(' and ');
 function toVet(c, now) { const p = vetPrice(c); if (!p || c.stay) return false; if (!pay(p)) { const got = G.gold; G.gold = 0; G.cafe.debt += p - got; } if (c.where === 'cafe') healed(c); else c.stay = { at: 'vet', to: now + vetHours(c) * HR }; return true; }
-function groomNow(c, now) { if (c.stay || !pay(GROOM)) return false; c.stay = { at: 'groom', to: now + 1.5 * HR }; return true; }
+/* wash: a bottle the groomer adds for a small fee */
+function groomNow(c, now, wash) { if (c.stay || !pay(GROOM + (wash ? WASH_FEE : 0))) return false; if (c.where === 'cafe') { c.dirt = 0; washDone(c, wash, now, 7); return true; } c.stay = { at: 'groom', to: now + 1.5 * HR }; if (wash) c.stay.wash = wash; return true; }
 
 /* ---------- help for a player with nothing left ---------- */
 function freeHelp(now) { if (G.gold >= 10 || Object.values(G.food).some(n => n > 0) || G.helpDay === dayKey(now)) return 0; G.helpDay = dayKey(now); const n = Math.max(1, G.cats.length); G.food.basic = (G.food.basic || 0) + n; if (litterOld() && G.litter < 1) G.litter += 4; return n; }

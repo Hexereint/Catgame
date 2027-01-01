@@ -30,6 +30,14 @@ const TOYS = { // move: how the cats take it
 };
 const BRUSHES = { basic: { n: 'Basic brush', p: 0, art: 'brush' }, wide: { n: 'Wide comb', p: 150, art: 'comb', t: 'For long coats. The basic brush works half as well on them.' }, cloth: { n: 'Damp cloth', p: 0, art: 'cloth' } };
 const CARE = { litter: { n: 'Bag of litter', p: 30, art: 'litter', t: 'Enough to fill a litter box eight times.', x: 8 }, spray: { n: 'Pee spray', p: 40, art: 'spray', t: 'Ten squirts, for potty training.', x: 10 }, nip: { n: 'Catnip', p: 50, art: 'nip', t: 'Five pinches to drop on the floor. Cats that like it share one.', x: 5 } };
+/* bottles for the shower and the tub, five washes each. fits: the coat types it is for (see coatKinds). need: less scrubbing. keep: days the coat stays clean longer.
+   less: days with less hair on the floor. slow: days in which the cat gets dirty half as fast. gleam: the coat sparkles. c: the colour of the suds. A wrong bottle washes like plain water */
+const WASHES = {
+  oat: { n: 'Oat shampoo', p: 40, art: 'botoat', t: 'For every cat. A little less scrubbing.', fits: 'any', need: .75, c: '#e8cf9a' }, tangle: { n: 'Detangling shampoo', p: 70, art: 'bottangle', t: 'For long coats. Half the scrubbing.', fits: 'long', need: .5, c: '#b9a0d8' },
+  fluffy: { n: 'Fluff conditioner', p: 100, art: 'botfluffy', t: 'For long coats. Clean for two more days.', fits: 'long', keep: 2, c: '#f7a8b4' }, gloss: { n: 'Gloss shampoo', p: 90, art: 'botgloss', t: 'For sleek short coats. Shiny and clean for two more days.', fits: 'sleek', keep: 2, gleam: 1, c: '#f0c25a' },
+  rinse: { n: 'Shedding rinse', p: 80, art: 'botrinse', t: 'For thick coats. Much less hair for four days.', fits: 'thick', less: 4, c: '#8fbf7a' }, curls: { n: 'Curl cream', p: 110, art: 'botcurls', t: 'For curly coats. Shiny and clean for two more days.', fits: 'curly', keep: 2, gleam: 1, c: '#e08a5a' },
+  balm: { n: 'Skin balm', p: 120, art: 'botbalm', t: 'For bare skin and thin coats. Gets dirty half as fast for five days.', fits: 'bare', slow: 5, c: '#7cc4b8' }, bright: { n: 'Bright white shampoo', p: 120, art: 'botbright', t: 'For white coats. Sparkles for four days, two of them spotless.', fits: 'white', keep: 2, gleam: 2, c: '#cfe4f4' }
+}, WASH_FEE = 40;
 
 /* furniture: shop = who sells it, use = what cats do there, mess = can get messy. Shapes are in home/furniture.js */
 /* for cats: price, what cats do with it, the kind of piece, and its level: 1 basic, 2 good, 3 premium, 4 luxury.

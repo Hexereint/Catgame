@@ -178,7 +178,7 @@ class Cat {
   bath(at) { this.tub = at.shower ? 0 : at.lv || 1; return [{ n: 'wash', at: { x: at.x, z: at.z, y: at.shower ? 0 : .5 }, shower: at.shower }, { n: 'shake' }, { n: 'sit', d: 3, turned: 1 }, { n: 'groom', d: 7 }, { n: 'shake' }, { n: 'groom', d: 5 }]; }
   /* k: how many strokes the hand just made on the wet cat. Each one takes a bit of dirt off, so a cat that leaves early stays half clean */
   scrub(k) {
-    const s = this.step, c = this.save; if (s?.n !== 'wash' || s.end != null || this.t < .4) return; s.need ||= scrubs(c.dirt, this.tub); s.from ??= c.dirt; k = Math.min(k, 1, s.need - (s.did || 0)); s.did = (s.did || 0) + k; s.away = 0;
+    const s = this.step, c = this.save; if (s?.n !== 'wash' || s.end != null || this.t < .4) return; s.need ||= scrubs(c.dirt, this.tub) * washNeed(c, s.soap); s.from ??= c.dirt; k = Math.min(k, 1, s.need - (s.did || 0)); s.did = (s.did || 0) + k; s.away = 0;
     if (s.from > 1) c.dirt = lerp(s.from, 1, Math.min(1, s.did / s.need)); if (s.did >= s.need - 1e-6) { s.end = this.t; this.world.washed(this); }
   }
   get name() { return catName(this.save); }
