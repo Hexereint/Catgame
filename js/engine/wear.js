@@ -20,7 +20,7 @@ const WEAR_LOOK = {
   bluelynx: { m: 'lynx', c: 0x55b7ef, d: 0x30344e, trim: 0xf0c25a },
   raincoat: { m: 'raincoat', c: 0xf2c53d, d: 0xd79a1e, trim: 0xfbf2e4 }, rainhat: { m: 'rainhat', c: 0xf2c53d, d: 0xd79a1e }, rainboots: { m: 'boots', c: 0xd9405a, d: 0xfbf2e4 },
   headphones: { m: 'headphones', c: 0xf7a8b4, d: 0x6a5aa8 }, heartglass: { m: 'heartglass', c: 0xe4476b, d: 0xff9db5 }, legwarmers: { m: 'warmers', c: 0x7fd0d8, d: 0xf7a8b4 },
-  tiara: { m: 'tiara', c: 0xf0c25a, d: 0x9fdcf2 }, pearls: { m: 'pearls', c: 0xfbf4ec, d: 0xf0c25a }, royalcape: { m: 'cape', c: 0xb0243f, royal: 1 },
+  tiara: { m: 'tiara', c: 0xf0c25a, d: 0x9fdcf2 }, pearls: { m: 'pearls', c: 0xfbf4ec, d: 0xf0c25a }, royalcape: { m: 'cape', c: 0xb0243f, royal: 1 }, champcape: { m: 'cape', c: 0x3f5f94, royal: 1 }, showbow: { c: 0x3d86cc, d: 0xf0c25a },
   batwings: { m: 'batwings', c: 0x4a3a6c, d: 0x2c2440 }, witchhat: { m: 'witch', c: 0x3b3150, d: 0xf0913c }, ghost: { m: 'ghost', c: 0xf7f7fb, d: 0xd8dcea },
   alien: { m: 'alien', c: 0xa6d81c, even: 1 }, bee: { m: 'bee', c: 0xf0c25a, d: 0x3b3646 }, pumpkin: { m: 'pumpkin', c: 0xe08a3c, d: 0xc56a2c }, dino: { m: 'dino', c: 0x79ad6c, d: 0xf0c25a }, space: { m: 'space', c: 0xf6f0e4, d: 0x4c80a0 }, moth: { m: 'moth', c: 0xe9d9c0, d: 0xc98a6a }, nightcape: { m: 'cape', c: 0 }, firefly: { m: 'lantern', c: 0 },
   pawscarf: { m: 'scarf', c: 0xd9405a, d: 0xfbf2e4 }, pawscarf2: { m: 'scarf', c: 0x4c80a0, d: 0xfbf2e4 }, pawscarf3: { m: 'scarf', c: 0x5f9a55, d: 0xfbf2e4 }, barista: { m: 'apron', c: 0x4f7d58, d: 0xf3e2b8 }, barista2: { m: 'apron', c: 0xa83f5c, d: 0xfbd0d8 }, barista3: { m: 'apron', c: 0x3a4668, d: 0xf0c25a },

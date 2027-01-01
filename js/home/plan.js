@@ -31,7 +31,7 @@ function fixed() {
 /* small things can stand on flat, sturdy tops. LEDGES: the places on each, from its middle. A thing up there has on (the piece or windowsill) and slot, and goes wherever that goes.
    The middle of a windowsill and the lower one of the stacked boxes stay free for cats. A tall cactus only goes on low tops */
 const LEDGES = { table: [[0, .62, 0]], tsquare: [[-.25, .628, 0], [.25, .628, 0]], toval: [[-.34, .44, 0], [.34, .44, 0]], tside: [[0, .55, 0]], coffee: [[-.38, .41, 0], [.38, .41, 0]], dresser: [[.04, .96, 0], [.53, .96, 0]], books: [[-.26, 1.59, 0], [.26, 1.59, 0]], boxes: [[-.54, 1.08, -.04]], sill: [[0, 1.15, -.73], [0, 1.15, .73]] };
-const SMALL = ['plant', 'cactus', 'lamps', 'fishbowl', 'statue1', 'statue2', 'statue3', 'statue4', 'statue5', 'statue6'];
+const SMALL = ['plant', 'cactus', 'lamps', 'fishbowl', 'statue1', 'statue2', 'statue3', 'statue4', 'statue5', 'statue6', 'showcup'];
 const lowerOf = f => (typeof f.on === 'string' ? sills() : G.house.items).find(q => q.id === f.on), standing = f => G.house.items.filter(q => q.on === f.id);
 const goesOn = (f, L, i) => { const s = LEDGES[L.kind]?.[i]; return !!s && L.on == null && SMALL.includes(f.kind) && !(f.kind === 'cactus' && s[1] > 1) && !G.house.items.some(q => q !== f && q.on === L.id && q.slot === i); };
 /* every place up on something that is free for this thing */

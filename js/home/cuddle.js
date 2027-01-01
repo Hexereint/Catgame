@@ -105,6 +105,7 @@
     cyl(1.02, 1.02, .03, 0x5f7f9c, 0, -.02, 0, { ...NC, seg: 44 }); cyl(.95, .95, .036, 0x7c9cb8, 0, -.02, 0, { ...NC, seg: 44 }); cyl(.7, .7, .04, 0x8eadc6, 0, -.02, 0, { ...NC, seg: 40 }); Q.done(); return s;
   }
   const S = {
+    places: PLACE,
     load: a => bodiesFor(a.cat).every(k => BODY[k]) ? null : needCats([a.cat]), loadText: () => 'Sitting down with your cat',
     enter(a) {
       c = a.cat; room ||= build(); R = newCuddle(c); W = Array(10).fill(0); T = 0; spot = near = -1; hold = turn = null; move = bad = slide = phase = endT = back = auto = 0; swat = -1; ending = ''; yaw = want = rest = REST; line = hello(); aim.ppu = 0; rig = rigFor(c); rig.group.quaternion.identity(); rig.setDirt(coatOf(c) > 2 ? .5 : 0); rig.gape(0, true); rig.furDark(); maw = maw2 = cry = 0; now = ''; base = shown = last = null; px = pz = step = slow = 0; now = restPick(1); nowT = 0; till = rnd(7, 11); low = RESTS[now].low || 0; room.add(rig.group); rig.group.visible = true; view.close = c.breed; $('ui').onclick = click; ui();

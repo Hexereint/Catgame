@@ -12,7 +12,7 @@
   let c = null, rig = null, room = null, sel = 'Head', gear = false, only = -1, sort = 0, marks = null, from = 'home', yaw = -.8, want = -.8, T = 0, hold = null, dots = null;
   const worn = s => { const k = s.kinds.find(k => c.wear[k]); return k && G.wears.find(w => w.id === c.wear[k]); };
   const cover = () => worn(slotOf('onesie')), covers = (k, s) => COVERS[k]?.includes(PLACES[s.kinds[0]]), covered = s => { const o = !worn(s) && cover(); return o && covers(WEARS[o.key].k, s) ? o : null; }, low = t => t.toLowerCase(), others = () => from === 'hunt' ? HUNTS.team() : (from === 'cafe' ? cafeCats() : HOME.roster()).filter(q => !onHunt(q) && !q.stay);
-  const back = () => from === 'hunt' ? APP.go('huntmenu', { choose: 1 }) : from === 'cafe' ? APP.go('room', { id: 'cafe', cat: c }) : APP.go('home', { cat: c });
+  const back = () => from === 'hunt' ? APP.go('huntmenu', { choose: 1 }) : from === 'show' ? APP.go('show', { cat: c }) : from === 'cafe' ? APP.go('room', { id: 'cafe', cat: c }) : APP.go('home', { cat: c });
 
   /* ---------- the buttons ---------- */
   const button = (on, f, cls, label, inside) => `<button type="button" class="${cls}" data-f="${f}" aria-pressed="${on}" aria-label="${esc(label)}">${inside}</button>`;
@@ -49,7 +49,7 @@
     const s = SLOTS.find(q => q.n === sel), on = worn(s), by = covered(s), keys = [...new Set(G.wears.map(w => w.key))].filter(k => s.kinds.includes(WEARS[k].k)), under = SLOTS.filter(q => UNDER.includes(q.n) && worn(q)).map(q => WEARS[worn(q).key].n);
     const note = by ? `The ${low(WEARS[by.key].n)} covers this. It comes off when you put something on here.` : s.n === 'Body' && !on && under.length && keys.length ? `A onesie or apron takes off: ${low(under.join(', '))}.` : '';
     return `<div class="wtray box"><h3>${s.n}${note ? ` <small>${note}</small>` : ''}</h3><div class="roll">${button(!on, 'off', 'card', 'Nothing here', `${art('nothing', 'big')}<span>Nothing here</span>`)}${keys.map(k => {
-      const l = G.wears.filter(w => w.key === k), mine = on?.key === k, free = l.filter(w => !w.on).length, o = !mine && !free && catBy(l[0].on), tag = o ? `on ${numbered(o)}` : free > 1 ? 'x' + free : '';
+      const l = G.wears.filter(w => w.key === k), mine = on?.key === k, free = l.filter(w => !w.on).length, o = !mine && !free && catBy(l[0].on), tag = from === 'show' ? wearStyle(k)[0].toUpperCase() + wearStyle(k).slice(1) : o ? `on ${numbered(o)}` : free > 1 ? 'x' + free : '';
       return button(mine, 'wear:' + k, 'card', WEARS[k].n + (tag ? ', ' + tag : ''), `${pic('wear', k)}<span>${WEARS[k].n}</span>${tag ? `<b>${esc(tag)}</b>` : ''}`);
     }).join('')}<button type="button" class="card more" data-f="shop">${art('coin', 'big')}<span>More in the boutique</span></button></div></div>`;
   }

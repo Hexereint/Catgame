@@ -81,7 +81,7 @@ const THEME_PIECES = [[], ['rugmoon', 'sofamoon', 'lampstar', 'bedcloud', 'tower
 
 /* the kinds in Storage: the same names as in the shops, but shelves for what the shop calls storage, and two for what no shop sells */
 const HOME_KIND = k => ({ Storage: 'Shelves' })[k] || k, STORE_KINDS = [...Object.values(CAT_KINDS), ...new Set(Object.values(PIECES_FOR_HOME).map(q => HOME_KIND(q[1]))), 'Boxes', 'Statues'];
-const groupOf = k => CAT_KINDS[kindIs(k = baseOf(k))] || HOME_KIND(PIECES_FOR_HOME[k]?.[1]) || (/^statue/.test(k) ? 'Statues' : { bowls: 'Food bowls', lamp: 'Lights', rug: 'Rugs' }[k] || 'Boxes');
+const groupOf = k => CAT_KINDS[kindIs(k = baseOf(k))] || HOME_KIND(PIECES_FOR_HOME[k]?.[1]) || (/^statue|^showcup/.test(k) ? 'Statues' : { bowls: 'Food bowls', lamp: 'Lights', rug: 'Rugs' }[k] || 'Boxes');
 
 /* wearables: prices are in gold. place = where on the cat */
 const PLACES = { hat: 'Head', glasses: 'Face', collar: 'Neck', charm: 'Neck', backpack: 'Back', cape: 'Back', coat: 'Body', mittens: 'Paws', anklet: 'Paws', ribbon: 'Tail', lantern: 'Tail', onesie: 'Body', apron: 'Body' };
@@ -109,6 +109,8 @@ const WEARS = {
   tuxedo: { n: 'Tuxedo', k: 'coat', p: 3500, tier: 9 }, kimono: { n: 'Kimono', k: 'coat', p: 4500, tier: 9 }, pyjamas: { n: 'Pyjamas', k: 'coat', p: 2000, tier: 9 },
   goldbell: { n: 'Golden bell collar', k: 'collar', p: 10000, tier: 4 }, moth: { n: 'Moth wings', k: 'backpack', p: 15000, tier: 4 }, space: { n: 'Space suit', k: 'onesie', p: 20000, tier: 4 },
   nightcape: { n: 'Night sky cape', k: 'cape', p: 0, tier: 5 }, firefly: { n: 'Firefly lantern', k: 'lantern', p: 0, tier: 5 }, moonhalo: { n: 'Full moon halo', k: 'hat', p: 0, tier: 5 }, sunpaws: { n: 'Sunset paw cuffs', k: 'mittens', p: 0, tier: 5 },
+  /* only for winners of the grooming show */
+  showbow: { n: 'Show ribbon', k: 'ribbon', p: 0, tier: 10 }, champcape: { n: 'Champion’s cape', k: 'cape', p: 0, tier: 10 },
   /* only from the calendar, in another colour each time round */
   pawscarf: { n: 'Paw print scarf', k: 'collar', p: 0, tier: 6 }, pawscarf2: { n: 'Blue paw print scarf', k: 'collar', p: 0, tier: 6 }, pawscarf3: { n: 'Green paw print scarf', k: 'collar', p: 0, tier: 6 },
   barista: { n: 'Barista apron', k: 'apron', p: 0, tier: 6 }, barista2: { n: 'Berry barista apron', k: 'apron', p: 0, tier: 6 }, barista3: { n: 'Midnight barista apron', k: 'apron', p: 0, tier: 6 },

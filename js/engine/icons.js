@@ -1,5 +1,16 @@
 /* icons.js: hand-drawn pixel pictures, row by row. Each letter is a colour of INK in art.js, and a dot is nothing. */
 Object.assign(ART, {
+  /* the grooming show: tools, and the spots they take away */
+  sponge: ['..kkkkkkk..', '.kyyyyyyyk.', 'kyyYyyyYyyk', 'kyyyyYyyyyk', 'kyYyyyyyYyk', '.kYYYYYYYk.', '..kkkkkkk..', '.B..ww..B..', '...B...B...'],
+  dryer: ['.kkkkkkkk...', 'kpppppppkk..', 'kpwppppprk.B', 'krrrrrrrrk.B', '.kkkkrrkkk.B', '....krrk....', '....krrk....', '....kkkk....'],
+  clipper: ['kk.....kk', 'ksk...ksk', '.ksk.ksk.', '..kssk...', '..kskk...', '.krkkrk..', 'krk..krk.', 'krk..krk.', '.kk..kk..'],
+  polish: ['..kkkkkk.', '.kBBwBBBk', 'kBwBBBBBk', 'kBBBBwBbk', 'kBwBBBBbk', '.kBBBBbk.', '..kbbbk..', '...kkk...'],
+  mat: ['.k.kk..', 'knnonk.', 'knkonnk', '.knnkok', 'konknnk', '.kk.kk.'],
+  wet: ['...k...', '..kBk..', '.kBwBk.', 'kBwBBbk', 'kBBBbbk', '.kbbbk.', '..kkk..'],
+  smudge: ['..kk...', '.konkk.', 'konnnok', 'knnonnk', '.knnkk.', '..kk...'],
+  dull: ['.k.k.k.', 'kskskwk', '.kwswk.', 'kskwssk', '.ksksk.', '..k.k..'],
+  claw: ['.kk.kk.', 'kwkkwk.', 'kwwkwwk', '.kwwkwk', '..kk.k.'],
+  rosette: ['..kkkkk..', '.kyyyyyk.', 'kyywwwyyk', 'kywrwrwyk', 'kywwwwwyk', 'kyywwwyyk', '.kyyyyyk.', '..kkkkk..', '..krkrk..', '.krrkrrk.', '.krk.krk.', '.kk...kk.'],
   bird: ['...kkkk....', '..kbbbbk...', '..kbkbbkkkk', 'kkkbbbbbbbk', 'kyybwwbbbk.', '.kkwwwbbk..', '...kwwkk...', '....kyk....', '....kyk....'],
   moth: ['.kk.....kk.', 'kook...kook', 'koyokkkoyok', 'kooowkwoook', '.kookwkook.', '..kkkwkkk..', '.kookwkook.', '.kokkkkkok.', '..k.....k..'],
   sock: ['.kkkkk...', '.kwwwk...', '.krrrk...', '.krrrk...', '.krrrkkk.', '.krrrrrrk', '.kRrrrrwk', '..kkkkkk.'],

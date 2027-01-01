@@ -1,5 +1,7 @@
 /* town.js: walking along the main street, and the alley where strays eat from your hand */
 const TOWN_LIST = [['cafe', 'cafe'], ['shop', 'shop'], ['boutique', 'boutique'], ['furn', 'couch'], ['vet', 'vet'], ['groom', 'groom'], ['adopt', 'adopt'], ['arcade', 'capsule'], ['stray', 'stray']];
+const SHOW_AT = (l => ({ name: 'Cat show', x: l[3], w: 3.4, h: 2.8, z: 0 }))(LOTS.find(l => l[0] === 'park')); // no button of its own: its name tag is there on show days only
+const spotOf = k => k === 'show' ? SHOW_AT : TOWN[k];
 const STREETS = {}; // the street and the alley are drawn once and kept
 (() => {
  let x = 12, vx = 0, tags = [], ptr = null, town = null, sel = '';
@@ -9,22 +11,22 @@ const STREETS = {}; // the street and the alley are drawn once and kept
    load: () => town ? null : new Promise(r => setTimeout(r, 50)), loadText: () => 'Walking to town',
    enter(at) {
      if (!town) { const s = new THREE.Scene(), l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -.004; l.shadow.normalBias = .02; Object.assign(l.shadow.camera, { left: -15, right: 15, top: 17.7, bottom: -15, near: .5, far: 80 }); s.add(l, l.target); town = STREETS.town = { s, l, b: buildTown(s) }; }
-     if (typeof at === 'string') sel = at; if (sel && TOWN[sel]) x = TOWN[sel].x; vx = 0; const m = marks();
+     if (typeof at === 'string') sel = at; if (sel && spotOf(sel)) x = spotOf(sel).x; vx = 0; const m = marks();
      $('ui').innerHTML = `<div class="up"><div class="row1"><div class="pill box">${art('coin')}<span>${money(G.gold)}</span></div><span></span><div class="pill box">${art('clock')}<span>${clockText(Date.now())}</span></div></div><nav class="main" aria-label="Main menus"><button type="button" class="box town here" aria-current="page" id="goTown">${art('town')}Town</button><button type="button" class="box night" id="goHunt">${art('moon')}Hunt${HUNTS.done ? '<em></em>' : ''}</button><button type="button" class="box" id="goHome2">${art('home')}Home</button></nav></div><nav class="tags" aria-label="Places in town"></nav><div class="down"><div class="places box">${TOWN_LIST.map(([k, i]) => `<button type="button" data-place="${k}">${art(i)}<span>${TOWN[k].name}</span>${m[k] ? '<em></em>' : ''}</button>`).join('')}</div></div>`; dressArt($('ui'));
-     const t = $('ui').querySelector('.tags'); tags = TOWN_LIST.map(([k, i]) => { const b = el('button', 'btag box', TOWN[k].name, () => go(k)); t.append(b); return [k, b]; }); dressArt(t); $('ui').querySelector('.places').onclick = e => { const b = e.target.closest('[data-place]'); if (b) go(b.dataset.place); }; $('goHome2').onclick = () => APP.go('home'); $('goHunt').onclick = () => APP.go('huntmenu'); this.light();
+     const t = $('ui').querySelector('.tags'); tags = [...TOWN_LIST, ...(showDay(Date.now()) ? [['show']] : [])].map(([k, i]) => { const b = el('button', 'btag box', spotOf(k).name, () => go(k)); t.append(b); return [k, b]; }); dressArt(t); $('ui').querySelector('.places').onclick = e => { const b = e.target.closest('[data-place]'); if (b) go(b.dataset.place); }; $('goHome2').onclick = () => APP.go('home'); $('goHunt').onclick = () => APP.go('huntmenu'); this.light();
    },
-   light() { const L = lightAt(hourOf(Date.now())); lightScene(L); view.back.set(0x9fd0f0); town.b.setNight(L.night, view.tint); },
+   light() { const L = lightAt(hourOf(Date.now())); lightScene(L); view.back.set(0x9fd0f0); town.b.setNight(L.night, view.tint); town.b.show(showDay(Date.now())); },
    tick() { this.light(); },
    frame(dt) {
      if (!ptr) { x += vx * dt; vx *= Math.exp(-dt * 4); } view.turn(TOWN_TILT, 0); view.catScale = 1; const HH = stage.clientHeight, px = view.h / HH, top = $('ui').querySelector('.up').offsetHeight + 12, bot = $('ui').querySelector('.down').offsetHeight + 24, free = Math.max(120, HH - top - bot), ppu = view.phone / 20, half = view.w / ppu / 2, side = Math.max(3, half - 11), sh = Math.max(15, half + 5), C = town.l.shadow.camera, up = -24 * Math.sin(TOWN_TILT) + free * px / ppu / 2; x = side > STREET / 2 ? STREET / 2 : clamp(x, side, STREET - side); if (C.right !== sh) { C.right = sh; C.left = -sh; C.updateProjectionMatrix(); if (sh > 18 && town.l.shadow.mapSize.x < 4096) { town.l.shadow.mapSize.set(4096, 2048); town.l.shadow.map?.dispose(); town.l.shadow.map = null; } } view.aim(V(x, up / Math.cos(TOWN_TILT), 0), ppu, (bot - top) / 2 / HH);
-     const X = Math.round(x); town.l.target.position.set(X, 0, -2); town.l.position.set(X - 11, 32, 19); town.b.walk(dt, o => view.snap(o), APP.T); view.faces([]); view.draw(town.s); FX.draw(dt); let lastR = -99; for (const [k, b] of tags) { const [a, y] = APP.px(V(TOWN[k].x, 0, 14)), on = a > -30 && a < stage.clientWidth + 30; b.style.display = on ? '' : 'none'; if (!on) continue; b.style.left = a + 'px'; b.style.top = y + 'px'; }
+     const X = Math.round(x); town.l.target.position.set(X, 0, -2); town.l.position.set(X - 11, 32, 19); town.b.walk(dt, o => view.snap(o), APP.T); view.faces([]); view.draw(town.s); FX.draw(dt); let lastR = -99; for (const [k, b] of tags) { const [a, y] = APP.px(V(spotOf(k).x, 0, 14)), on = a > -30 && a < stage.clientWidth + 30; b.style.display = on ? '' : 'none'; if (!on) continue; b.style.left = a + 'px'; b.style.top = y + 'px'; }
    },
    down(e) { ptr = { x: e.clientX, x0: x, sx: e.clientX, sy: e.clientY, t: APP.T, v: 0 }; vx = 0; },
    move(e) { if (!ptr) return; const k = 1 / APP.real / view.ppu, d = (ptr.x - e.clientX) * k; ptr.v = ptr.v * .6 + d * 12; ptr.x = e.clientX; x += d; },
-   up(e, c) { const p = ptr; ptr = null; if (!p) return; vx = clamp(p.v, -14, 14); if (c || Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) return; const [a, b] = APP.low(e); for (const [k] of TOWN_LIST) { const T = TOWN[k], [l] = view.project(V(T.x - T.w / 2, 0, 0)), [r, y0] = view.project(V(T.x + T.w / 2, 0, 1.5)), [, y1] = view.project(V(T.x, T.h, 0)); if (a > l && a < r && b > y1 && b < y0) return go(k); } },
+   up(e, c) { const p = ptr; ptr = null; if (!p) return; vx = clamp(p.v, -14, 14); if (c || Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 8) return; const [a, b] = APP.low(e); for (const [k] of [...TOWN_LIST, ['show']]) { const T = spotOf(k), [l] = view.project(V(T.x - T.w / 2, 0, 0)), [r, y0] = view.project(V(T.x + T.w / 2, 0, 1.5)), [, y1] = view.project(V(T.x, T.h, 0)); if (a > l && a < r && b > y1 && b < y0) return go(k); } },
    key(e, on) { if (on && e.key === 'ArrowLeft') vx = -8; if (on && e.key === 'ArrowRight') vx = 8; }, escape: () => APP.go('home')
  };
- function go(k) { sel = k; sound('door'); if (k === 'stray') { alleySeen(G.last); return APP.go('alley'); } if (k === 'cafe') return APP.go('room', { id: 'cafe' }); APP.go('room', { id: k }); }
+ function go(k) { sel = k; if (k === 'show') { sound('tap'); return showDay(Date.now()) ? APP.go('show') : showPoster(); } sound('door'); if (k === 'stray') { alleySeen(G.last); return APP.go('alley'); } if (k === 'cafe') return APP.go('room', { id: 'cafe' }); APP.go('room', { id: k }); }
 
  /* the alley. Hold out some food and a stray may walk up. Then it is like fishing: tap to keep the hand in the zone (lureStep in core/sim.js) until the cat dares to eat */
  let lane = null;

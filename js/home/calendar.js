@@ -30,7 +30,7 @@ const CALENDAR = (() => {
   const due = () => ready() && G.calendar.seen !== dayKey(Date.now());
   /* on the wall: the colour of the card on top, and a little square for each day */
   function draw(B, x, z) {
-    const v = calendarNow(Date.now()), y = 1.38, W = .7, HH = .92, box = (w, h, d, c, dx, dy, out) => B.box(w, h, d, c, x + dx, y + dy, z + out, { cast: false }); box(.05, .06, .05, 0x5a3a30, 0, HH + .05, .02); box(W + .05, HH + .05, .03, 0x7a4a34, 0, -.025, .015); box(W, HH, .04, 0xfbf2e4, 0, 0, .02); box(W, .24, .05, parseInt(TOP[v.card].slice(1), 16), 0, HH - .24, .025); for (const q of [-.2, 0, .2]) box(.04, .08, .06, 0xd9dcea, q, HH - .03, .03);
+    showRibbons(B, x, z); const v = calendarNow(Date.now()), y = 1.38, W = .7, HH = .92, box = (w, h, d, c, dx, dy, out) => B.box(w, h, d, c, x + dx, y + dy, z + out, { cast: false }); box(.05, .06, .05, 0x5a3a30, 0, HH + .05, .02); box(W + .05, HH + .05, .03, 0x7a4a34, 0, -.025, .015); box(W, HH, .04, 0xfbf2e4, 0, 0, .02); box(W, .24, .05, parseInt(TOP[v.card].slice(1), 16), 0, HH - .24, .025); for (const q of [-.2, 0, .2]) box(.04, .08, .06, 0xd9dcea, q, HH - .03, .03);
     for (let i = 0; i < CARD_DAYS; i++) box(.066, .1, .05, i < v.day ? 0xe4576b : i === v.day && v.ready ? 0xf0c25a : 0xe3d3c0, (i % 7 - 3) * .092, .5 - Math.floor(i / 7) * .15, .027);
   }
   return { open, due, ready, draw, nameOf };
