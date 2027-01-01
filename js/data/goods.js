@@ -93,8 +93,13 @@ const WEARS = {
   headphones: { n: 'Headphones', k: 'hat', p: 1800, tier: 9, set: 'Pop star' }, heartglass: { n: 'Heart glasses', k: 'glasses', p: 1000, tier: 9, set: 'Pop star' }, legwarmers: { n: 'Leg warmers', k: 'mittens', p: 800, tier: 9, set: 'Pop star' },
   tiara: { n: 'Tiara', k: 'hat', p: 4000, tier: 9, set: 'Royal' }, pearls: { n: 'Pearl necklace', k: 'collar', p: 2000, tier: 9, set: 'Royal' }, royalcape: { n: 'Red velvet cape', k: 'cape', p: 6000, tier: 9, set: 'Royal' },
   batwings: { n: 'Bat wings', k: 'backpack', p: 2200, tier: 9, set: 'Spooky' }, witchhat: { n: 'Witch hat', k: 'hat', p: 1000, tier: 9, set: 'Spooky' }, ghost: { n: 'Ghost onesie', k: 'onesie', p: 3000, tier: 9, set: 'Spooky' },
+  /* one for every place on the cat, also only from the boutique */
+  chef: { n: 'Chef’s hat', k: 'hat', p: 1200, tier: 9 }, detective: { n: 'Detective hat', k: 'hat', p: 1600, tier: 9 }, monocle: { n: 'Monocle', k: 'glasses', p: 900, tier: 9 }, eyepatch: { n: 'Eye patch', k: 'glasses', p: 600, tier: 9 }, heromask: { n: 'Superhero mask', k: 'glasses', p: 1400, tier: 9 },
+  sailor: { n: 'Sailor collar', k: 'collar', p: 1300, tier: 9 }, garland: { n: 'Flower garland', k: 'collar', p: 1100, tier: 9 }, jetpack: { n: 'Jetpack', k: 'backpack', p: 5000, tier: 9 }, angelwings: { n: 'Angel wings', k: 'backpack', p: 4500, tier: 9 }, balloons: { n: 'Bunch of balloons', k: 'backpack', p: 2400, tier: 9 },
+  sneakers: { n: 'Sneakers', k: 'mittens', p: 900, tier: 9 }, skates: { n: 'Roller skates', k: 'mittens', p: 1800, tier: 9 }, bracelets: { n: 'Sparkle bracelets', k: 'anklet', p: 1500, tier: 9 }, tailwarmer: { n: 'Striped tail warmer', k: 'ribbon', p: 500, tier: 9 }, jingle: { n: 'Jingle bells', k: 'ribbon', p: 700, tier: 9 }, tailflag: { n: 'Little flag', k: 'ribbon', p: 800, tier: 9 },
+  tuxedo: { n: 'Tuxedo', k: 'coat', p: 3500, tier: 9 }, kimono: { n: 'Kimono', k: 'coat', p: 4500, tier: 9 }, pyjamas: { n: 'Pyjamas', k: 'coat', p: 2000, tier: 9 },
   goldbell: { n: 'Golden bell collar', k: 'collar', p: 10000, tier: 4 }, moth: { n: 'Moth wings', k: 'backpack', p: 15000, tier: 4 }, space: { n: 'Space suit', k: 'onesie', p: 20000, tier: 4 },
-  nightcape: { n: 'Night sky cape', k: 'cape', p: 0, tier: 5 }, firefly: { n: 'Firefly lantern', k: 'lantern', p: 0, tier: 5 },
+  nightcape: { n: 'Night sky cape', k: 'cape', p: 0, tier: 5 }, firefly: { n: 'Firefly lantern', k: 'lantern', p: 0, tier: 5 }, moonhalo: { n: 'Full moon halo', k: 'hat', p: 0, tier: 5 }, sunpaws: { n: 'Sunset paw cuffs', k: 'mittens', p: 0, tier: 5 },
   /* only from the calendar, in another colour each time round */
   pawscarf: { n: 'Paw print scarf', k: 'collar', p: 0, tier: 6 }, pawscarf2: { n: 'Blue paw print scarf', k: 'collar', p: 0, tier: 6 }, pawscarf3: { n: 'Green paw print scarf', k: 'collar', p: 0, tier: 6 },
   barista: { n: 'Barista apron', k: 'apron', p: 0, tier: 6 }, barista2: { n: 'Berry barista apron', k: 'apron', p: 0, tier: 6 }, barista3: { n: 'Midnight barista apron', k: 'apron', p: 0, tier: 6 },
@@ -147,4 +152,4 @@ const CAFE_UPS = {
   corner: { tab: 'pet', n: 'Petting corner', t: 'One-minute petting rounds', p: 1500, art: 'palm', size: 1 }, brush: { tab: 'tools', n: 'Soft brushes', t: '10g more a round', p: 300, tip: 10, art: 'brush', after: 'corner' }, treat: { tab: 'tools', n: 'Treat cups', t: '15g more a round', p: 450, tip: 15, art: 'treat', after: 'corner' }, feather: { tab: 'tools', n: 'Feather wands', t: '20g more a round', p: 600, tip: 20, art: 'feather', after: 'corner' }
 };
 const START_GOLD = 1000, GROOM = 450, GROOM_SUB = 540, VET_ILL = 300, VET_HURT = 100, VET_NIP = 200, DRAW = 300, DRAW5 = 1500, SURE = 50;
-const MACHINES = [{ id: 'a', n: 'Moonlit machine', cat: 'khao', wear: 'nightcape', c: 0x5a4f9a }, { id: 'b', n: 'Sunset machine', cat: 'toyger', wear: 'firefly', c: 0xe08a3c }];
+const MACHINES = [{ id: 'a', n: 'Moonlit machine', c: 0x5a4f9a, sets: [['khao', 'nightcape'], ['lykoi', 'moonhalo']] }, { id: 'b', n: 'Sunset machine', c: 0xe08a3c, sets: [['toyger', 'firefly'], ['savannah', 'sunpaws']] }];

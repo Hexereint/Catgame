@@ -489,10 +489,16 @@ function takeBack(g, where, now) { if (!canReturn(g, now) || (where === 'home' ?
 /* ---------- the capsule arcade ---------- */
 const JUNK = [{ n: 'Three food packs and a bottle of milk', art: 'pack', give() { G.food.basic = (G.food.basic || 0) + 3; G.drink.milk = (G.drink.milk || 0) + 1; } }, { n: 'Two packs of rich chicken kibble', art: 'food', give() { G.food.rich = (G.food.rich || 0) + 2; } }, { n: 'Tuna', art: 'tuna', give() { G.food.tuna = (G.food.tuna || 0) + 2; } }, { n: 'Two bottles of cat milk', art: 'milk', give() { G.drink.milk = (G.drink.milk || 0) + 2; } }, { n: 'Two bags of litter', art: 'litter', give() { G.litter += 2 * CARE.litter.x; } }, { n: 'Five pinches of catnip', art: 'nip', give() { G.nip = (G.nip || 0) + CARE.nip.x; } }, { n: 'Three tubes of puree', art: 'puree_y', give() { for (const k in TREATS) if (TREATS[k].ty === 'puree') G.treat[k] = (G.treat[k] || 0) + 1; } }];
 const wearIds = t => Object.keys(WEARS).filter(k => WEARS[k].tier === t);
+/* the machines swap their cats every Monday. What counts toward the sure prize belongs to the machine, so it carries over */
+const weekOf = now => { const d = new Date(now); return Math.floor((Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY) + 3) / 7); }, weekEnds = now => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 7 - (d.getDay() + 6) % 7); return +d; };
+const machinesNow = now => MACHINES.map(m => { const [cat, wear] = m.sets[(weekOf(now) + 1) % m.sets.length]; return { ...m, cat, wear }; });
+/* a machine as it was when a prize was won: the two things to choose from stay the same, also when the week is over */
+const machineFor = p => { const m = MACHINES.find(m => m.id === p.m) || MACHINES[0], [cat, wear] = p.of || m.sets.find(s => s.includes(p.id)) || m.sets[0]; return { ...m, cat, wear }; };
+const daysLeft = (now, end) => Math.max(1, Math.round((end - now) / DAY + .49));
 /* one draw. After 50 without a big prize, the next one is a ticket to choose with */
 function draw(m, r = Math.random) {
-  if (G.draws[m.id] >= SURE) { G.draws[m.id] = 0; return { star: 3, choose: 1, m: m.id }; }
-  const q = r(); if (q < .03) { G.draws[m.id] = 0; return { star: 3, m: m.id, id: r() < .5 ? m.cat : m.wear }; }
+  if (G.draws[m.id] >= SURE) { G.draws[m.id] = 0; return { star: 3, choose: 1, m: m.id, of: [m.cat, m.wear] }; }
+  const q = r(); if (q < .03) { G.draws[m.id] = 0; return { star: 3, m: m.id, of: [m.cat, m.wear], id: r() < .5 ? m.cat : m.wear }; }
   G.draws[m.id]++; if (q < .2) { const id = oneOf(wearIds(r() < .2 ? 2 : 1), r); addWear(id); return { star: 2, id }; }
   const j = oneOf(JUNK, r); j.give(); return { star: 1, n: j.n, art: j.art };
 }
