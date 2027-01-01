@@ -11,7 +11,7 @@ function aimDot(p) {
   if (Math.hypot(D.ax - x, D.az - z) > .6) { D.ax = x; D.az = z; for (const a of H.cats) { a.dotN = 0; a.dotRest = 0; } } // somewhere new: everybody is curious again
 }
 /* the piece of furniture the dot shines on */
-const dotPiece = D => spotsIn(H.shown).filter(f => !FURN[f.kind].flat && f.kind !== 'tunnel').find(f => { const p = placeOf3(f), F = FURN[f.kind], a = f.turn * Math.PI / 4, dx = D.x - p.x, dz = D.z - p.z; return f.on != null ? Math.hypot(dx, dz) < .26 && D.y > (p.y || 0) - .05 : Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < F.w * SQ / 2 && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < F.d * SQ / 2; });
+const dotPiece = D => spotsIn(H.shown).filter(f => !FURN[f.kind].flat && !USES[f.kind]?.tunnel).find(f => { const p = placeOf3(f), F = FURN[f.kind], a = f.turn * Math.PI / 4, dx = D.x - p.x, dz = D.z - p.z; return f.on != null ? Math.hypot(dx, dz) < .26 && D.y > (p.y || 0) - .05 : Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < F.w * SQ / 2 && Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < F.d * SQ / 2; });
 const tipped = f => !!H.models.get(f.id)?.userData.tip;
 /* a cat that walks away from under the dot leaves it on the floor, and so does a mug that was knocked off */
 function dotFalls(D) {
