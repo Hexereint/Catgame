@@ -285,3 +285,6 @@ name-box{display:block;overflow:hidden;white-space:nowrap;padding:3px 0;margin:-
 .versus{display:grid;gap:7px;margin-bottom:12px;line-height:1}.versus .pickrow{margin:0}.versus button{overflow:hidden;text-overflow:ellipsis;padding:0 4px}
 .looks .gear>div{min-height:50px;background:#fff;box-shadow:0 0 0 var(--ol) var(--ink);display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;padding:5px 7px;line-height:1}.looks .gear>.no{background:#f0dcc4}
 .largetext .looks .st{grid-template-columns:150px 1fr 40px}
+
+/* what came in the parcel, and the mark on it in Storage */
+.gearlist.came{max-height:46vh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}.came .gl{grid-template-columns:62px 1fr auto;text-align:left}.came canvas.pic-thing{width:60px;height:51px;margin:-4px 0}.came b{font-weight:400;padding-right:4px}.card em.new{position:absolute;left:3px;top:3px;background:var(--blue);color:#fff;font-style:normal;font-size:calc(16px*var(--ts));line-height:1;padding:2px 4px 3px}

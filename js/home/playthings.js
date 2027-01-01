@@ -112,18 +112,50 @@ function drawFluff(B) {
     if (q.k === 'ball') { B.cyl(.2, .22, .01, 0xd9d3b4, x, 0, z, { ...NC, seg: 14 }); for (const [u, r] of [[-.09, .062], [0, .075], [.09, .06]]) B.ball(r, u ? q.c : dark, x + Math.cos(t) * u, .055, z + Math.sin(t) * u); for (let i = 0; i < 6; i++) B.box(.1, .014, .014, i % 2 ? pale : dark, x + Math.cos(i * 1.05) * .11, .02 + (i % 3) * .03, z + Math.sin(i * 1.05) * .09, { ry: i * 1.3, ...NC }); continue; }
     const k = .7 + q.left * .15; for (let i = 0; i < 5; i++) { const a = t + i * 2.4, r = .055 * i * k; B.put(new THREE.TorusGeometry((.1 + i * .014) * k, .017, 4, 9, 3.6), [q.c, pale, dark][i % 3], x + Math.cos(a) * r, .02 + (i % 3) * .018, z + Math.sin(a) * r * .8, { rx: Math.PI / 2, rz: a, ...NC }); } B.ball(.085 * k, q.c, x, .03, z, NC); for (let i = 0; i < 7; i++) B.box(.13 * k, .012, .016, i % 2 ? pale : q.c, x + Math.cos(i * .9) * .25 * k, .006, z + Math.sin(i * .9) * .2 * k, { ry: i * 1.9 + t, ...NC });
   }
-  if (!H.replay) for (const p of H.nips || []) for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .055 * Math.sqrt(i); B.box(.055, .02, .03, i % 3 ? 0x7fae5a : 0x5c8a45, p.x + Math.cos(a) * r, .002, p.z + Math.sin(a) * r, { ry: a * 1.3, ...NC }); }
+  if (!H.replay) for (const p of H.nips || []) for (let i = 0; i < 10 + p.left * 9; i++) { const a = i * 2.4, r = .058 * Math.sqrt(i); B.box(.075, .025, .04, i % 3 ? 0x7fae5a : 0x5c8a45, p.x + Math.cos(a) * r, .002, p.z + Math.sin(a) * r, { ry: a * 1.3, ...NC }); }
 }
 
 /* ---------- catnip ---------- */
 /* rolling, rubbing and racing about, and then a heap of happy cat */
-const nipTrip = (a, p) => [{ n: 'go', ...p, r: .3 }, { n: 'face', at: p }, { n: 'peer', d: 1.5 }, { n: 'rub', d: 2.6 }, { n: 'roll', d: 4.6, dir: 1, k: 2 }, { n: 'roll', d: 4, dir: -1, k: 2 }, ...(a.has('lazy') || a.save.age >= 20 ? [] : IDEAS.zoom(a, H).slice(0, -1)), { n: 'flop', d: 4 }, { n: 'roll', d: 4, dir: 1, k: 1 }, { n: 'purr', d: 7, p: 'flop' }];
+const nipTrip = a => [{ n: 'rub', d: 2.6 }, { n: 'roll', d: 4.6, dir: 1, k: 2 }, { n: 'roll', d: 4, dir: -1, k: 2 }, ...(a.has('lazy') || a.save.age >= 20 ? [] : IDEAS.zoom(a, H).slice(0, -1)), { n: 'flop', d: 4 }, { n: 'roll', d: 4, dir: 1, k: 1 }, { n: 'purr', d: 7, p: 'flop' }];
 /* nothing warns before it happens. Once a cat is hooked, this says so, and where to get help */
 const hookedAsk = c => { const n = esc(numbered(c)); ask({ title: `${n} is hooked on catnip`, text: `It had too much. From now on ${n} begs for more, and hardly plays. The vet can fix that for ${VET_NIP}g.`, buttons: [['Later', null, 'alt'], ['To the vet', () => HOME.sendVet(c), 'rose']] }); };
-function sprinkle(a, done) {
-  const c = a.save, n = numbered(c), k = nipAsk(c), shrug = [{ n: 'peer', d: 1.8 }, { n: 'sit', d: 4, turned: 1 }]; if (k === 'kitten') return HOME.say(`${n} is too young to feel anything. Wait until it is grown up.`); if (k === 'ill') return HOME.say(`${n} needs the vet first, not catnip.`); if (k === 'never') return HOME.say(`Catnip does nothing for ${n}. Some cats are like that.`);
-  if (k === 'rest') { if (a.spot == null && !a.busy && !a.why) a.start(shrug); return HOME.say(`${n} had some a short while ago, and hardly notices more. Wait ${until(c.nip + CATNIP.rest)}.`); }
-  const r = giveNip(c, G.last); if (!r) return; const p = a.spot == null && openAt(a.r, ...sqAt(a.r, a.x + Math.sin(a.yaw) * .45, a.z + Math.cos(a.yaw) * .45)) ? { x: a.x + Math.sin(a.yaw) * .45, z: a.z + Math.cos(a.yaw) * .45 } : beside(a.r, a.x, a.z, a) || { x: a.x, z: a.z }; (H.nips ||= []).push({ ...p, to: H.time + 40 }); H.dirtChanged(); H.sound('pour'); if (a.asleep) a.rouse(1); a.reads();
-  if (r === 'no') { a.start([{ n: 'go', ...p, r: .35 }, { n: 'face', at: p }, ...shrug]); HOME.say(`${n} sniffs at it and walks off. Three in ten cats feel nothing.`); } else { a.start(nipTrip(a, p), 'nip'); if (r === 'hooked') hookedAsk(c); else HOME.say(c.traits.includes('feisty') ? `${n} goes soft. For an hour you may pet it more.` : `${n} loves it!`); } saveGame(); done?.();
+/* a free place around p for cat number i, so that they don't stand in each other */
+function aroundIt(a, p, i, r = .42) { for (let k = 0; k < 8; k++) { const t = Math.atan2(a.x - p.x, a.z - p.z) + [0, 1, -1, 2, -2, 3, -3, 4][(k + i) % 8] * .785, q = { x: p.x + Math.sin(t) * r, z: p.z + Math.cos(t) * r }; if (openAt(a.r, ...sqAt(a.r, q.x, q.z)) && onFloor(a.r, q.x, q.z, .1) && !a.others(99).some(o => o.to9 && Math.hypot(o.to9.x - q.x, o.to9.z - q.z) < .4)) return q; } return beside(a.r, p.x, p.z, a) || { x: a.x, z: a.z }; }
+/* cats that can come when something happens on the floor: not in the middle of something, and not asleep */
+const canCome = a => a.r === H.shown && a.rig && !a.gone && !a.busy && !['timeout', 'eat'].includes(a.step?.n) && !a.save.need;
+/* a pinch on the floor. The player pays for it once, however many cats come. near: the cat whose page is open */
+function dropNip(p, done) {
+  const home = H.cats.filter(a => a.r === H.shown && a.rig && !a.gone && !a.save.out), l = home.filter(a => nipWants(a.save)); if (!(G.nip > 0)) return HOME.say('No catnip left.');
+  if (!l.length) { const rest = home.filter(a => nipAsk(a.save) === 'rest').map(a => a.save.nip + CATNIP.rest); return HOME.say(rest.length ? `They had some a short while ago. Wait ${until(Math.min(...rest))}.` : 'No cat here cares for catnip right now.'); }
+  const q = openAt(0, ...sqAt(0, p.x, p.z)) ? { x: p.x, z: p.z } : beside(0, p.x, p.z); if (!q) return HOME.say('There is no room for it here.'); G.nip--; const N = { ...q, left: NIP_SHARE, had: [], to: H.time + 180, next: 0 }; (H.nips ||= []).push(N); H.dirtChanged(); H.sound('pour'); for (let i = 0; i < 3; i++) H.spark('nipbit', new THREE.Vector3(q.x + (i - 1) * .12, .15, q.z), { life: .7, vy: .2, vx: (i - 1) * .2 });
+  const come = callNip(N); HOME.say(come.length ? `${come.slice(0, 2).map(a => numbered(a.save)).join(' and ')} ${come.length > 1 ? 'come' : 'comes'} over.` : 'It waits on the floor for a cat that likes it.'); saveGame(); done?.();
 }
-function nipTick() { if (H.nips?.some(p => p.to < H.time)) { H.nips = H.nips.filter(p => p.to >= H.time); H.dirtChanged(); } for (const a of H.cats) if (nipHigh(a.save) && a.rig && !a.gone && Math.random() < (nipWild(a.save) ? .03 : .008)) H.fx('nip', a); }
+/* who comes: hooked cats first and at a run, then whoever is awake and close. A sleeping cat only wakes up when nobody else wants it */
+function callNip(N) {
+  const coming = H.cats.filter(a => a.nipAt === N && a.why === 'nip').length, l = H.cats.filter(a => a.nipAt !== N && canCome(a) && (!a.why || ['lure', 'poke', 'track'].includes(a.why)) && nipWants(a.save)), awake = l.filter(a => !a.asleep || a.save.hooked), far = a => Math.hypot(a.x - N.x, a.z - N.z);
+  const go = (awake.length || coming ? awake : l).sort((a, b) => !!b.save.hooked - !!a.save.hooked || far(a) - far(b)).slice(0, N.left - coming);
+  go.forEach((a, i) => { if (a.asleep) a.rouse(1); a.nipAt = N; const h = a.save.hooked; a.to9 = null; const q = a.to9 = aroundIt(a, N, i), wait = h ? 0 : .4 + i * .7; a.start([...(wait && a.spot == null ? [{ n: 'face', at: N }, { n: 'sit', d: wait }] : []), { n: 'go', ...q, r: .2, run: h ? 1 : 0 }, { n: 'face', at: N }, { n: 'peer', d: 1.5, done: () => shareNip(a, N) }, ...nipTrip(a)], 'nip'); }); return go;
+}
+/* a cat had its sniff. One that was called away in the middle gets nothing, and may come back for it */
+function shareNip(a, N) {
+  a.to9 = a.nipAt = null; if (N.left < 1 || a.t < 1.3 || Math.hypot(a.x - N.x, a.z - N.z) > 1.1) return; const c = a.save, r = giveNip(c, G.last); if (!r) return; N.left--; N.had.push(c); if (!N.left) N.to = H.time + 15; a.reads(); H.fx('nip', a); H.dirtChanged();
+  if (r === 'hooked') hookedAsk(c); else if (N.had.length > 1) HOME.say(`${N.had.map(q => numbered(q)).join(', ').replace(/, ([^,]*)$/, ' and $1')} share the catnip.`); else HOME.say(c.traits.includes('feisty') ? `${numbered(c)} goes soft. For an hour you may pet it more.` : `${numbered(c)} loves it!`); saveGame();
+}
+/* leaving the house: a pinch that nobody touched goes back in the tin */
+function nipsIn() { for (const N of H.nips || []) if (!N.had.length) G.nip++; H.nips = []; for (const a of H.cats) a.nipAt = a.to9 = null; }
+function nipTick() { for (const N of H.nips || []) if (N.left > 0 && H.time > N.next) { N.next = H.time + 2; for (const a of H.cats) if (a.nipAt === N && a.why !== 'nip') a.nipAt = a.to9 = null; callNip(N); } if (H.nips?.some(p => p.to < H.time)) { H.nips = H.nips.filter(p => p.to >= H.time); H.dirtChanged(); } for (const a of H.cats) if (nipHigh(a.save) && a.rig && !a.gone && Math.random() < (nipWild(a.save) ? .03 : .008)) H.fx('nip', a); }
+
+/* ---------- a finger that taps the floor ----------
+   Curious cats trot over and paw at it. Clever cats watch first, come for a look, and after a few taps for nothing they have seen enough. The others stay where they are, and nobody wakes up */
+const POKE = { near: 6, most: 3, bored: 4, forget: 90 };
+function pokeFloor(p) {
+  H.spark('puff', new THREE.Vector3(p.x, .05, p.z), { life: .4 }); H.sound('pat'); if (!insideRoom(0, sqAt(0, p.x, p.z))) return; const far = a => Math.hypot(a.x - p.x, a.z - p.z);
+  const l = H.cats.filter(a => (a.has('curious') || a.has('clever')) && canCome(a) && !a.asleep && !a.sad && (!a.why || a.why === 'poke') && far(a) < POKE.near).sort((a, b) => far(a) - far(b)).slice(0, POKE.most);
+  l.forEach((a, i) => {
+    const K = a.pokes && H.time - a.pokes.t < POKE.forget ? a.pokes : a.pokes = { n: 0, t: 0 }; K.n++; K.t = H.time; const close = far(a) < .85 && a.spot == null, at = { x: p.x, z: p.z }, there = () => (a.to9 = null, [{ n: 'go', ...(a.to9 = aroundIt(a, p, i, .5)), r: .15, run: a.has('curious') && far(a) > 1.2 ? 1 : 0 }, { n: 'face', at }]), paw = () => a.attack({ at });
+    if (a.has('curious')) return a.start(close ? [{ n: 'face', at }, paw(), { n: 'peer', d: 1.4 }, { n: 'sit', d: 2.5, look: 1 }] : [...there(), { n: 'peer', d: 1.3 }, paw(), { n: 'sit', d: 2.5, look: 1 }], 'poke');
+    if (K.n > POKE.bored) return; if (K.n === POKE.bored) { HOME.say(`${numbered(a.save)} has seen enough. There is nothing there.`); return a.start([{ n: 'face', yaw: Math.atan2(a.x - p.x, a.z - p.z) }, { n: 'sit', d: 4, turned: 1 }, { n: 'groom', d: 3 }], 'poke'); }
+    a.start([{ n: 'face', at }, { n: 'sit', d: K.n > 1 ? .8 : 2 }, ...(close ? [] : [...(a.spot != null ? [{ n: 'down' }] : []), ...there()]), { n: 'peer', d: 1.8 }, { n: 'sit', d: 2.5, look: 1 }], 'poke');
+  }); return l;
+}
