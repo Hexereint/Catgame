@@ -1,6 +1,6 @@
 /* node tests/suits.test.js : under a onesie or a coat the cat's skin is not drawn, so no fur can come through where it bends */
 const fs = require('fs'), vm = require('vm'), path = require('path'), assert = require('assert'), at = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const wear = at('js/engine/wear.js'), part = wear.slice(wear.indexOf('const SUIT = {}'), wear.indexOf('function suit(rig'));
+const wear = at('js/engine/wear.js'), part = wear.slice(wear.indexOf('const SHORT = '), wear.indexOf('function suit(rig'));
 const E = vm.createContext({ console, Math, TextDecoder, Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Float32Array, THREE: { BufferAttribute: class { constructor(a, s) { this.array = a; this.count = a.length / s; } } } });
 vm.runInContext('const BREED_LIST = {}, STREET = {}, PALETTE = { hex: {} }, row = h => h, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, WEAR_LOOK = { alien: { m: "alien" }, bee: { m: "bee" }, raincoat: { m: "raincoat" } };' + [at('js/engine/cat-model.js'), at('js/engine/cat-rig.js'), part].join('\n') + '\nthis.Y = { unpackBody, suitArea, hideSkin };', E); const { unpackBody, suitArea, hideSkin } = E.Y;
 let n = 0; const test = (name, f) => { try { f(); n++; console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + e.message.split('\n')[0]); process.exitCode = 1; } };

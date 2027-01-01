@@ -303,7 +303,7 @@ function lantern(b) {
   const mote = STAR.m ||= flat(0xf6ffb0, id); h.motes = [0, 1, 2, 3].map(i => { const e = new THREE.Mesh(new THREE.BoxGeometry(.018, .018, .018), mote); e.ph = i * 1.57; h.add(e); return e; }); const bug = new THREE.Mesh(new THREE.BoxGeometry(.02, .026, .02), toon(0x6b4a2c, id)); bug.position.set(.02, -.17, .045); h.add(bug); g.hang = h; return [['t5', g]];
 }
 /* stars twinkle, and the lantern always hangs straight down however the tail moves */
-const Q3 = new THREE.Vector3(), SHORT = new Set(['raincoat', 'tuxedo', 'kimono']); // coats that end above the knee
+const Q3 = new THREE.Vector3();
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E1 = new THREE.Euler();
 /* glowing paw prints behind a cat with the cuffs from the arcade. They hang on the cat, but are moved so that they stay where they were left */
 const PRINT = (() => { let g; return () => g ||= [[0, -.008, .02], [-.021, .016, .0095], [-.0075, .027, .0095], [.0075, .027, .0095], [.021, .016, .0095]].map(([x, z, r]) => new THREE.CylinderGeometry(r, r, .003, 10).translate(x, 0, z)); })();
@@ -316,6 +316,7 @@ function pawPrints(rig, g, t) {
 function live(rig, t) { for (const g of rig.pieces || []) { if (g.prints) pawPrints(rig, g, t); if (g.bob) g.bob.position.y = Math.sin(t * 1.5) * .008; g.flames?.forEach((e, i) => e.scale.set(1, 1, .75 + Math.sin(t * 21 + i * 2) * .16 + Math.sin(t * 34) * .1)); if (g.sway) { g.getWorldQuaternion(Q1).invert(); g.sway.quaternion.copy(Q1).multiply(Q2.setFromEuler(E1.set(Math.sin(t * 1.3) * .1, 0, Math.sin(t * 1.7) * .12))); } g.wings?.forEach(w => { w.rotation.z = w.side * (.25 + Math.sin(t * 2.6) * .22); }); g.stars?.forEach(s => { const v = Math.sin(t * 1.6 + s.ph); s.visible = v > -.72; s.scale.setScalar(v > .55 ? 1.35 : 1); }); if (g.hang) { g.getWorldQuaternion(Q1).invert(); g.hang.quaternion.copy(Q1).multiply(Q2.setFromEuler(E1.set(Math.sin(t * 1.7) * .12, 0, Math.sin(t * 1.3) * .16))); g.hang.motes.forEach(m => { const a = t * .9 + m.ph; m.position.set(Math.cos(a) * (.1 + .03 * Math.sin(t + m.ph)), -.14 + Math.sin(t * 1.9 + m.ph) * .07, Math.sin(a) * .1); m.visible = Math.sin(t * 2.3 + m.ph * 2) > -.5; }); } } }
 
 /* a onesie is the cat's own skin, a little larger, without the face, paws and tail. So it bends exactly as the cat does */
+const SHORT = new Set(['raincoat', 'tuxedo', 'kimono']); // coats that end above the knee
 const SUIT = {}, SUIT_IN = new Set(['hips', 'chest', 'neck', 'flU', 'frU', 'hlU', 'hrU', 'flL', 'frL', 'hlL', 'hrL'].map(n => BONE_NAMES.indexOf(n)));
 function suitArea(geo, m) { // which points of the skin the suit covers
   const P = (geo.full || geo.attributes.position).array, SI = geo.attributes.skinIndex.array, SW = geo.attributes.skinWeight.array, n = P.length / 3, ok = new Uint8Array(n);
