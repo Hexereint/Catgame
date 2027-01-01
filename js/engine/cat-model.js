@@ -63,7 +63,8 @@ function shapes(b) {
     add('head', [s * .042, H[1] - .025, H[2] + .01], [s * .045, H[1] - .03, H[2] + .03], .044 * b.cheek, .04 * b.cheek, .03);
     add('head', [s * .014, H[1] - .038, H[2] + .065], [s * .013, H[1] - .04, H[2] + .083 + b.muzzle], .026, .021, .02);
     const e = s > 0 ? 'earL' : 'earR';
-    add(e, [s * .05, H[1] + .05, H[2] - .015], [s * (.062 + b.earOut), H[1] + .072 + b.ear, H[2] - .02], b.earW, .005, .014, [1, 1, .5]);
+    if (b.curl) { add(e, [s * .05, H[1] + .05, H[2] - .012], [s * .072, H[1] + .098, H[2] - .014], b.earW, .024, .014, [1, 1, .55]); add(e, [s * .073, H[1] + .1, H[2] - .018], [s * .05, H[1] + .134, H[2] - .07], .022, .006, .012, [1, 1, .7]); } // up first, then over to the back
+    else add(e, [s * .05, H[1] + .05, H[2] - .015], [s * (.062 + b.earOut), H[1] + .072 + b.ear, H[2] - .02], b.earW, .005, .014, [1, 1, .5]);
     const F = s > 0 ? 'fl' : 'fr', B = s > 0 ? 'hl' : 'hr', x = s * .055;
     add(F + 'U', [s * .05, .41, .17], [x, .22, .19], .068 * g, .037 * g, .035);
     add(F + 'L', [x, .21, .19], [x, .035, .19], .036 * g, .025 * g, .018);
@@ -73,7 +74,8 @@ function shapes(b) {
     add(B + 'F', [x, .05, -.25], [x, -.045, -.222], .025 * g, .024 * g, .014);
     add(B + 'F', [x, -.052, -.215], [x, -.058, -.185], .027 * g, .025 * g, .014);
   }
-  for (let i = 0; i < 6; i++) {
+  if (b.bob != null) { add('t0', [0, .42, -.325], [0, .435, -.345], .05, .034, .035); if (b.bob) { add('t0', [0, .445, -.375], [0, .455, -.395], b.bob * .9, b.bob, .014); for (let i = 0; i < 7; i++) { const a = i * .9, x = Math.sin(a) * .8, y = Math.cos(a) * .8; add('t0', [x * .03, .452 + y * .03, -.392], [x * b.bob * 1.15, .456 + y * b.bob * 1.15, -.415], .024, .008, .012); } } }
+  else for (let i = 0; i < 6; i++) {
     const at = q => b.tailShape ? b.tailShape[q] : b.tail * (b.plume ? .6 + .5 * Math.sin((q + .6) / 6.6 * Math.PI) : 1 - q * .08);
     add('t' + i, [0, .435, -.325 - i * .1], [0, .435, -.425 - i * .1], at(i), at(i + 1), .02);
   }
@@ -213,6 +215,7 @@ function sculpt(b) {
       const m = clamp((face - .085) * 14, 0, 1) * clamp((y - .06) * 7, 0, 1);
       const f = b.smoothBody ? lerp(b.smoothBody, b.fluff, clamp((z - .27) * 14, 0, 1) * clamp((y - .49) * 20, 0, 1)) : b.fluff; // a groomed coat is only full around the face
       d -= f * m * .03 * (noise3(x * 20, y * 12, z * 17) - .3);
+      if (b.wool && y < .655) d -= m * .046 * (noise3(x * 24 + 9, y * 24, z * 24) - .42); // curls stand out as small knobs
     }
     return d;
   };

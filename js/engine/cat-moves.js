@@ -44,7 +44,7 @@ function tailUp(rig) {
 
 /* write a pose onto the skeleton */
 function applyPose(rig, P) {
-  const K = rig.legs || 1; if (K < 1) { const u = clamp((P.hipY - .11) / .29, 0, 1.6); P = { ...P, hipY: P.hipY - (LEG_TOP + .06) * (1 - K) * u, pitch: P.pitch * (P.pitch < -.5 ? .8 : 1) }; for (const n of ['fl', 'fr', 'hl', 'hr']) { P[n + 'z'] = lerp(n[0] === 'f' ? P.hipZ + .44 : P.hipZ, P[n + 'z'], .75); if (P[n + 'y'] > .06) P[n + 'y'] = Math.max(.05, P[n + 'y'] - .16 * u); } }
+  const K = rig.legs || 1; if (K > 1) { const u = clamp((P.hipY - .2) / .2, 0, 1); P = { ...P, hipY: P.hipY + (LEG_TOP + .06) * (K - 1) * u }; } /* long legs lift a standing cat */ if (K < 1) { const u = clamp((P.hipY - .11) / .29, 0, 1.6); P = { ...P, hipY: P.hipY - (LEG_TOP + .06) * (1 - K) * u, pitch: P.pitch * (P.pitch < -.5 ? .8 : 1) }; for (const n of ['fl', 'fr', 'hl', 'hr']) { P[n + 'z'] = lerp(n[0] === 'f' ? P.hipZ + .44 : P.hipZ, P[n + 'z'], .75); if (P[n + 'y'] > .06) P[n + 'y'] = Math.max(.05, P[n + 'y'] - .16 * u); } }
   const B = rig.bone, R = (y, z, a) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)];
   B.pivot.position.y = P.hipY; B.pivot.rotation.z = P.roll;
   B.hips.position.set(P.hipX, 0, P.hipZ);

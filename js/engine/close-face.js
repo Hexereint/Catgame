@@ -22,6 +22,21 @@ const CLOSE_EYES = { // w, h: size in world units. up: how much the outer corner
   singapura: { w: .048, h: .042, up: .18, top: 1.8, low: 1.9, slit: .4, nose: [.015, .011] },
   khao: { w: .043, h: .035, up: .32, top: 1.7, low: 1.8, slit: .3, nose: [.016, .013] },
   toyger: { w: .038, h: .033, up: .16, top: 1.8, low: 1.9, slit: .26, nose: [.021, .014] },
+  mau: { w: .046, h: .039, up: .24, top: 1.8, low: 2, slit: .3, nose: [.016, .012] },
+  bobtail: { w: .044, h: .034, up: .4, top: 1.6, low: 1.7, slit: .3, nose: [.016, .013] },
+  manx: { w: .044, h: .042, up: .12, top: 2, low: 2.2, slit: .38, nose: [.018, .012] },
+  curl: { w: .045, h: .039, up: .24, top: 1.9, low: 1.9, slit: .36, nose: [.016, .012] },
+  cornish: { w: .044, h: .036, up: .34, top: 1.7, low: 1.8, slit: .3, nose: [.014, .012] },
+  selkirk: { w: .047, h: .045, up: 0, top: 2.2, low: 2.3, slit: .44, nose: [.02, .012] },
+  van: { w: .044, h: .038, up: .2, top: 1.8, low: 2, slit: .34, nose: [.018, .012] },
+  chartreux: { w: .045, h: .041, up: .08, top: 2, low: 2.2, slit: .36, nose: [.019, .012] },
+  birman: { w: .044, h: .041, up: .1, top: 2, low: 2.1, slit: .42, nose: [.018, .012] },
+  burmese: { w: .046, h: .042, up: .06, top: 1.9, low: 2.3, slit: .4, nose: [.018, .011] },
+  oriental: { w: .042, h: .03, up: .5, top: 1.5, low: 1.6, slit: .28, nose: [.014, .014] },
+  somali: { w: .045, h: .036, up: .3, top: 1.7, low: 1.7, slit: .28, nose: [.015, .012] },
+  snowshoe: { w: .044, h: .036, up: .24, top: 1.8, low: 1.9, slit: .34, nose: [.017, .012] },
+  savannah: { w: .04, h: .034, up: .28, top: 1.8, low: 1.7, slit: .24, nose: [.021, .015] },
+  lykoi: { w: .046, h: .04, up: .2, top: 1.9, low: 1.9, slit: .2, nose: [.02, .014] },
   mixed: { w: .042, h: .038, up: .14, top: 1.9, low: 2, slit: .32, nose: [.018, .012] }
 };
 const CLOSE = { cell: 80, parts: 3, from: 130, eyeTurn: .2, states: ['open', 'relaxed', 'shut', 'wide'], codes: '.kiedlpsnmtqhrog' }, MID = CLOSE.cell / 2;

@@ -6,11 +6,11 @@
 /* p = where on the body, q = where on the head (larger numbers), v = noise 0 to 1, far = seen from a distance.
    A coat is a few flat colours. The seed places every marking, so the same cat always looks the same. */
 function coatPaint(c, breed) {
-  const { pat, fur, white, seed } = c.coat, r = seeded(seed), F = FURS[fur] || FURS.brown, base = row(F[1]), dark = row(F[2]), pale = row(F[3]), W = row(0xfffaf0), pink = row(pat === 'skin' ? 0xe49a8c : PINK), ox = r() * 60, oy = r() * 60, wave = r() * 6.28, thick = r(), many = r(), wavy = BREED_LIST[breed]?.rules.wavy;
+  const { pat, fur, white, seed } = c.coat, r = seeded(seed), F = FURS[fur] || FURS.brown, base = row(F[1]), dark = row(F[2]), pale = row(F[3]), W = row(0xfffaf0), pink = row(pat === 'skin' ? 0xe49a8c : PINK), ox = r() * 60, oy = r() * 60, wave = r() * 6.28, thick = r(), many = r(), wavy = BREED_LIST[breed]?.rules.wavy, gloves = BREED_LIST[breed]?.rules.gloves;
   const blaze = .01 + r() * .02, whiteTop = .3 + r() * .04, sock = .07 + r() * .08, sockL = r() < .5, split = (r() - .5) * .06;
   /* white fur grows from the belly, the paws and the face */
   const isWhite = (p, q, part) => {
-    if (!white) return false; const wob = noise3(p[0] * 9 + ox, p[1] * 9, p[2] * 9 + oy) * .05;
+    if (gloves) return part === 'foot' || part === 'legL' && p[1] < (p[2] < 0 ? .13 : .075) + Math.abs(p[0]) * .1; if (!white) return false; const wob = noise3(p[0] * 9 + ox, p[1] * 9, p[2] * 9 + oy) * .05;
     if (part === 'head') return white > 1 ? q[2] > .02 && Math.abs(q[0] + split) < blaze + Math.max(0, .03 - q[1]) * (white > 2 ? 1.6 : 1.1) : q[2] > .05 && q[1] < -.035 && Math.abs(q[0]) < .075;
     if (part === 'foot') return true; if (part === 'legL') return p[1] < sock + (white > 1 ? .08 : 0) + (sockL === p[0] > 0 ? .05 : 0); if (part === 'tail' || part === 'ear') return false; if (part === 'legU') return white > 2 && p[1] < .27 + wob;
     return p[1] < whiteTop + (white > 1 ? .03 : -.02) + wob || p[2] > (white > 1 ? .16 : .2) && p[1] < .47 + wob;
@@ -22,8 +22,15 @@ function coatPaint(c, breed) {
     if (part === 'foot') return false; if (part === 'legL' || part === 'legU') return Math.sin(p[1] * (far ? 50 : 66) + wave) > .35;
     if (p[1] > .465 && Math.abs(p[0]) < .02) return true; if (p[1] < .315) return false; const gap = noise3(p[0] * 13 + ox, p[1] * 13, p[2] * 13 + oy) < .2 + many * .12; return !gap && Math.sin(p[2] * stripeN + p[1] * bend + (v - .5) * 2.4 + wave) > cut;
   };
+  /* wavy: 1 a loose wave on the body, 2 tight waves all over, 3 round curls */
+  const waves = (p, part, far) => wavy === 3 ? part !== 'foot' && !(part === 'head' && p[2] > .44) && (k => k < .2 ? 1 : k > .36 && k < .47 ? -1 : 0)(cell3(p[0] * 12 + ox, p[1] * 12 + oy, p[2] * 12)) : !far && (wavy === 2 ? /body|legU|tail/.test(part) && (s => s > .5 ? 1 : s < -.8 ? -1 : 0)(Math.sin(p[2] * 92 + Math.sin(p[1] * 84 + p[0] * 20) * 1.9)) : part === 'body' && Math.sin(p[2] * 70 + Math.sin(p[1] * 60) * 1.6) > .72 ? 1 : 0);
+  const spotty = (p, far) => cell3(p[0] * 11 + ox, p[1] * 11 + oy, p[2] * 9.5) < .33 + many * .05, rest = row(mixHex(F[1], F[3], .4)), deep = row(mixHex(F[1], F[2], .45)), bare = row(0xa88a88), bareDark = row(0x7c6468), capW = .03 + r() * .02, rump = r() < .5 ? .2 + r() * .1 : 9;
   const paints = {
-    solid: (p, q, part, n, v, far) => part === 'tail' && p[2] < -.72 && F[1] !== F[2] && fur !== 'white' ? base : wavy && !far && part === 'body' && Math.sin(p[2] * 70 + Math.sin(p[1] * 60) * 1.6) > .72 ? (fur === 'white' ? dark : pale) : base,
+    spot: (p, q, part, n, v, far) => { if (part === 'ear' || part === 'head') return tabby(p, q, part, v, far) ? dark : part === 'head' && q[1] < -.035 && q[2] > .05 ? pale : base; if (part === 'tail') return p[2] < -.8 || Math.sin(p[2] * 52 + wave) > .4 ? dark : base; if (part === 'foot') return base; if (part === 'legL') return Math.sin(p[1] * 62 + wave) > .45 ? dark : base; if (part === 'body' && p[1] > .47 && Math.abs(p[0]) < .016) return dark; return spotty(p, far) ? dark : part === 'body' && p[1] < .315 ? pale : base; },
+    van: (p, q, part) => { if (part === 'tail') return Math.sin(p[2] * 40 + wave) > .78 ? dark : base; if (part === 'ear') return W; if (part === 'head') return q[1] > .028 && Math.abs(q[0]) > capW * .6 && q[2] < .13 ? base : W; if (part === 'body' && Math.hypot(p[2] + rump, (p[1] - .44) * .9, p[0] - .05) < .06) return base; return W; },
+    roan: (p, q, part, n, v, far) => { if (part === 'ear') return q[1] > .2 ? dark : bareDark; if (part === 'foot') return bareDark; if (part === 'head') { const x = Math.abs(q[0]), face = Math.hypot(x, (q[1] + .02) * .8, q[2] - .15); if (face < .1 || q[1] > -.03 && q[1] < .05 && x < .085 && q[2] > .06) return q[1] < -.02 && Math.abs(q[0]) < .03 ? bareDark : bare; return !far && v > .6 ? pale : base; } const s = noise3(p[0] * 42, p[1] * 16, p[2] * 30); return s > .66 ? pale : s > .56 && !far ? rest : s < .26 ? dark : base; },
+    gloss: (p, q, part, n, v, far) => part === 'foot' || part === 'ear' || part === 'tail' && p[2] < -.6 || part === 'head' && Math.hypot(q[0], q[1] + .02, q[2] - .15) < .085 ? dark : (part === 'body' || part === 'legU') && n[1] > .62 && n[1] < .86 || part === 'tail' && n[1] > .8 ? pale : part === 'body' && p[1] < .33 ? rest : base,
+    solid: (p, q, part, n, v, far) => wavy > 1 ? (k => k > 0 ? fur === 'white' ? dark : rest : k < 0 ? deep : base)(waves(p, part, far)) : part === 'tail' && p[2] < -.72 && F[1] !== F[2] && fur !== 'white' ? base : wavy && waves(p, part, far) ? (fur === 'white' ? dark : pale) : base,
     tabby: (p, q, part, n, v, far) => tabby(p, q, part, v, far) ? dark : part === 'head' && q[1] < -.035 && q[2] > .05 || part === 'body' && p[1] < .315 ? pale : base,
     blotch: (p, q, part, n, v, far) => { if (part !== 'body') return tabby(p, q, part, v, far) ? dark : part === 'head' && q[1] < -.035 && q[2] > .05 ? pale : base; if (p[1] < .315) return pale; const s = noise3(p[0] * 5 + ox, p[1] * 9, p[2] * 7 + oy), a = Math.sin(s * (17 + many * 6) + p[2] * 7); return a > .15 + thick * .2 ? dark : base; },
     rosette: (p, q, part, n, v, far) => { if (part !== 'body' && part !== 'legU') return tabby(p, q, part, v, far) ? dark : part === 'head' && q[1] < -.035 && q[2] > .05 ? pale : base; if (p[1] < .315) return pale; if (p[1] > .46 && Math.abs(p[0]) < .018) return dark; const k = cell3(p[0] * 11 + ox, p[1] * 11 + oy, p[2] * 9); return k < .2 + thick * .05 && !far ? (fur === 'golden' ? row(0xc27834) : row(mixHex(F[1], F[2], .35))) : k < .37 + many * .07 ? dark : base; },
@@ -87,7 +94,7 @@ function buildCat(c, id) {
   const str = typeof c === 'string', key = str ? c : c.breed, b = BREEDS[key], D = bodyNow(key), k = D.legs || 1, uDirt = { value: 0 }, uWet = { value: 0 }, uSway = { value: new THREE.Vector3() }, mat = coatMaterial(id, uDirt, uSway, uWet), bone = {}, list = [], G = dressBody(key, c);
   for (const n of BONE_NAMES) {
     const [x, y0, z, par] = BONES[n], y = k === 1 || n === 'pivot' ? y0 : legY(y0, k), o = bone[n] = new THREE.Bone(); list.push(o);
-    if (par) { const q = BONES[par], qy = k === 1 || par === 'pivot' ? q[1] : legY(q[1], k); o.position.set(x - q[0], y - qy, z - q[2]); bone[par].add(o); } else o.position.set(x, y, z);
+    if (par) { const q = BONES[par], qy = k === 1 || par === 'pivot' ? q[1] : legY(q[1], k); o.position.set(x - q[0], y - qy, (z - q[2]) * (b.bob != null && /^t[1-5]$/.test(n) ? .1 : 1)); /* without a tail, what hangs on one hangs at the rump */ bone[par].add(o); } else o.position.set(x, y, z);
     if (/^t\d|head|neck/.test(n)) o.rotation.order = 'YXZ';
   }
   const mesh = new THREE.SkinnedMesh(G, mat); mesh.add(bone.pivot); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
@@ -97,7 +104,7 @@ function buildCat(c, id) {
   const nose = spot(D.spots[2], 0, { color: col(!str && (c.coat.fur === 'black' || c.coat.fur === 'blue' || c.coat.fur === 'seal') ? 0x4a3a44 : b.nose), nose: true });
   // the mouth from afar: a dark hole with a tongue. Up close it is drawn by close-face.js, from the same lips
   const PP = D.S.position.array, jb = BONES.jaw, zAt = (x, y) => { let z = 0; for (let i = 0; i < D.n; i++) if (D.part[i] === PARTS.indexOf('head') && Math.abs(PP[i * 3] - x) < .011 && Math.abs((k === 1 ? PP[i * 3 + 1] : legBack(PP[i * 3 + 1], k)) - HEAD[1] - y) < .009) z = Math.max(z, PP[i * 3 + 2]); return z || D.spots[3][2] - .01; };
-  const LIP = [[-.025, -.0415], [-.021, -.0465], [-.0125, -.049], [-.005, -.0475], [0, -.044], [.005, -.0475], [.0125, -.049], [.021, -.0465], [.025, -.0415]], lz = LIP.map(([x, y]) => zAt(x, y)); lz.forEach((z, i) => lz[i] = (z + lz[LIP.length - 1 - i]) / 2);
+  const LIP = b.smile ? [[-.031, -.033], [-.026, -.0415], [-.016, -.0485], [-.005, -.0485], [0, -.045], [.005, -.0485], [.016, -.0485], [.026, -.0415], [.031, -.033]] : [[-.025, -.0415], [-.021, -.0465], [-.0125, -.049], [-.005, -.0475], [0, -.044], [.005, -.0475], [.0125, -.049], [.021, -.0465], [.025, -.0415]], lz = LIP.map(([x, y]) => zAt(x, y)); lz.forEach((z, i) => lz[i] = (z + lz[LIP.length - 1 - i]) / 2);
   nose.lips = { head: bone.head, jaw: bone.jaw, up: LIP.map(([x, y], i) => [x, HEAD[1] + y - hb[1], lz[i] - hb[2]]), low: LIP.map(([x], i) => [x * .82, HEAD[1] - .036 - .009 * (1 - (x / .025) ** 2) - jb[1], lz[i] - jb[2]]) };
   const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), dataMaterial(row(0x7a2c38), id)), tongue = new THREE.Mesh(mouth.geometry, dataMaterial(row(0xe08488), id)); tongue.position.set(0, -.45, .35); tongue.scale.set(.62, .4, .8); mouth.add(tongue); bone.head.add(mouth); mouth.visible = false;
   const group = new THREE.Group(); group.add(mesh); 
