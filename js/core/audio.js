@@ -1,5 +1,5 @@
 /* Music and cat samples share the existing phone gesture and Sound setting. Everything goes through one of three groups, each with its own slider. */
-let group = null, into = null; const VOICES = ['meow', 'trill', 'hiss', 'growl', 'sneeze', 'snore', 'purr'];
+let group = null, into = null; const VOICES = ['meow', 'trill', 'hiss', 'growl', 'sneeze', 'snore', 'purr', 'hack', 'retch'];
 function mix() { if (!group) return; const s = typeof G !== 'undefined' && G ? G.set : {}; for (const [k, v] of [['music', s.music], ['voice', s.voice], ['fx', s.fx]]) group[k].gain.setTargetAtTime(((v ?? 100) / 100) ** 2, ac.currentTime, .03); }
 let music = null, loadingMusic = null, theme = 'cafe';
 const enemyVoices = {
@@ -26,6 +26,8 @@ function screenAudio(screen, arg) {
   const hunt = screen === 'hunt';
   const stage = hunt && (arg?.result?.stage || G.run?.stage);
   theme = hunt ? ({ street: 'street', alley: 'bandit', sewers: 'sewers', pond: 'park', woods: 'park', lawn: 'park' }[stage] || 'street')
+    : screen === 'show' ? (arg?.practice ? 'groom' : 'contest')
+    : screen === 'room' && arg?.id === 'groom' ? 'groom'
     : screen === 'alley' ? 'alley'
     : screen === 'town' || screen === 'huntmenu' || (screen === 'room' && arg?.id !== 'cafe') ? 'town' : 'cafe';
   nextCall = 0;
@@ -54,12 +56,12 @@ const voices = {
   RagdollCry: [660, 720, 730, 740, 780]
 };
 const audioEnabled = () => !document.hidden && (typeof G === 'undefined' || !G || G.set.sound);
-// Moonlit park: 16 bars at 120 bpm. Render once, then use the normal music
+// Render each instrumental once, then use the normal music
 // loop and crossfade. Wrap note tails so the downbeat has no hard cut.
-let parkBuffer;
-function parkMusic() {
-  if (parkBuffer) return parkBuffer;
-  const hz = 24000, buffer = ac.createBuffer(1, 32 * hz, hz), out = buffer.getChannelData(0);
+const musicLoops = new Map();
+function scoredLoop(name, beats, bpm, arrange) {
+  if (musicLoops.has(name)) return musicLoops.get(name);
+  const hz = 24000, buffer = ac.createBuffer(1, Math.round(beats * 60 * hz / bpm), hz), out = buffer.getChannelData(0);
   const wave = (pitch, voice) => {
     const f = 440 * 2 ** ((pitch - 69) / 12), step = Math.PI * 2 * f / hz;
     const a = new Float32Array(hz * [1, .65, .4, .14, .35][voice]);
@@ -81,9 +83,14 @@ function parkMusic() {
   function play(beat, pitch, voice, level) {
     const key = voice * 128 + pitch;
     if (!notes.has(key)) notes.set(key, wave(pitch, voice));
-    const a = notes.get(key), start = Math.round(beat * hz / 2);
+    const a = notes.get(key), start = Math.round(beat * hz * 60 / bpm);
     for (let i = 0; i < a.length; i++) out[(start + i) % out.length] += level * a[i];
   }
+  arrange(play);
+  musicLoops.set(name, buffer);
+  return buffer;
+}
+function arrangePark(play) {
   // Root, three upper voices, then the melody in swung eighths. Zero is a rest.
   const bars = [
     [41,57,60,64, 72,0,69,72,76,0,74,0],
@@ -116,10 +123,59 @@ function parkMusic() {
       if (i % 4 === 2) play(at, 80, 3, .085);
     });
   });
-  return parkBuffer = buffer;
+}
+// A three-beat show-ring march. The second pass answers the first up high.
+function arrangeContest(play) {
+  const bars = [
+    [46,62,65,70, 74,77,82,0,81,77], [41,60,65,69, 72,0,69,72,77,0],
+    [43,58,62,67, 79,0,77,74,70,0], [38,60,66,69, 69,72,78,0,81,0],
+    [39,58,63,67, 79,75,70,0,67,70], [46,62,65,70, 74,0,77,0,82,0],
+    [41,60,63,69, 81,79,75,72,69,0], [46,62,65,70, 70,0,0,0,65,69]
+  ];
+  for (let i = 0; i < 16; i++) {
+    const [root, a, b, c, ...line] = bars[i % 8], t = i * 3;
+    play(t, root, 1, .23);
+    play(t, 35, 4, .13);
+    for (const beat of [1, 2]) {
+      for (const p of [a,b,c]) play(t + beat, p, 2, .087);
+      play(t + beat, 80, 3, .058);
+    }
+    if (i === 15) line.splice(0, 6, 82,0,77,74,72,0);
+    line.forEach((p, j) => {
+      if (!p) return;
+      play(t + j / 2, p, 0, .23);
+      if (i >= 8) play(t + j / 2, p - 12, 2, .115);
+    });
+    if (i >= 8 && i % 2 === 0) play(t + 2.5, root + 7, 1, .11);
+  }
+}
+
+// Slow salon groove with staggered plucks and short, answering phrases.
+function arrangeGroom(play) {
+  const harmony = [[38,57,61,66],[42,57,61,64],[43,59,62,66],[45,59,61,64],
+    [47,57,62,66],[40,55,59,62],[43,57,59,62],[45,55,61,64]];
+  const lines = [[69,0,73,76,0,73],[0,69,68,0,66,0],[71,0,74,78,0,76],[73,0,0,71,69,0],
+    [66,69,0,74,0,73],[71,0,67,0,66,0],[62,66,69,0,71,0],[73,0,71,69,0,64],
+    [78,0,76,73,0,69],[68,0,73,0,76,0],[74,71,0,69,0,66],[64,0,69,71,0,73],
+    [74,0,78,81,0,78],[79,0,76,71,0,67],[69,71,74,0,71,0],[69,0,64,0,61,0]];
+  lines.forEach((line, i) => {
+    const t = i * 4, [root, a,b,c] = harmony[i % 8];
+    play(t, root, 1, .18);
+    play(t + 2.5, root + 7, 1, .125);
+    [a,b,c,b,a,c].forEach((p,j) => play(t + .52 + j * .5, p, 2, .115));
+    line.forEach((p,j) => {
+      if (!p) return;
+      const at = t + [0,.56,1.5,2,2.56,3.5][j];
+      play(at, p, 0, .195);
+      play(at + .75, p, 0, .033);
+    });
+    for (const at of [1,3]) play(t + at, 80, 3, .042);
+  });
 }
 async function loadClip(name) {
-  if (name === 'park') return parkMusic();
+  if (name === 'park') return scoredLoop(name, 64, 120, arrangePark);
+  if (name === 'contest') return scoredLoop(name, 48, 120, arrangeContest);
+  if (name === 'groom') return scoredLoop(name, 64, 96, arrangeGroom);
   const response = await fetch('assets/audio/' + name + '.mp3');
   if (!response.ok) throw new Error(name);
   return ac.decodeAudioData(await response.arrayBuffer());
@@ -160,9 +216,29 @@ function syncAudio() {
 }
 document.addEventListener('visibilitychange', syncAudio);
 
+// Home recordings carry the unmodified breed pitch as the voice key.
+// Sample, peak pitch ratio, release pitch ratio. Age affects the starting pitch.
+const catContours = {
+  670: ['RagdollCry', 1.14, 0.94], // mau
+  680: ['Sad', 1.08, 1.16], // bobtail
+  541: ['BritishShorthair', 1.05, 0.87], // manx
+  650: ['Ragdoll', 1.16, 1.04], // curl
+  750: ['RagdollCry', 1.19, 0.96], // cornish
+  481: ['BritishShorthair', 0.94, 0.83], // selkirk
+  601: ['Angry', 1.08, 0.91], // van
+  520: ['Ragdoll', 0.98, 0.86], // chartreux
+  539: ['Sad', 1.12, 0.98], // birman
+  621: ['BritishShorthair', 1.19, 0.91], // burmese
+  781: ['Angry', 1.1, 1.2], // oriental
+  671: ['Ragdoll', 1.2, 0.9], // somali
+  691: ['Sad', 1.05, 1.1], // snowshoe
+  561: ['Angry', 0.95, 0.8], // savannah
+  500: ['RagdollCry', 0.91, 0.77], // lykoi
+};
 // Keep the breed's reference pitch separate from age and expressive pitch bends.
 async function catCall(pitch, base, trill, fallback) {
-  const name = Object.keys(voices).find(key => voices[key].includes(base)) || 'Ragdoll';
+  const contour = catContours[base];
+  const name = contour?.[0] || Object.keys(voices).find(key => voices[key].includes(base)) || 'Ragdoll';
   const buffer = await calls.get(name);
   if (!audioEnabled() || ac.state !== 'running') return;
   if (!buffer) return fallback();
@@ -170,7 +246,12 @@ async function catCall(pitch, base, trill, fallback) {
   source.buffer = buffer;
   const t = ac.currentTime, rate = Math.min(1.85, Math.max(.62, pitch / 600));
   source.playbackRate.setValueAtTime(rate, t);
-  if (trill) {
+  if (contour) {
+    const span = Math.min(.42, buffer.duration * .72 / rate);
+    const bend = trill ? 1.13 : 1;
+    source.playbackRate.linearRampToValueAtTime(rate * contour[1] * bend, t + span * .38);
+    source.playbackRate.linearRampToValueAtTime(rate * contour[2], t + span);
+  } else if (trill) {
     source.playbackRate.linearRampToValueAtTime(rate * 1.35, t + .15);
     source.playbackRate.linearRampToValueAtTime(rate * 1.12, t + .25);
   }
@@ -188,13 +269,100 @@ addEventListener('pointerdown', audio, { capture: true }); addEventListener('key
 const rnd = (a, b) => a + Math.random() * (b - a);
 function tone(f, d, o = {}) { const t = ac.currentTime + (o.at || 0), g = ac.createGain(), s = ac.createOscillator(); s.type = o.type || 'triangle'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(o.v || .1, t + .012); g.gain.exponentialRampToValueAtTime(.0004, t + d); s.connect(g).connect(into); s.start(t); s.stop(t + d + .02); }
 function noise(d, f, o = {}) { const t = ac.currentTime + (o.at || 0), n = ac.createBufferSource(), bf = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), q = bf.getChannelData(0); for (let i = 0; i < q.length; i++) { const u = i / q.length; q[i] = (Math.random() * 2 - 1) * (o.beat ? Math.pow(1 - (u * d * o.beat % 1), 6) : Math.sin(Math.pow(u, .5) * Math.PI)); } const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = o.high ? 'highpass' : 'bandpass'; b.frequency.value = f; g.gain.value = o.v || .1; n.buffer = bf; n.connect(b).connect(g).connect(into); n.start(t); }
+// Short, event-driven Foley. Limit repeat hits when several toys collide.
+const TOY_HIT_CUES = {
+  mouse: 'toySqueak', robo: 'toyMotor', ball: 'toyBall', spring: 'toyBoing',
+  feather: 'toyFeather', yarn: 'toyKick', kicker: 'toyKick', paperbag: 'paperRustle',
+  treatball: 'kibbleDrop', balltower: 'towerRoll', flopfish: 'fishFlop', cucumber: 'toyBall'
+};
+const roomCues = {
+  brushFur: ['brushing', .21, () => {
+    noise(.23, 2450, { beat: 29, v: .16 }); noise(.19, 800, { at: .035, v: .08 });
+  }],
+  suds: ['squish', .22, () => {
+    noise(.25, 1250, { v: .115 });
+    for (const at of [.02,.1,.16]) tone(rnd(340,550), .069, { at, to: rnd(750,1020), type: 'sine', v: .033 });
+  }],
+  shampoo: ['glug glug', .32, () => {
+    for (const at of [0,.135]) tone(215,.14,{ at, to: 440, v: .09, type:'sine' });
+    noise(.18,700,{ at:.12, v:.12 });
+  }],
+  blowDry: ['dryer', .39, () => {
+    noise(.56, 1250, { v: .12 }); noise(.55, 3600, { v: .048 });
+    tone(295,.52,{ to: 355, v:.033, type:'sine' });
+  }],
+  polishCoat: ['buff buff', .26, () => {
+    for (const at of [0,.12]) noise(.11,1750,{at,v:.08});
+    tone(1350,.18,{at:.19,to:1600,v:.026,type:'sine'});
+  }],
+  snip: ['snip', .09, () => {
+    noise(.05,4300,{v:.19}); tone(1900,.055,{to:920,v:.058});
+    noise(.04,2700,{at:.07,v:.11});
+  }],
+  applause: ['applause', 1, () => {
+    noise(1.32,1550,{v:.08});
+    for (let i=0;i<21;i++) noise(.07, rnd(850,2400), { at:i*.053+rnd(0,.04),v:rnd(.09,.19) });
+  }],
+  ribbonWin: ['fanfare', .9, () => {
+    [62,66,69,74].forEach((p,i) => tone(440*2**((p-69)/12),.42,{at:i*.118,v:.092}));
+  }],
+  retch: ['hurk!', .45, f => {
+    const p = Math.max(140, Math.min(320, f*.34));
+    noise(.31,580,{v:.24,beat:18}); noise(.25,1100,{v:.1,at:.08});
+    tone(p,.29,{to:88,v:.096,type:'sawtooth'}); tone(p*1.5,.18,{at:.09,to:170,v:.05});
+  }],
+  furDrop: ['wet plop', .3, () => {
+    noise(.12,580,{at:.29,v:.24}); tone(225,.115,{at:.29,to:69,v:.115,type:'sine'});
+    tone(320,.065,{at:.37,to:145,v:.042});
+  }],
+  paperRustle: ['crinkle', .17, () => {
+    noise(.18,3200,{v:.148,beat:34}); noise(.12,1350,{at:.05,v:.08});
+  }],
+  towerRoll: ['rolling balls', .22, () => {
+    for (let i=0;i<5;i++) tone(590-i*47,.085,{at:.055*i+.012*i*i,v:.062-i*.009});
+    noise(.39,770,{beat:23,v:.09});
+  }],
+  kibbleDrop: ['kibble rattles', .18, () => {
+    for (let i=0;i<4;i++) { const at=i*.049; noise(.048,1800,{at,v:.12}); tone(rnd(430,790),.055,{at,to:260,v:.044}); }
+  }],
+  bubblePop: ['pop', .066, () => tone(rnd(360,600),.081,{to:1450,type:'sine',v:.085})],
+  bubblesOut: ['blowing bubbles', .38, () => noise(.28,2100,{v:.07,beat:12})],
+  fishFlop: ['flap', .14, () => {
+    noise(.095,850,{v:.17}); tone(245,.09,{to:105,v:.065}); noise(.056,1300,{at:.104,v:.11});
+  }],
+  toySqueak: ['squeak', .31, () => {
+    tone(960,.092,{to:1630,v:.056}); tone(1610,.103,{at:.068,to:810,v:.046});
+  }],
+  toyMotor: ['whirr', .64, () => {
+    noise(.32,880,{v:.08,beat:35}); tone(220,.31,{to:430,type:'triangle',v:.044});
+  }],
+  toyBoing: ['sproing', .19, () => tone(635,.22,{to:155,v:.082})],
+  toyBall: ['bonk', .13, () => tone(315,.115,{to:137,v:.077,type:'sine'})],
+  toyFeather: ['flutter', .18, () => noise(.16,3100,{v:.11,beat:19})],
+  toyKick: ['puff', .15, () => { noise(.11,520,{v:.16}); tone(120,.09,{to:71,v:.059}); }],
+  laserDot: ['blip', .23, () => tone(980,.09,{to:450,v:.044,type:'sine'})],
+  startle: ['boing!', .45, () => tone(225,.18,{to:980,v:.069})],
+  skitter: ['pattering paws', .2, () => {
+    for(const at of [0,.067,.13]) noise(.062,780,{at,v:.12});
+  }]
+};
+const cueUntil = new Map();
 function sound(kind, f = 1, base = f) {
+  const cue = roomCues[kind];
+  if (cue) {
+    if ((cueUntil.get(kind) || 0) > performance.now()) return;
+    cueUntil.set(kind, performance.now() + 1000 * cue[1]);
+    caption(cue[0]);
+    if (!ac || ac.state !== 'running' || !audioEnabled()) return;
+    into = VOICES.includes(kind) ? group.voice : group.fx;
+    return cue[2](f);
+  }
   if (APP.name !== 'hunt' || !BUSY_HUNT.includes(kind)) caption(CAPS[kind]);
   if (!ac || ac.state !== 'running' || (typeof G !== 'undefined' && G && !G.set.sound)) return;
   into = VOICES.includes(kind) ? group.voice : group.fx;
   const t = ac.currentTime, S = {
     meow() { const p = f > 20 ? f : 600, o = ac.createOscillator(), b = ac.createBiquadFilter(), g = ac.createGain(), d = rnd(.4, .7), up = rnd(1.05, 1.25); o.type = 'sawtooth'; b.type = 'bandpass'; b.Q.value = 2.5; o.frequency.setValueAtTime(p * .75, t); o.frequency.linearRampToValueAtTime(p * up, t + d * .3); o.frequency.linearRampToValueAtTime(p * .62, t + d); b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(2100, t + d * .35); b.frequency.linearRampToValueAtTime(700, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.12, t + .07); g.gain.linearRampToValueAtTime(0, t + d); o.connect(b).connect(g).connect(group.voice); o.start(t); o.stop(t + d); },
-    trill() { for (let i = 0; i < 5; i++) tone((f > 20 ? f : 600) * (.9 + i * .06), .07, { at: i * .055, v: .05, type: 'sawtooth' }); }, hiss: () => noise(.75, 3200, { high: 1, v: .07 }), growl() { for (let i = 0; i < 9; i++) tone(rnd(80, 100), .07, { at: i * .06, v: .06, type: 'sawtooth' }); }, hack() { noise(.08, 850, { v: .15 }); tone(190, .11, { to: 115, v: .06, type: 'sawtooth' }); }, sneeze() { noise(.09, 1500, { v: .1 }); noise(.16, 2600, { v: .16, at: .16 }); }, snore() { noise(.5, 240, { v: .05 }); },
+    trill() { for (let i = 0; i < 5; i++) tone((f > 20 ? f : 600) * (.9 + i * .06), .07, { at: i * .055, v: .05, type: 'sawtooth' }); }, hiss: () => noise(.75, 3200, { high: 1, v: .07 }), growl() { for (let i = 0; i < 9; i++) tone(rnd(80, 100), .07, { at: i * .06, v: .06, type: 'sawtooth' }); }, hack() { noise(.16, 850, { v: .18, beat: 24 }); tone(f > 20 ? f * .36 : 190, .15, { to: 115, v: .06, type: 'sawtooth' }); }, sneeze() { noise(.09, 1500, { v: .1 }); noise(.16, 2600, { v: .16, at: .16 }); }, snore() { noise(.5, 240, { v: .05 }); },
     swish: () => noise(.16, 2400), scratch: () => noise(.16, 3300), pat: () => noise(.14, 320, { v: .2 }), crunch: () => noise(.5, 1700, { beat: 6 }), lap: () => noise(.5, 700, { beat: 5 }), pour: () => noise(.8, 2600, { beat: 9 }), splash() { noise(.5, 900, { v: .2 }); tone(500, .3, { to: 160, v: .05 }); }, spray: () => noise(.35, 4200, { high: 1, v: .06 }), wipe: () => noise(.22, 1100, { v: .06 }),
     clink() { tone(1850, .22, { v: .05 }); tone(2930, .2, { v: .03 }); }, thud: () => tone(120, .13, { to: 60, v: .25, type: 'sine' }), step: () => noise(.05, 300, { v: .05 }), knock() { for (let i = 0; i < 3; i++) tone(170, .08, { at: i * .16, to: 90, v: .16 }); }, door() { noise(.12, 500, { v: .1 }); tone(1300, .5, { at: .1, v: .04 }); tone(1750, .5, { at: .22, v: .04 }); },
     // Park boss actions use the FX bus, independent of cat voice volume.

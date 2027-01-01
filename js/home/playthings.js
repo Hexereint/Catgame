@@ -41,6 +41,7 @@ function laserTick(dt, guest) {
 }
 /* a strike at the light. It is a game for the cat, but one that gets old when the dot does not move, and an unwatched pointer does not raise a happy cat by itself */
 function caught(a, left) {
+  if (a.r === H.shown) H.sound('laserDot');
   a.dotN = (a.dotN || 0) + 1; if (!(a.dotLove > H.time)) { a.dotLove = H.time + 25; mark(a.save, 'play', G.last); a.save.love = Math.min(100, a.save.love + 5); H.fx('heart', a); GUIDE.hit('play'); H.refresh?.(); }
   if (left && a.dotN >= LASER.hits + Math.round(a.mood.playful * 3)) { a.dotN = 0; a.dotRest = H.time + rnd(...LASER.bored); H.told(`${a.name} has had enough of the dot`, 40); }
 }
@@ -66,7 +67,7 @@ const ROBO = { circle: 1.05, patrol: .95 }, roboOut = () => H.items?.list.find(b
 function roboTick(dt) {
   const b = roboOut(); if (!b || b.r !== H.shown) return; b.runs = !b.held && !(b.stun > 0) && b.p.y < b.h.y + .05; const key = b.g.userData.key; if (key && b.runs) key.rotation.y += dt * 5; if (b.held) { b.way = b.ring = null; b.stun = .5; return; } if (b.asleep && b.p.y > b.h.y + .02 && b.p.y < .3) H.items.wake(b); if (b.stun > 0) { b.stun -= dt; b.way = b.ring = null; return; } if (!b.runs) return;
   const r = b.r, free = (x, z) => openAt(r, ...sqAt(r, x, z)) && onFloor(r, x, z, .14); b.yaw ??= rnd(0, 6); if (b.mode !== G.robo) { b.mode = G.robo; b.way = b.ring = null; } b.wait = (b.wait || 0) - dt; let v = 0;
-  const ahead = H.cats.some(c => c.r === r && !c.gone && c.spot == null && Math.hypot(c.x - b.p.x - Math.sin(b.yaw) * .3, c.z - b.p.z - Math.cos(b.yaw) * .3) < .3); if (ahead && b.wait <= 0) { b.wait = .7; b.ring = b.way = null; b.back = .7; b.yawTo = b.yaw + (Math.random() < .5 ? 2 : -2); }
+  const ahead = H.cats.some(c => c.r === r && !c.gone && c.spot == null && Math.hypot(c.x - b.p.x - Math.sin(b.yaw) * .3, c.z - b.p.z - Math.cos(b.yaw) * .3) < .3); if (ahead && b.wait <= 0) { H.sound('toyMotor'); b.wait = .7; b.ring = b.way = null; b.back = .7; b.yawTo = b.yaw + (Math.random() < .5 ? 2 : -2); }
   if (b.back > 0) { b.back -= dt; b.yaw += clamp(angle(b.yaw, b.yawTo), -dt * 5, dt * 5); v = b.back < .35 ? .5 : 0; }
   else if (G.robo === 'circle' && !b.way) {
     if (!b.ring) for (const R of [.8, .62, .46]) for (const s of [1, -1]) { if (b.ring) break; const x = b.p.x + Math.cos(b.yaw) * R * s, z = b.p.z - Math.sin(b.yaw) * R * s; if (Array.from({ length: 12 }, (_, i) => i * .5236).every(a => free(x + Math.cos(a) * R, z + Math.sin(a) * R))) b.ring = { x, z, R, s }; }
@@ -90,7 +91,7 @@ Object.assign(STEPS, {
   /* hck, hck, hck. Low, with the neck stretched out, and then something comes up */
   hack(c, s) {
     const t = c.t, k = t < .5 ? 0 : t < 3 ? Math.max(0, Math.sin((t - .5) * 7.5)) : 0, T = pose({ ...POSE.crouch, hipY: .3, pitch: .1, neck: .75 - k * .3, head: .5 - k * .35, ear: .7, eye: .3, tail: -.4 }); T.hipX = k * .015; T.spine = -.1 + k * .35; const n = Math.floor((t - .5) * 7.5 / 6.2832);
-    if (t > .5 && t < 3 && n !== c.fired - 1) { c.fired = n + 1; if (c.world.shown === c.r) c.world.sound('hack'); c.mouthT = .28; c.wideT = .5; } if (t > 3 && !s.out) { s.out = 1; c.mouthT = .5; c.wideT = .9; c.world.sound('hack'); s.hit?.(); } if (t > 3) { T.neck = 1; T.head = .7; } return [T, 18, t > 3.9];
+    if (t > .5 && t < 3 && n !== c.fired - 1) { c.fired = n + 1; if (c.world.shown === c.r) c.world.sound('hack', c.voice); c.mouthT = .28; c.wideT = .5; } if (t > 3 && !s.out) { s.out = 1; c.mouthT = .5; c.wideT = .9; if (c.world.shown === c.r) c.world.sound('retch', c.voice); s.hit?.(); } if (t > 3) { T.neck = 1; T.head = .7; } return [T, 18, t > 3.9];
   }
 });
 
@@ -103,7 +104,7 @@ Object.assign(IDEAS, {
   crave: (c, w) => { w.told(`${c.name} begs for catnip. The vet can help it stop`, 90); return [{ n: 'go', ...w.front(c), r: .25 }, { n: 'face', yaw: YAW_TO_YOU }, { n: 'beg', d: 3.6 }, { n: 'meow', d: 2 }, { n: 'sit', d: 3, look: 1 }]; }
 });
 H.fluffDown = (a, k) => {
-  const c = a.save, s = k === 'ball' ? .46 : -.3; let x = a.x + Math.sin(a.yaw) * s, z = a.z + Math.cos(a.yaw) * s; if (!onFloor(a.r, x, z, .15) || !openAt(a.r, ...sqAt(a.r, x, z))) { x = a.x; z = a.z; } c.due = null; const q = dropFluff(c, k, G.last, { x: x / SQ + ROOMSIZE[a.r].w / 2, z: z / SQ + ROOMSIZE[a.r].d / 2 }); if (!q) return; H.messChanged(); H.told(k === 'ball' ? `${a.name} coughed up a furball. Rub it away with the Hand` : `${a.name} left a tuft of hair behind`, k === 'ball' ? 0 : 60);
+  const c = a.save, s = k === 'ball' ? .46 : -.3; let x = a.x + Math.sin(a.yaw) * s, z = a.z + Math.cos(a.yaw) * s; if (!onFloor(a.r, x, z, .15) || !openAt(a.r, ...sqAt(a.r, x, z))) { x = a.x; z = a.z; } c.due = null; const q = dropFluff(c, k, G.last, { x: x / SQ + ROOMSIZE[a.r].w / 2, z: z / SQ + ROOMSIZE[a.r].d / 2 }); if (!q) return; if (k === 'ball' && a.r === H.shown) H.sound('furDrop'); H.messChanged(); H.told(k === 'ball' ? `${a.name} coughed up a furball. Rub it away with the Hand` : `${a.name} left a tuft of hair behind`, k === 'ball' ? 0 : 60);
 };
 /* a tuft is a flat swirl of loose hairs, a furball a wet little sausage. Both have the colour of the cat */
 function drawFluff(B) {
@@ -128,7 +129,7 @@ const canCome = a => a.r === H.shown && a.rig && !a.gone && !a.busy && !['timeou
 function dropNip(p, done) {
   const home = H.cats.filter(a => a.r === H.shown && a.rig && !a.gone && !a.save.out), l = home.filter(a => nipWants(a.save)); if (!(G.nip > 0)) return HOME.say('No catnip left.');
   if (!l.length) { const rest = home.filter(a => nipAsk(a.save) === 'rest').map(a => a.save.nip + CATNIP.rest); return HOME.say(rest.length ? `They had some a short while ago. Wait ${until(Math.min(...rest))}.` : 'No cat here cares for catnip right now.'); }
-  const q = openAt(0, ...sqAt(0, p.x, p.z)) ? { x: p.x, z: p.z } : beside(0, p.x, p.z); if (!q) return HOME.say('There is no room for it here.'); G.nip--; const N = { ...q, left: NIP_SHARE, had: [], to: H.time + 180, next: 0 }; (H.nips ||= []).push(N); H.dirtChanged(); H.sound('pour'); for (let i = 0; i < 3; i++) H.spark('nipbit', new THREE.Vector3(q.x + (i - 1) * .12, .15, q.z), { life: .7, vy: .2, vx: (i - 1) * .2 });
+  const q = openAt(0, ...sqAt(0, p.x, p.z)) ? { x: p.x, z: p.z } : beside(0, p.x, p.z); if (!q) return HOME.say('There is no room for it here.'); G.nip--; const N = { ...q, left: NIP_SHARE, had: [], to: H.time + 180, next: 0 }; (H.nips ||= []).push(N); H.dirtChanged(); H.sound('paperRustle'); for (let i = 0; i < 3; i++) H.spark('nipbit', new THREE.Vector3(q.x + (i - 1) * .12, .15, q.z), { life: .7, vy: .2, vx: (i - 1) * .2 });
   const come = callNip(N); HOME.say(come.length ? `${come.slice(0, 2).map(a => numbered(a.save)).join(' and ')} ${come.length > 1 ? 'come' : 'comes'} over.` : 'It waits on the floor for a cat that likes it.'); saveGame(); done?.();
 }
 /* who comes: hooked cats first and at a run, then whoever is awake and close. A sleeping cat only wakes up when nobody else wants it */

@@ -36,7 +36,7 @@ Object.assign(STEPS, {
     const w = c.world, here = w.shown === c.r; if (s.L && s.v !== walkV) { c.plan = []; return [POSE.stand, 12, true]; } // somebody moved the furniture
     if (!s.L) { s.v = walkV; const v0 = carried(c); s.L = dashLine(c, s.via, v0, s.end ?? 2.5); if (!s.L) return [POSE.stand, 12, true]; s.at = 0; s.go = v0 > 1 ? 0 : .34; s.pos = { i: 0 }; s.lead = { i: 0 }; }
     const L = s.L, len = L[L.length - 1].d; if (s.go > 0) { /* the paws are faster than the cat */
-      s.go -= dt; c.ph += dt * 5.5; c.yaw += clamp(angle(c.yaw, pointOn(L, .3).yaw), -dt * 16, dt * 16); const T = gallop(c.ph, .6); T.hipY -= .07; T.pitch = .12; if (Math.floor(s.go * 14) !== c.fired) { c.fired = Math.floor(s.go * 14); w.fx('dust', c); if (here && c.fired % 2) w.sound('scratch'); } return [T, 34, false];
+      s.go -= dt; c.ph += dt * 5.5; c.yaw += clamp(angle(c.yaw, pointOn(L, .3).yaw), -dt * 16, dt * 16); const T = gallop(c.ph, .6); T.hipY -= .07; T.pitch = .12; if (Math.floor(s.go * 14) !== c.fired) { c.fired = Math.floor(s.go * 14); w.fx('dust', c); if (here && c.fired % 2) w.sound('skitter'); } return [T, 34, false];
     }
     const top = zoomSpeed(c), P = pointOn(L, s.at, s.pos), v = Math.max(P.v, s.hop ? Math.min(top, 3.6) : 1.2); s.at = Math.min(len, s.at + v * dt); const Q = pointOn(L, s.at, s.pos); c.x = Q.x; c.z = Q.z; keepUp(c, v);
     /* the body turns before the line does, so it drifts around a corner */
