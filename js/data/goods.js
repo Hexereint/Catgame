@@ -47,7 +47,7 @@ const WASHES = {
 const LEVELS = ['', 'Basic', 'Good', 'Premium', 'Luxury'];
 const PIECES_FOR_CATS = {
   litterpan: [90, 'A simple plastic tray.', 'litter', 1], litterrim: [130, 'High sides, so less lands on the floor.', 'litter', 1], litter2: [150, 'Solid wood, easy to scoop.', 'litter', 2], litterround: [240, 'Round, with no corners to scrub.', 'litter', 2], litterhood: [320, 'A lid keeps the smell in.', 'litter', 2], litterplant: [420, 'Looks like a plant pot. Nobody will know.', 'litter', 2],
-  litterhouse: [750, 'A little house with a front door.', 'litter', 3], litterchest: [850, 'A side table with a secret.', 'litter', 3], litteregg: [980, 'A smooth pod that is quick to clean.', 'litter', 3], litterrake: [1700, 'Rakes itself after every visit.', 'litter', 4], litterglobe: [2600, 'Turns and cleans itself. Hums a little.', 'litter', 4],
+  litterhouse: [750, 'A little house with a front door.', 'litter', 3], litterchest: [850, 'A side table with a secret.', 'litter', 3], litteregg: [980, 'A smooth pod that is quick to clean.', 'litter', 3], litterrake: [1700, 'Rakes the poop away. Just top up the litter.', 'litter', 4], litterglobe: [2600, 'Turns to clean itself. Just top up the litter.', 'litter', 4],
   bedmat: [150, 'A quilted mat to curl up on.', 'bed', 1], bed: [250, 'Cats sleep in it.', 'bed', 1], bedbasket: [320, 'A wicker basket with a cushion.', 'bed', 1], beddonut: [480, 'A soft ring to rest a chin on.', 'bed', 2], bedpaw: [560, 'A cushion shaped like a paw.', 'bed', 2], bedsofa: [720, 'A sofa, but for the cat.', 'bed', 2],
   bedcave: [1000, 'A felt cave. Dark, warm and quiet.', 'bed', 3], bedtent: [1150, 'A little tent with a flag.', 'bed', 3], bedshell: [1350, 'An open shell. The pearl is the cat.', 'bed', 3], bedmoon: [2400, 'A crescent moon that cradles a cat.', 'bed', 4], bedcanopy: [3200, 'Four posts and a canopy, for royalty.', 'bed', 4],
   treestump: [450, 'Two stumps to hop on.', 'tree', 1], tree: [600, 'Cats climb it and nap on top.', 'tree', 1], treestep: [780, 'Three steps, one higher than the other.', 'tree', 2], treearch: [860, 'An arch to scratch and sit on.', 'tree', 2], treecactus: [950, 'A cactus without the prickles.', 'tree', 2],
@@ -71,13 +71,14 @@ const PIECES_FOR_CATS = {
 const CAT_KINDS = { litter: 'Litter boxes', bed: 'Beds', tree: 'Cat trees', tower: 'Cat towers', post: 'Scratching posts', tunnel: 'Tunnels', hammock: 'Hammocks', bowl: 'Food bowls', water: 'Water', feeder: 'Feeders', bath: 'Baths', dryer: 'Dryers', cage: 'Time out cages' };
 const kindIs = k => PIECES_FOR_CATS[k]?.[2] || (/^litter/.test(k) ? 'litter' : ''), levelIs = k => PIECES_FOR_CATS[k]?.[3] || (k === 'litter' ? 1 : 0);
 /* by level: how many visits a litter box is good for, how many packs a feeder holds (whatever the size of the house), how often a cat picks it, how much love a stay is worth, and how many days it takes one cat to cover it in fur */
-const LITTER_FOR = [5, 5, 8, 12, 18], FEEDER_FOR = [12, 12, 24, 48, 96], PICKED = [1, 1.4, 2.4, 4, 7], JOY = [0, 1, 2.2, 3.6, 5.5], FUR_AFTER = [0, 6, 12, 21, 40], SHEDS = ['bed', 'tree', 'tower', 'hammock', 'tunnel'];
+const LITTER_FOR = [5, 5, 7, 9, 12], FEEDER_FOR = [12, 12, 24, 48, 96], PICKED = [1, 1.4, 2.4, 4, 7], JOY = [0, 1, 2.2, 3.6, 5.5], FUR_AFTER = [0, 6, 12, 21, 40], SHEDS = ['bed', 'tree', 'tower', 'hammock', 'tunnel'];
 /* what each bowl holds: food in packs, water in drinks. many: one go fills it up. steady: no cat tips it over */
 const BOWLS = { bowlplain: { k: 'food', max: 3 }, bowlraised: { k: 'food', max: 3 }, bowlslow: { k: 'food', max: 3, steady: 1, slow: 1 }, bowltrough: { k: 'food', max: 9, many: 1, steady: 1 }, waterbowl: { k: 'water', max: 18 }, waterwide: { k: 'water', max: 27 }, waterbottle: { k: 'water', max: 54, steady: 1 }, waterfount: { k: 'water', max: 36, steady: 1, runs: 1 } };
 const holdText = k => BOWLS[k] ? `${BOWLS[k].max} ${BOWLS[k].k === 'food' ? 'packs' : 'drinks'}` : kindIs(k) === 'feeder' ? `${FEEDER_FOR[levelIs(k)]} packs` : ''; // for the shop
 /* time out: how many cats fit in, and how much faster each level calms them */
 const CAGE_FOR = { cagewire: 1, cagesoft: 1, cagepen: 2, cagewood: 3 }, CALMS = [1, 1, 1.35, 1.75, 2.25];
-const litterMax = f => LITTER_FOR[levelIs(f.kind)];
+/* the two that clean themselves: the litter goes down a little with each visit instead of getting dirty */
+const selfCleans = f => ['litterrake', 'litterglobe'].includes(baseOf(f.kind)), litterMax = f => LITTER_FOR[levelIs(f.kind)];
 /* a colour is a number after the name, such as bed#3. Without a number a piece has its first colour, as in every old save */
 const SKINS_N = 11, baseOf = s => String(s).split('#')[0], skinOf = s => +(String(s).split('#')[1] || 0), dyed = (k, n) => n ? k + '#' + n : k;
 const PIECES_FOR_HOME = {
