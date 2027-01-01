@@ -67,7 +67,7 @@ function applyPose(rig, P) {
       const h = P.hipY + y, e = ELBOW * (rig.thick || 1), low = h - L1 * Math.cos(t1); if (low < e) { const k = smooth(1 - Math.abs(P.roll) / .6), a = Math.acos(clamp((h - e) / L1, 0, 1)), b = -Math.acos(clamp((h - L1 * Math.cos(a) - py) / L2, -1, 1)); t1 = lerp(t1, a, k); t2 = lerp(t2, b, k); }
     }
     B[n + 'U'].rotation.set(t1 - par, 0, clamp(Math.atan2(dx, D), -1.25, 1.25));
-    B[n + 'L'].rotation.x = t2 - t1; B[n + 'F'].rotation.x = front && P.paw ? lerp(foot - t2, 1.35, P.paw) : foot - t2; // paw: how far a front paw points along the arm
+    B[n + 'L'].rotation.x = t2 - t1; B[n + 'F'].rotation.x = front && P.paw ? lerp(foot - t2, 1.35, P.paw) : foot - t2; if (front) B[n + 'F'].rotation.y = (P[n + 't'] || 0) * Math.PI; // ..t: a paw turned over. paw: how far a front paw points along the arm
   };
   leg('fl', cy + sy, P.hipZ + cz + sz, cw, .055); leg('fr', cy + sy, P.hipZ + cz + sz, cw, -.055);
   leg('hl', hy, P.hipZ + hz, P.pitch, .055); leg('hr', hy, P.hipZ + hz, P.pitch, -.055);

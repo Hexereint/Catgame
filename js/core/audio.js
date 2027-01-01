@@ -349,6 +349,22 @@ const roomCues = {
     for(const at of [0,.067,.13]) noise(.062,780,{at,v:.12});
   }]
 };
+/* ---------- the beats of the victory dances: short loops of our own, one for each dance with a beat.
+   drums: one letter for each eighth note: k kick, c clap, h hat, b kick and hat. bass and lead: half tones above the root, a dot is a rest ---------- */
+const DANCE_BEATS = {
+  gallop: { bpm: 132, root: 41, type: 'sawtooth', drums: 'bhchbhchbhchbhchbhchbhchbkkcb.c.', bass: '0..00.3.0..00.5.3..33.7.5..53.0.', lead: '................7.7.A.7.5.3.5...' },
+  paws: { bpm: 104, root: 45, type: 'triangle', drums: 'b.hcb.hcb.hcb.hcb.hcb.hcbhchb.cc', bass: '0..0..7.5..5..0.0..0..7.5.7.0...', lead: '4.7.9.7.4.7.9...5.9.C.9.7.4.2.0.' },
+  glide: { bpm: 112, root: 40, type: 'square', drums: 'b.hhc.hhb.hhc.hhb.c.k...', bass: '0.0.3.0.5.0.3.2.0...0...', lead: '........C...A.7.3...C...' },
+  bunny: { bpm: 164, root: 48, type: 'square', drums: 'bhbhbhbhbhbhbhbc', bass: '0.0.5.5.7.7.0.7.', lead: 'C.9C.970C.9C.E.C' }
+};
+let band = null;
+function danceHush() { if (!band) return; band.gain.setTargetAtTime(0, ac.currentTime, .04); const b = band; setTimeout(() => b.disconnect(), 400); band = null; syncAudio(); }
+/* plays one round of the loop. from: how many seconds of it are already over */
+function danceSong(name, from = 0) {
+  const S = DANCE_BEATS[name]; caption('beat'); if (!S || !ac || ac.state !== 'running' || !audioEnabled()) return; if (!band) { band = ac.createGain(); band.connect(group.music); } if (music) music.gain.gain.setTargetAtTime(.02, ac.currentTime, .1);
+  const was = into, e = 30 / S.bpm, hz = n => 440 * 2 ** ((n - 69) / 12), num = q => q === '.' ? -1 : parseInt(q, 36); into = band;
+  [...S.drums].forEach((q, i) => { const at = i * e - from; if (at < 0) return; if ('kb'.includes(q)) tone(150, .13, { at, to: 46, v: .3, type: 'sine' }); if (q === 'c') noise(.11, 1700, { at, v: .3 }); if ('hb'.includes(q)) noise(.04, 7000, { at, v: .09, high: 1 }); const l = num(S.bass[i]), m = num(S.lead[i]); if (l >= 0) tone(hz(S.root + l), e * .9, { at, v: .13, type: 'triangle' }); if (m >= 0) tone(hz(S.root + 24 + m), e * 1.3, { at, v: S.type === 'triangle' ? .1 : .045, type: S.type }); }); into = was;
+}
 const cueUntil = new Map();
 function sound(kind, f = 1, base = f) {
   const cue = roomCues[kind];
