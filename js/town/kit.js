@@ -72,13 +72,14 @@ function makeKit(game) {
 
     drop(t) { if (t.rig) t.rig.group.scale.setScalar(t.rig.size); else t.g?.traverse(m => m.geometry?.dispose()); scene.remove(t.g || t.rig?.group); for (const l of [things, cats, people]) { const i = l.indexOf(t); if (i >= 0) l.splice(i, 1); } },
     /* small changes over time */
-    move(o, to, d = .7, arc = .5) { return new Promise(done => moves.push({ o, from: { x: o.x, y: o.y, z: o.z }, to: { x: o.x, y: o.y, z: o.z, ...to }, d, arc, t: 0, done, yaw: o.yaw, pose: o.pose })); },
+    move(o, to, d = .7, arc = .5) { if (o.real) o.moving = 1; return new Promise(done => moves.push({ o, from: { x: o.x, y: o.y, z: o.z }, to: { x: o.x, y: o.y, z: o.z, ...to }, d, arc, t: 0, done, yaw: o.yaw, pose: o.pose })); },
     wait: s => new Promise(done => moves.push({ d: s, t: 0, done })),
     step(dt, t, snap) {
-      for (let i = moves.length; i--;) { const m = moves[i]; m.t += dt; const q = Math.min(1, m.t / m.d), e = smooth(q); if (m.o) { for (const a of 'xyz') m.o[a] = lerp(m.from[a], m.to[a], e); m.o.y += Math.sin(q * Math.PI) * m.arc; if (m.o.isCat) { m.o.pose = q < 1 ? 'leap' : m.to.pose || m.pose; m.o.yaw = q < 1 ? Math.atan2(m.to.x - m.from.x, m.to.z - m.from.z) : m.to.yaw ?? m.yaw; } } if (q >= 1) { moves.splice(i, 1); m.done(); } }
+      for (let i = moves.length; i--;) { const m = moves[i]; m.t += dt; const q = Math.min(1, m.t / m.d), e = smooth(q); if (m.o) { for (const a of 'xyz') m.o[a] = lerp(m.from[a], m.to[a], e); m.o.y += Math.sin(q * Math.PI) * m.arc; if (m.o.isCat) { m.o.pose = q < 1 ? 'leap' : m.to.pose || m.pose; m.o.yaw = q < 1 ? Math.atan2(m.to.x - m.from.x, m.to.z - m.from.z) : m.to.yaw ?? m.yaw; } } if (q >= 1) { moves.splice(i, 1); if (m.o) m.o.moving = 0; m.done(); } }
       for (const f of ticks) f(dt, t);
       for (const o of things) { if (o.hop > 0) o.hop = Math.max(0, o.hop - dt * 3); if (o.g && !o.body) { o.g.visible = o.show !== false; o.g.position.set(o.x, o.y + Math.sin(o.hop * Math.PI) * .12, o.z); } }
       for (const c of cats) {
+        if (c.real) { c.rig.group.visible = c.show !== false; c.real(dt, t); if (c.rig.live) live(c.rig, t); c.rig.group.updateMatrixWorld(true); continue; }
         const s = Math.sin(t * 1.3 + c.ph * 2), b = (t * .5 + c.ph * 1.37) % 4, P = pose({ ...(typeof c.pose === 'string' ? POSE[c.pose] : c.pose) }), rest = P.eye === 0; c.rig.group.visible = c.show !== false; P.tail += s * (rest ? .02 : .1); if (!rest) { P.side += Math.sin(t * .9 + c.ph) * .16; P.yaw += (c.look || 0) + (Math.sin(t * .31 + c.ph * 1.9) > .72 ? .3 : 0); }
         if (!rest) { P.head -= .2 + (TILT - .5) * .7; P.neck -= .1 + (TILT - .5) * .3; } if (c.tail != null) P.side = c.tail; c.rig.fit(ROOM_CAT * c.k); applyPose(c.rig, P); c.rig.group.position.set(c.x, c.y + Math.sin(c.hop * Math.PI) * .12, c.z); c.rig.group.rotation.y = c.yaw; snap(c.rig.group); c.rig.group.updateMatrixWorld(true);
         if (c.rig.live) live(c.rig, t); c.lids = rest ? 'shut' : b < .1 ? 'shut' : c.eyes || (P.eye < .75 ? 'relaxed' : 'open'); for (const e of c.rig.eyes) e.state = c.lids;

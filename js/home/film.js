@@ -9,7 +9,7 @@ const filmed = q => q.k === 'fun' || ['fight', 'mess', 'gift', 'couple'].include
 
 /* one drawn picture of a cat. The house and the cat camera both draw with this, so a clip can't look different. m: what the rig remembers from the picture before */
 function poseCat(rig, s, m, time, snap) {
-  const g = rig.group; rig.fit(); applyPose(rig, s.P); if (rig.live) live(rig, time); g.position.set(s.x, s.y, s.z); g.rotation.y = s.yaw;
+  const g = rig.group; rig.fit(s.k); applyPose(rig, s.P); if (rig.live) live(rig, time); g.position.set(s.x, s.y, s.z); g.rotation.y = s.yaw;
   const w = rig.sway, o = m.was || g.position, a = Math.sin(s.yaw), k = Math.cos(s.yaw), dx = o.x - s.x, dz = o.z - s.z, lim = v => clamp(v, -.03, .03); w.lerp({ x: lim((dx * k - dz * a) * .6), y: lim((o.y - s.y) * .5), z: lim((dx * a + dz * k) * .6) }, .6); w.x += Math.sin(time * 1.7 + s.x * 3) > .8 ? .004 : 0; m.was = { x: s.x, y: s.y, z: s.z };
   const f = (1 + s.puff * .75) * (1 - rig.wet * .4); rig.bone.t1.scale.set(f, f, 1); snap(g);
 }
