@@ -414,7 +414,7 @@ function takeStray(now, where) { const s = G.stray; if (!strayReady()) return nu
    a regular (reg) has its own round to make: it is never friendly from the start, the bar is harder, and it takes one meal more */
 const mealsFor = a => FEEDS + (a.reg ? 1 : 0);
 const FEEDS = 3, FULL = HR, ALLEY_CATS = 4, REGULARS = 2, WARY = [ // how hard a cat is to feed: how wide the zone is, how fast it moves, how fast trust runs out
-  { n: 'Friendly', w: .31, v: .2, drain: .11, odds: 5 }, { n: 'Careful', w: .27, v: .27, drain: .13, odds: 4 }, { n: 'Very shy', w: .235, v: .34, drain: .145, odds: 2 }];
+  { n: 'Friendly', w: .31, v: .2, drain: .11, odds: 5 }, { n: 'Careful', w: .275, v: .26, drain: .125, odds: 4 }, { n: 'Very shy', w: .265, v: .3, drain: .13, odds: 2 }];
 const waryFor = cat => cat.breed !== 'mixed' || cat.traits.includes('shy') ? 2 : cat.traits.includes('bold') || cat.traits.includes('greedy') ? 0 : weighted([0, 1, 2], i => WARY[i].odds, Math.random);
 const alleyCat = (cat, t, reg = 0) => ({ cat, reg, fed: 0, last: 0, at: 0, scared: 0, since: t, from: t, wary: Math.max(reg, waryFor(cat)) });
 /* how many days a cat waits for food before it looks for another place: a new one, a regular, one that ate from your hand, and one that needs only one more meal */
@@ -433,20 +433,27 @@ function fillAlley(t) {
 }
 const cheapest = () => [...Object.keys(FOODS).sort((a, b) => FOODS[a].p - FOODS[b].p), ...Object.keys(G.food)].find(k => G.food[k] > 0);
 const hungry = (a, t) => !a.at && t - (a.last || 0) >= FULL && t >= (a.scared || 0);
-/* who walks up: cats that know your hand come more often, shy ones less. Now and then nobody does */
-function whoComes(t, r = Math.random) { const l = G.alley.filter(a => hungry(a, t) && !a.be); return l.length && r() > .1 ? weighted(l, a => (3 - a.wary) * (a.fed ? 3 : 1), r) : null; }
+/* who walks up: cats that know your hand come more often, shy ones less. Now and then nobody does. seen: cats that still hide don't come */
+function whoComes(t, r = Math.random, seen = () => true) { const l = G.alley.filter(a => hungry(a, t) && !a.be && seen(a)); return l.length && r() > .1 ? weighted(l, a => (3 - a.wary) * (a.fed ? 3 : 1), r) : null; }
 /* while one walks up, another hungry one may push in front of it, a bold one sooner than a shy one. The meal is for the cat that gets to the hand */
-function whoCutsIn(first, t, r = Math.random) { const l = G.alley.filter(a => a !== first && !a.be && hungry(a, t)); return l.length && r() < .2 ? weighted(l, a => 3 - a.wary, r) : null; }
+function whoCutsIn(first, t, r = Math.random, seen = () => true) { const l = G.alley.filter(a => a !== first && !a.be && hungry(a, t) && seen(a)); return l.length && r() < .2 ? weighted(l, a => 3 - a.wary, r) : null; }
 function ateFromHand(a, t) { const k = cheapest(); if (!k || !hungry(a, t)) return false; G.food[k]--; a.fed++; a.last = a.from = t; if (a.fed >= mealsFor(a)) a.at = t + (1 + Math.random() * 2) * HR; return true; }
 const ranOff = (a, t) => { a.scared = t + 5 * 60e3; };
-/* the bar. The hand drifts to the left and every tap pushes it to the right. The zone wanders at changing speeds. Trust grows inside the zone and runs out beside it */
-const newLure = (wary, reg = 0) => ({ wary, reg, w: WARY[wary].w * (reg ? .93 : 1), x: .4, v: 0, z: .4, zv: 0, zg: 0, turn: 1, trust: .35, t: 0, calm: 1.2, on: true, end: '' });
+/* what makes a cat a challenge: a nervous one loses trust faster, a picky one wants a smaller zone, and the shyest regulars are both. It is part of the cat and never changes. Friendly cats stay easy */
+const LURE_KIND = { '': { n: '', drain: 1, w: 1 }, nervous: { n: 'nervous', drain: 1.5, w: 1, t: 'It is nervous: its trust drains fast.' }, picky: { n: 'picky', drain: 1, w: .87, t: 'It is picky: the green zone is small.' }, both: { n: 'nervous and picky', drain: 1.25, w: .92, t: 'It is nervous and picky. That makes it hard to win over.' } };
+const lureKind = a => !a.wary ? '' : a.reg && a.wary > 1 ? 'both' : ['nervous', 'picky', a.wary > 1 ? 'nervous' : ''][((a.cat.coat?.seed || 0) + a.cat.id) % 3 | 0] || '';
+/* who can be seen right away when the player comes into the alley: one or two cats, a hungry one first, and one that knows your hand before others. The others hide */
+function inTheOpen(t, r = Math.random) { const s = a => (hungry(a, t) && !a.be ? 4 : 0) + (a.fed ? 1 : 0) + (G.lured ? r() * 2 : 3 - a.wary - a.reg * 3); return G.alley.map(a => [s(a), a]).sort((a, b) => b[0] - a[0]).slice(0, r() < .5 ? 1 : 2).map(q => q[1]); }
+/* the bar. The hand drifts to the left and every tap pushes it to the right. The zone wanders at changing speeds. Trust starts at nothing, grows inside the zone and runs out beside it.
+   Once it began to grow (LURE_GO) it must not run out again, and a cat does not wait for ever for it to begin (LURE_WAIT seconds) */
+const LURE_GO = .1, LURE_WAIT = 9, LURE_FILL = 7;
+const newLure = (wary, reg = 0, kind = '') => ({ wary, reg, kind, w: WARY[wary].w * (reg ? .96 : 1) * LURE_KIND[kind].w, x: .4, v: 0, z: .4, zv: 0, zg: 0, turn: 1, trust: 0, begun: 0, t: 0, calm: 1.2, on: true, end: '' });
 const lureTap = L => { if (!L.end) L.v = .42; };
 function lureStep(L, dt, r = Math.random) {
-  const K = WARY[L.wary], v = K.v * (L.reg ? 1.08 : 1), drain = K.drain * (L.reg ? 1.05 : 1); for (let left = Math.min(dt, .25); left > 1e-6 && !L.end; left -= 1 / 120) {
+  const K = WARY[L.wary], v = K.v * (L.reg ? 1.05 : 1), drain = K.drain * (L.reg ? 1.05 : 1) * LURE_KIND[L.kind || ''].drain; for (let left = Math.min(dt, .25); left > 1e-6 && !L.end; left -= 1 / 120) {
     const h = Math.min(left, 1 / 120); L.t += h; L.v = Math.max(-.5, L.v - 1.05 * h); L.x += L.v * h; if (L.x < 0) { L.x = 0; L.v = Math.max(0, L.v); } if (L.x > 1) { L.x = 1; L.v = Math.min(0, L.v); }
     const lo = L.w / 2, hi = 1 - L.w / 2; if (L.t > L.calm) { if ((L.turn -= h) < 0) { L.turn = .7 + r() * 1.5; const s = L.z < lo + .08 ? 1 : L.z > hi - .08 ? -1 : r() < .5 ? -1 : 1; L.zg = s * v * (.25 + r() * 1.05); } L.zv += (L.zg - L.zv) * Math.min(1, h * 4); L.z += L.zv * h; if (L.z < lo || L.z > hi) { L.z = Math.max(lo, Math.min(hi, L.z)); L.zv = 0; L.zg *= -1; } }
-    L.on = Math.abs(L.x - L.z) <= L.w / 2; if (L.on) L.trust += h / 8; else if (L.t > L.calm) L.trust -= drain * h; if (L.trust >= 1) L.end = 'fed'; else if (L.trust <= 0) L.end = 'ran';
+    L.on = Math.abs(L.x - L.z) <= L.w / 2; if (L.on) L.trust += h / LURE_FILL; else if (L.t > L.calm) L.trust = Math.max(0, L.trust - drain * h); if (L.trust >= LURE_GO) L.begun = 1; if (L.trust >= 1) L.end = 'fed'; else if (L.trust <= 0 && L.begun) L.end = 'ran'; else if (!L.begun && L.t > L.calm + LURE_WAIT) L.end = 'late';
   } return L;
 }
 /* a cat that can't work makes way for one that can */
