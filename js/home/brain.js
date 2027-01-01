@@ -4,7 +4,7 @@ const pick = o => { let t = 0; for (const k in o) t += o[k]; let r = Math.random
 const angle = (a, b) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.2832; if (d < -Math.PI) d += 6.2832; return d; };
 const NAPE = new THREE.Vector3(), YAW_TO_YOU = Math.PI / 4, some = l => l[Math.floor(Math.random() * l.length)];
 const STILL = ['warn', 'nibble', 'watch', 'sit', 'loaf', 'sleep', 'groom', 'meow', 'stay', 'stretch', 'swat', 'peer', 'knead', 'purr', 'stare', 'sneeze', 'itch', 'yawn', 'watch2', 'face', 'sun', 'vibe'];
-const BUSY = ['strike', 'trip', 'squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'wash', 'timeout'];
+const BUSY = ['strike', 'trip', 'squat', 'jump', 'down', 'attack', 'pounce', 'startle', 'bonk', 'fall', 'pulled', 'carried', 'land', 'wash', 'timeout', 'blown'];
 /* how many strokes it takes: a very dirty cat needs 14 under the shower, 4 in the first tub, 2 in the best one */
 const scrubs = (dirt, tub) => [14, 4, 3.3, 2.6, 2][tub || 0] * (.3 + .7 * clamp(dirt / 6, 0, 1));
 /* a place under the shower, if x, z is in its area. Without x: any. Two cats stand next to each other */
@@ -149,11 +149,14 @@ class Cat {
   /* where a carried cat would come down: a free bed or perch under it, or the nearest free floor */
   below(x, z) {
     for (const f of spotsIn(this.r)) if (kindIs(f.kind) === 'cage' && overCage(f, x, z)) return { ...cageSpot(f, 0), y: .05, cage: f };
+    for (const f of spotsIn(this.r)) if (kindIs(f.kind) === 'dryer' && overCage(f, x, z)) { const i = this.drySeat(f); return { ...cageSpot(f, Math.max(0, i)), y: .05, dryer: f, i }; }
     for (const f of spotsIn(this.r)) if (kindIs(f.kind) === 'bath') { const p = placeOf3(f); if (Math.hypot(p.x - x, p.z - z) < .62) return { ...p, y: .5, bath: 1, lv: levelIs(f.kind) }; }
     const S = showerSpot(this, x, z); if (S) return S;
     for (const f of spotsIn(this.r)) { const u = USES[f.kind], at = u && (u.nap || u.perch || u.box); if (!at || !this.free(f.id)) continue; const p = useAt(f, at); if (Math.hypot(p.x - x, p.z - z) < .5) return { ...p, f }; }
     if (openAt(this.r, ...sqAt(this.r, x, z))) return { x, z, y: 0 }; return { ...(beside(this.r, x, z) || { x: this.x, z: this.z }), y: 0 };
   }
+  /* a free seat in a dryer machine, or -1 */
+  drySeat(f) { return FURN[f.kind].seats.findIndex((_, i) => !this.world.cats.some(o => o !== this && !o.gone && o.step?.n === 'blown' && o.step.f === f.id && o.step.i === i)); }
   /* a kitten set down by a bowl: it eats, drinks, or both, whatever it needs and finds there. An empty bowl only gets a meow */
   bowlsBy(s) { // near the spot below the kitten, or right behind it in the picture: both look like "at the bowl"
     const far = (p, x, z) => x == null ? 99 : Math.hypot(p.x - x, p.z - z); return holders().filter(h => (h.f.room || 0) === this.r).map(h => { const at = HOLDS[h.f.kind][h.i].at, q = useAt(h.f, [at[0], 0, at[2]]), b = bowlAt(h); return { h, p: b, d: Math.min(far(q, s.x, s.z), far(b, s.x, s.z), far(q, s.sx, s.sz), far(b, s.sx, s.sz)) }; }).filter(q => q.d < 1.05).sort((a, b) => a.d - b.d);
@@ -169,6 +172,7 @@ class Cat {
   inside(f, there) { return [{ n: 'timeout', f: f.id, there }, { n: 'shake' }, { n: 'stretch', d: 2 }, { n: 'sit', d: 5, look: 1 }]; }
   put(s) {
     const over = this.below(s.x, s.z), was = this.save.out; if (over.cage) { const no = cageNo(this.save, over.cage); if (!no) { this.lastLift = this.world.time; timeOut(this.save, over.cage, G.last); this.world.caged?.(this); return this.force(this.inside(over.cage), 'timeout'); } this.world.told(no); s = { ...s, ...beside(this.r, s.x, s.z, this) }; }
+    if (over.dryer) { const no = !isDamp(this.save) ? `${this.name} is dry already` : over.i < 0 ? 'The dryer is full' : ''; if (!no) { this.lastLift = this.world.time; if (was) letOut(this.save, G.last); return this.force([{ n: 'blown', f: over.dryer.id, i: over.i }, { n: 'shake' }, { n: 'sit', d: 9, look: 1 }], 'dryer'); } this.world.told(no); s = { ...s, ...beside(this.r, s.x, s.z, this) }; }
     if (was) { const k = letOut(this.save, G.last); this.world.told(k > .66 ? `${this.name} is nearly calm` : `${this.name} is out early, and not quite calm yet`); }
     const fed = this.baby && this.handFed(s); if (fed) { this.lastLift = this.world.time; return this.force(fed, 'fed'); }
     const p = this.below(s.x, s.z), T = q => this.has(q), f = p.f && !(p.y < .05 && USES[p.f.kind].floor) ? p.f : null, nap = p.f && USES[p.f.kind].nap; this.lastLift = this.world.time; if (p.bath || p.shower) return this.force(this.bath(p), 'bath');
@@ -260,10 +264,18 @@ class Cat {
         if (s.end == null) {
           this.x = s.at.x; this.z = s.at.z; this.y = low; this.wet = 1.9; this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 5, dt * 5); s.away = (s.away || 0) + dt; const rubbed = s.away < .5; T = pose({ ...POSE.sit, ear: rubbed && !hates ? .5 : .95, eye: rubbed ? hates ? .8 : .35 : 1, neck: -.1, head: .05, yaw: wave(1.4) * (rubbed ? .2 : .5) }); T.hipX = Math.sin(k * 24) * (hates ? .014 : .006); if (hates) T.side += wave(9) * .4;
           if (!this.fired) { this.fired = 1; w.sound('splash'); if (!s.shower) for (let i = 0; i < 9; i++) w.fx('drip', this); } if (this.fired === 1 && k > 1.6) { this.fired = 2; this.meow(); } if (Math.random() < dt * (s.shower ? 7 : 4)) w.fx('drip', this); if (rubbed && Math.random() < dt * 9) w.fx('foam', this);
-          if (s.away > (hates ? 7 : 12)) { s.end = k; if (c.dirt > 1.2) w.told(`${this.name} got bored and left. ${s.did ? 'It is a bit cleaner now' : 'Rub it with the Hand to get it clean'}`); }
+          if (s.away > (hates ? 7 : 12)) { s.end = k; if (!c.damp) soaked(c, '', G.last); if (c.dirt > 1.2) w.told(`${this.name} got bored and left. ${s.did ? 'It is a bit cleaner now' : 'Rub it with the Hand to get it clean'}`); }
         }
         if (s.end != null) { const o = k - s.end; if (s.shower) { T = POSE.stand; if (o > .3) done = true; } else { const q = clamp(o / .5, 0, 1); this.x = lerp(s.at.x, s.b[0], q); this.z = lerp(s.at.z, s.b[1], q); this.y = lerp(low, 0, q) + Math.sin(q * 3.14) * .3; if (q < 1) this.yaw = Math.atan2(s.b[0] - s.at.x, s.b[1] - s.at.z); T = q < 1 ? POSE.leap : POSE.crouch; if (o > .8) { this.y = 0; done = true; } } }
         rate = 20; break;
+      }
+      /* in a dryer machine: warm air for some seconds, then out at the front */
+      case 'blown': {
+        const f = G.house.items.find(q => q.id === s.f), k = this.t; s.a ||= [this.x, this.y, this.z]; if (s.end == null && (!f || !isDamp(c))) { s.end = k; s.a = [this.x, this.y, this.z]; const o = f ? useAt(f, [FURN[f.kind].seats[s.i][0], 0, FURN[f.kind].d * SQ / 2 + .3]) : this, b = beside(this.r, o.x, o.z) || this; s.b = [b.x, b.z]; }
+        if (s.end != null) { const q = clamp((k - s.end) / .5, 0, 1); this.x = lerp(s.a[0], s.b[0], q); this.z = lerp(s.a[2], s.b[1], q); this.y = lerp(s.a[1], 0, q) + Math.sin(q * 3.14) * .15; if (q < 1) this.yaw = Math.atan2(s.b[0] - s.a[0], s.b[1] - s.a[2]); T = q < 1 ? POSE.leap : POSE.crouch; rate = 20; if (k - s.end > .7) { this.y = 0; done = true; } break; }
+        const at = cageSpot(f, s.i), h = clamp(k / .4, 0, 1); this.x = lerp(s.a[0], at.x, h); this.z = lerp(s.a[2], at.z, h); this.y = lerp(s.a[1], at.y, h); if (h < 1) { T = POSE.leap; rate = 20; break; }
+        this.yaw += clamp(angle(this.yaw, YAW_TO_YOU), -dt * 5, dt * 5); T = sitting(); T.ear = .5 + wave(13) * .12; T.eye = .25; T.side += wave(11) * .25; T.neck -= .1; T.hipX = wave(17) * .003; if (Math.floor(k * 1.4) !== this.fired) { this.fired = Math.floor(k * 1.4); if (here) w.sound('blowDry'); } if (Math.random() < dt * 8) w.fx('foam', this);
+        if (dries(c, dt / MACHINE_TIME)) w.driedOff?.(this); rate = 14; break;
       }
       case 'timeout': {
         const f = G.house.items.find(q => q.id === s.f), k = this.t; s.a ||= [this.x, this.y, this.z];
@@ -341,6 +353,7 @@ class Cat {
       case 'chasemore': { const b = s.item; this.plan = b.r === this.r && !b.held ? this.chase(b) : [{ n: 'sit', d: 3 }]; done = true; break; }
       default: { const f = STEPS[s.n]; if (f) [T, rate, done] = f(this, s, dt); else done = true; }
     }
+    /* washed and not dried yet: it stays wet for some minutes */ if (isDamp(c)) { if (!w.replay) this.wet = Math.max(this.wet, .56); } else if (c.damp?.dry && this.wet > .1) this.wet = .1;
     if (this.loot) haul(this); this.puff = lerp(this.puff, s.n === 'glare' && !s.calm || s.n === 'warn' && this.has('feisty') || s.n === 'startle' || s.n === 'spook' || this.why === 'spat' && s.n === 'attack' ? 1 : 0, 1 - Math.exp(-dt * 5)); if (this.wet) { this.wet -= dt / 40; if (this.wet < 0) this.wet = 0; }
     if (this.flinch > 0) { this.flinch -= dt; T = pose(T); T.neck -= .4; T.head -= .3; T.ear = 1; T.eye = .1; T.hipZ -= .06; rate = 26; }
     if (this.sad && ['sit', 'loaf'].includes(s.n)) { T = pose(T); T.neck += .4; T.head += .3; T.ear = .8; T.eye = Math.min(T.eye, .55); } if (c.hurt && s.n === 'go') { T = pose(T); T.fry += .08; T.frz = .2; }
