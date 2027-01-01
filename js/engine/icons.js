@@ -10,6 +10,7 @@ Object.assign(ART, {
   smudge: ['..kk...', '.konkk.', 'konnnok', 'knnonnk', '.knnkk.', '..kk...'],
   dull: ['.k.k.k.', 'kskskwk', '.kwswk.', 'kskwssk', '.ksksk.', '..k.k..'],
   claw: ['.kk.kk.', 'kwkkwk.', 'kwwkwwk', '.kwwkwk', '..kk.k.'],
+  bulb: ['...kkkkk...', '..kyyyyyk..', '.kywwyyyyk.', '.kywyyyyyk.', '.kyyyyyyyk.', '.kyyyyyyyk.', '..kyyyyyk..', '...kyyyk...', '...ksssk...', '...ksssk...', '....kkk....'],
   rosette: ['..kkkkk..', '.kyyyyyk.', 'kyywwwyyk', 'kywrwrwyk', 'kywwwwwyk', 'kyywwwyyk', '.kyyyyyk.', '..kkkkk..', '..krkrk..', '.krrkrrk.', '.krk.krk.', '.kk...kk.'],
   bird: ['...kkkk....', '..kbbbbk...', '..kbkbbkkkk', 'kkkbbbbbbbk', 'kyybwwbbbk.', '.kkwwwbbk..', '...kwwkk...', '....kyk....', '....kyk....'],
   moth: ['.kk.....kk.', 'kook...kook', 'koyokkkoyok', 'kooowkwoook', '.kookwkook.', '..kkkwkkk..', '.kookwkook.', '.kokkkkkok.', '..k.....k..'],

@@ -11,8 +11,18 @@ LAYOUT.forEach((L, n) => { // the map: m main, w wash area, y yard, r separate r
   for (const [x, z, n] of L.doors || []) put([x, z, 1, n], 'D'); if (L.wash) { const [x, z, w, d] = L.wash; L.shower = [x + w - Math.min(5, Math.ceil(w * .6)), z, Math.min(5, Math.ceil(w * .6)), Math.min(5, Math.ceil(d / 2))]; } if (L.yard) { const [x, z, w, d] = L.yard; L.bushes = [[x, z + d - 2, 2, 2], [x + w - 2, z + d - 2, 2, 2]]; for (const b of L.bushes) put(b, 'b'); }
   L.empty = []; const seen = M.map(r => r.map(c => c !== '.')); for (let j = 0; j < L.d; j++) for (let i = 0; i < L.w; i++) if (!seen[j][i]) { let w = 1, d = 1; while (i + w < L.w && !seen[j][i + w]) w++; while (j + d < L.d && seen[j + d].slice(i, i + w).every(q => !q)) d++; for (let a = 0; a < d; a++) for (let b = 0; b < w; b++) seen[j + a][i + b] = true; L.empty.push([i, j, w, d]); }
   /* windows: at = place along the wall in squares. Only a few, so that big walls stay calm */
-  const few = l => Math.max(1, Math.round(l * .55 / 6)), row = (from, l, left, k = few(l)) => Array.from({ length: k }, (_, i) => ({ left, at: from + l / k * (i + .5) })); L.wins = n ? [...row(0, D, true), ...row(0, W, false), ...(L.den ? row(L.den[0], L.den[2], false) : [])] : [{ left: true, at: 4.18 }];
+  const few = l => Math.max(1, Math.round(l * .55 / 6)), row = (from, l, left, k = few(l)) => Array.from({ length: k }, (_, i) => ({ left, at: from + l / k * (i + .5) })); L.wins0 = n ? [...row(0, D, true), ...row(0, W, false), ...(L.den ? row(L.den[0], L.den[2], false) : [])] : [{ left: true, at: 4.18 }];
+  /* the player can slide them along their wall. Only the place is kept in the save, and always read so that none stand in each other */
+  Object.defineProperty(L, 'wins', { get: () => { const s = typeof G !== 'undefined' && G?.house?.wins?.[n]; if (!s) return L.wins0; return L.wins0.map((w, i) => Number.isFinite(s[i]) ? { ...w, at: s[i] } : w); } });
 });
+/* how far window i can slide: to the ends of its wall, or to the next window */
+const WIN_GAP = 3.7;
+function winRoom(i, n = G.house.size) {
+  const L = LAYOUT[n], w = L.wins[i], M = HOUSE[n], den = !w.left && L.den && L.wins0[i].at >= L.den[0], from = den ? L.den[0] : 0, to = den ? L.den[0] + L.den[2] : w.left ? M.d : M.w; let lo = from + 1.9, hi = to - 1.9;
+  L.wins.forEach((q, j) => { if (j === i || q.left !== w.left || !!(!q.left && L.den && L.wins0[j].at >= L.den[0]) !== !!den) return; if (q.at < w.at) lo = Math.max(lo, q.at + WIN_GAP); else hi = Math.min(hi, q.at - WIN_GAP); }); return [lo, hi];
+}
+/* puts window i at a place along its wall. What stands on its sill goes along. Tells how far it really went */
+function slideWin(i, at) { const n = G.house.size, L = LAYOUT[n], [lo, hi] = winRoom(i, n), was = L.wins[i].at, to = lo > hi ? was : clamp(Math.round(at * 4) / 4, lo, hi); if (to === was) return 0; const all = G.house.wins ||= {}; all[n] = L.wins.map(w => w.at); all[n][i] = to; FIXED.v = -1; for (const f of G.house.items) if (f.on === 'sill' + i) { const q = lowerOf(f); putUp(f, { on: f.on, slot: f.slot, ...useAt(q, LEDGES.sill[f.slot]) }); } return to - was; }
 const houseNow = () => LAYOUT[planAs ?? G?.house.size ?? 0], mainNow = () => HOUSE[planAs ?? G?.house.size ?? 0], ROOMSIZE = [{ get w() { return houseNow().w; }, get d() { return houseNow().d; } }];
 /* the front door is on the lower left edge. The two squares inside it stay empty */
 const DOOR = { x: 2, get squares() { const z = mainNow().d - 1; return [[1, z], [2, z]]; } }, keepFree = () => [...DOOR.squares, ...(houseNow().doors || []).flatMap(([x, z, n]) => Array.from({ length: n * 3 }, (_, i) => [x - 1 + i % 3, z + Math.floor(i / 3)]))];
@@ -31,7 +41,7 @@ function fixed() {
 /* small things can stand on flat, sturdy tops. LEDGES: the places on each, from its middle. A thing up there has on (the piece or windowsill) and slot, and goes wherever that goes.
    The middle of a windowsill and the lower one of the stacked boxes stay free for cats. A tall cactus only goes on low tops */
 const LEDGES = { table: [[0, .62, 0]], tsquare: [[-.25, .628, 0], [.25, .628, 0]], toval: [[-.34, .44, 0], [.34, .44, 0]], tside: [[0, .55, 0]], coffee: [[-.38, .41, 0], [.38, .41, 0]], dresser: [[.04, .96, 0], [.53, .96, 0]], books: [[-.26, 1.59, 0], [.26, 1.59, 0]], boxes: [[-.54, 1.08, -.04]], sill: [[0, 1.15, -.73], [0, 1.15, .73]] };
-const SMALL = ['plant', 'cactus', 'lamps', 'fishbowl', 'statue1', 'statue2', 'statue3', 'statue4', 'statue5', 'statue6', 'showcup'];
+const SMALL = ['plant', 'cactus', 'lamps', 'lampmush', 'lamplava', 'lampmoon', 'fishbowl', 'statue1', 'statue2', 'statue3', 'statue4', 'statue5', 'statue6', 'showcup'];
 const lowerOf = f => (typeof f.on === 'string' ? sills() : G.house.items).find(q => q.id === f.on), standing = f => G.house.items.filter(q => q.on === f.id);
 const goesOn = (f, L, i) => { const s = LEDGES[L.kind]?.[i]; return !!s && L.on == null && SMALL.includes(f.kind) && !(f.kind === 'cactus' && s[1] > 1) && !G.house.items.some(q => q !== f && q.on === L.id && q.slot === i); };
 /* every place up on something that is free for this thing */

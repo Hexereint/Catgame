@@ -623,6 +623,8 @@ function fixSave(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.cats) || !s.house) return null; const old = G; newGame(s.made || Date.now(), []); const base = G; G = old;
   const fill = (a, b) => { for (const k in b) { if (a[k] === undefined) a[k] = b[k]; else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' && !Array.isArray(a[k])) fill(a[k], b[k]); } return a; };
   /* from when a box was good for 40 visits and a bag for one filling: the litter is as old as it was, and the bags are worth as much */
+  /* windows that were moved: a place for each, or the usual ones */
+  if (s.house.wins) { const w = s.house.wins; if (typeof w !== 'object' || Array.isArray(w)) delete s.house.wins; else for (const k in w) if (!Array.isArray(w[k]) || !w[k].every(Number.isFinite)) delete w[k]; }
   if (s.box5 && !s.box9) { const was = [5, 5, 8, 12, 18]; for (const f of [...(s.house.items || []), ...(s.house.store || [])]) if (f?.use > 0 && levelIs(f.kind)) f.use = f.use / was[levelIs(f.kind)] * litterMax(f); } s.box9 = 1;
   if (!s.box5) { const was = [40, 40, 60, 90, 140]; if (s.uses) for (const f of s.house.items || []) if (f.use != null) f.use = Math.min(1, f.use / was[levelIs(f.kind)]) * litterMax(f); s.litter = (s.litter || 0) * CARE.litter.x; s.box5 = 1; }
   /* from before cats went several times a day: the litter counts in times now, and everybody who lives here for a while knows the box */

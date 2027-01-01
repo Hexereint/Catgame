@@ -88,15 +88,18 @@ const SEAT = { y: .46, z: .06 }, USES = {
   tree: { perch: [0, 1.02, 0], scratch: 1 }, tower: { perch: [0, 1.67, 0], scratch: 1 }, post: { scratch: 1 }, tunnel: { tunnel: 1 },
   tv: { watch: 1 }, tvbig: { watch: 1 }, fishbowl: { dip: 1 }, tank: { dip: 1, fall: 1 }, plant: { dig: 1 }, cactus: { dig: 1 }, lampo: { bask: 1 }, lamps: { bask: 1 }, rugo: { rug: 1 }, rugs: { rug: 1 }, rugr: { rug: 1 }, rugpaw: { rug: 1 }, feeder: {}, bowls: {}, litter: { wc: [0, .1, 0] }, litter2: { wc: [0, .1, 0] }, bath: {}, sill: { perch: [0, 1.15, .0], sun: 1 }
 };
-const USE_TEXT = { nap: 'Cats nap on it.', perch: 'Cats climb it.', box: 'Cats sit in it.', scratch: 'Cats scratch it.', tunnel: 'Cats run through it.', watch: 'Cats sit and stare at it.', dip: 'Cats dip their paws in. It can get messy.', dig: 'Cats dig in the pot. It can get messy.', bask: 'Cats bask in its light. It never falls over.' };
-const usedByCats = k => { const u = USES[k = baseOf(k)]; if (!u || u.rug) return ''; for (const q of ['dip', 'dig', 'watch', 'bask', 'tunnel', 'perch', 'box', 'nap', 'scratch']) if (u[q]) return USE_TEXT[q]; return PIECES_FOR_CATS[k]?.[1] || ''; };
+const USE_TEXT = { nap: 'Cats nap on it.', perch: 'Cats climb it.', box: 'Cats sit in it.', scratch: 'Cats scratch it.', tunnel: 'Cats run through it.', watch: 'Cats sit and stare at it.', dip: 'Cats dip their paws in. It can get messy.', dig: 'Cats dig in the pot. It can get messy.', warm: 'Warm. Cats that love warmth go there first.', bask: 'Cats bask in its light. It never falls over.' };
+const usedByCats = k => { const u = USES[k = baseOf(k)]; if (!u || u.rug) return ''; for (const q of ['warm', 'dip', 'dig', 'watch', 'bask', 'tunnel', 'perch', 'box', 'nap', 'scratch']) if (u[q]) return USE_TEXT[q]; return PIECES_FOR_CATS[k]?.[1] || ''; };
 
 FURN.sill = { n: 'Windowsill', w: .84, d: 3.5, h: 1.15, draw() { } }; // part of the wall: scene.js draws it, and it is never for sale
 
 let LAMP = null;
+/* what shines: where the light sits in a piece, how far it reaches and its colour. Tap one to turn it on or off */
+const shines = (k, at, r = 2.7, c) => { FURN[k].glow = { at, r, c }; };
+shines('lamp', [0, 2, 0], 3.2); shines('lampo', [0, 1.65, 0], 3.1); shines('lamps', [0, .85, 0], 2.5);
 /* name: a kind, or a kind with a colour, such as bed#3. See SKINS in catfurn.js.
    extra: a part that can go away: the things on a table make room for something else, and a lamp on a table needs no stand of its own */
-function build(name, id = ROOM_ID) { LAMP = LAMP || flat(0xf7dfae); const kind = baseOf(name), n = skinOf(name), F = FURN[kind], S = n ? SKINS[n] || SKINS[1] : F.colours, g = new THREE.Group(), B = builder(g, 8); B.at(0, 0, id); F.draw(n && (S.pat || !F.own) ? dyed3(B, kind, S) : B, S); B.done(); if (F.extra) { const e = new THREE.Group(), Q = builder(e, 8); Q.at(0, 0, id); F.extra(n ? dyed3(Q, kind, S) : Q); Q.done(); g.add(e); g.userData.extra = e; } return g; }
+function build(name, id = ROOM_ID) { LAMP = LAMP || flat(0xf7dfae); const kind = baseOf(name), n = skinOf(name), F = FURN[kind], S = n ? SKINS[n] || SKINS[1] : F.colours, g = new THREE.Group(), B = builder(g, 8); B.at(0, 0, id); F.draw(n && (S.pat || !F.own) ? dyed3(B, kind, S) : B, S); B.done(); if (F.extra) { const e = new THREE.Group(), Q = builder(e, 8); Q.at(0, 0, id); F.extra(n ? dyed3(Q, kind, S) : Q); Q.done(); g.add(e); g.userData.extra = e; } if (F.live) { const e = new THREE.Group(), Q = builder(e, 8); Q.at(0, 0, id); F.live(n ? dyed3(Q, kind, S) : Q); Q.done(); g.add(e); g.userData.live = e; } return g; }
 /* where the middle of a piece may be: on a line for an even number of squares, inside a square for an odd one */
 function settle(f) { const F = FURN[f.kind], s = f.turn % 4 > 1, w = s ? F.d : F.w, d = s ? F.w : F.d; const q = (v, n) => n % 2 ? Math.floor(v) + .5 : Math.round(v); f.x = q(f.x, w); f.z = q(f.z, d); return f; }
 /* the squares a piece takes up: always the same number. A diagonal turn keeps the squares of the straight turn before it, and only its corners reach past them */

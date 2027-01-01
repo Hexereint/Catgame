@@ -287,6 +287,7 @@ const roomCues = {
     for (const at of [0,.135]) tone(215,.14,{ at, to: 440, v: .09, type:'sine' });
     noise(.18,700,{ at:.12, v:.12 });
   }],
+  switch: ['click', .12, () => { noise(.03, 2600, { v: .2 }); tone(820, .04, { at: .03, to: 420, v: .06 }); }],
   rakeBox: ['scrape', .9, () => {
     for (let i = 0; i < 7; i++) noise(.16, 2300 + i % 2 * 500, { at: i * .36, v: .05 }); tone(120, 2.6, { to: 132, v: .02, type: 'sine' });
   }],

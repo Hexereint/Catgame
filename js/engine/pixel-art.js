@@ -135,8 +135,18 @@ function pixelRenderer(canvas) {
       else if(room&&turn>.5&&ridge>.05&&s>1.5)s=min(4.,s+1.);
       gl_FragColor=vec4(t.r,s/8.,t.b,t.a);}`);
   const see = { value: 1 }, tint = { value: new THREE.Color(1, 1, 1) }, back = { value: new THREE.Color() };
-  const clean = pass({ a: { value: B.texture }, d: { value: A.depthTexture }, pal: { value: PALETTE.tex }, st: { value: STAMP_TEX }, keep, r: res, span, tint, back, see }, `
-    precision highp float;uniform sampler2D a,pal,st;uniform highp vec2 r;uniform float span,keep,see;uniform vec3 tint,back;
+  const LU = { inHouse: { value: 0 }, uPx: { value: 1 }, O: { value: new THREE.Vector3() }, Rt: { value: new THREE.Vector3() }, Up: { value: new THREE.Vector3() }, Dr: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3(1, 1, 1) }, uSun: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3(1, -1, 1) }, uWin: { value: Array.from({ length: 8 }, () => new THREE.Vector3(-1, 0, 0)) }, uLamp: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, uGlow: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) } };
+  const clean = pass({ a: { value: B.texture }, d: { value: A.depthTexture }, pal: { value: PALETTE.tex }, st: { value: STAMP_TEX }, keep, r: res, span, tint, back, see, ...LU }, `
+    precision highp float;uniform sampler2D a,pal,st;uniform highp sampler2D d;uniform highp vec2 r;uniform highp float span;uniform float keep,see;uniform vec3 tint,back;
+    uniform float inHouse;uniform highp float uPx;uniform highp vec3 O,Rt,Up,Dr;uniform vec3 uAmb,uSun;uniform highp vec3 uDir;uniform highp vec3 uWin[8];uniform highp vec4 uLamp[12];uniform vec3 uGlow[12];
+    highp vec3 W(vec2 o){highp vec2 q=gl_FragCoord.xy+o;highp float z=texture2D(d,q/r).x*span+1.;q=(q-r*.5)*uPx;return O+Rt*q.x+Up*q.y-Dr*z;}
+    bool pane(float u,float y){return abs(u)<.785&&y>1.25&&y<2.8;}
+    // the light at this pixel: what comes through the windows lies on everything flat, in the shape of the panes. Lamps fade out in steps
+    vec3 light(){highp vec3 p=W(vec2(0.));vec3 k=uAmb;float top=min(abs(W(vec2(0.,1.)).y-p.y),abs(W(vec2(0.,-1.)).y-p.y))<uPx*.5?1.:0.;
+      for(int i=0;i<8;i++){if(uWin[i].x<-.5)continue;bool l=uWin[i].x<.5;highp float a=(l?p.x:p.z)-uWin[i].y,m=(l?p.z:p.x)-uWin[i].z;if(a<.14&&a>-.2&&pane(m,p.y))return vec3(1.);
+        if(top>.5&&a>.3){highp float t=a/(l?uDir.x:uDir.z);highp float u=m-(l?uDir.z:uDir.x)*t,y=p.y-uDir.y*t;if(pane(u,y)&&abs(u)>.045&&abs(y-2.07)>.045)k+=uSun;}}
+      for(int i=0;i<12;i++){if(uLamp[i].w<=0.)continue;highp vec3 q=p-uLamp[i].xyz;q.y*=.5;float g=1.-length(q)/uLamp[i].w;if(g>0.){g=floor(g*6.+.5)/6.;k+=uGlow[i]*min(1.,g*g*1.7);}}
+      return min(k,vec3(1.32));}
     ${ROW_OF}    vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
     bool eq(vec4 x,vec4 y){return rowOf(x)==rowOf(y)&&abs(x.g-y.g)<.02;}
     void main(){
@@ -146,7 +156,7 @@ function pixelRenderer(canvas) {
         if(c<.5){float best=0.;vec4 pick=t;for(int i=0;i<4;i++){if(n[i].g<.06||abs(n[i].a-t.a)>.02)continue;float m=1.;for(int j=0;j<4;j++)if(i!=j&&eq(n[i],n[j]))m++;if(m>best){best=m;pick=n[i];}}t=pick;}}
       if(t.a<.02){gl_FragColor=vec4(back,see);return;}
       vec3 k=texture2D(pal,vec2((floor(t.g*8.+.5)+.5)/8.,(rowOf(t)+.5)/${ROWS}.)).rgb;
-      if(t.b<.5)k*=tint;
+      if(t.b<.5)k*=tint;if(inHouse>.5)k*=light();
       gl_FragColor=vec4(k,see);}`); clean.transparent = true;
   /* faces are drawn last, as 8 by 8 squares, so any number of cats can have one */
   const SG = new THREE.BufferGeometry(), SA = {}; for (const [n, k] of [['position', 3], ['cell', 3], ['col', 3], ['lid', 3]]) SG.setAttribute(n, SA[n] = new THREE.BufferAttribute(new Float32Array(MAX_STAMPS * k), k).setUsage(THREE.DynamicDrawUsage));
@@ -159,7 +169,9 @@ function pixelRenderer(canvas) {
       float v=floor(texture2D(st,vec2((floor(vC.x+.5)*8.+p.x+.5)/${EYE_STATES.length * 8}.,(floor(vC.y+.5)*8.+p.y+.5)/${STAMPS.length * 8}.)).r*255./20.+.5);if(v<.5)discard;
       vec3 iris=vI,pupil=vL*.6,shine=vec3(1.,.98,.94);
       vec3 e=v<1.5?vL:v<2.5?iris:v<3.5?pupil:v<4.5?iris:v<5.5?iris*vec3(.8,.72,.7):v<6.5?(flip?iris:shine):v<7.5?(flip?shine:iris):v<8.5?(flip?pupil:shine):v<9.5?(flip?shine:pupil):v<10.5?mix(vL,vec3(.86,.68,.52),.5):iris*vec3(.6,.62,.72);
-      gl_FragColor=vec4(e*mix(vec3(1.),tint,.6),see);}` });
+      float lum=(vC.x-floor(vC.x+.5))*2.5,glow=(vC.z-(flip?1.:0.))*2.5;vec3 o=e*mix(vec3(1.),tint,.6)*lum; // lum: how light it is there. glow: eyes that shine in the dark
+      if(glow>.02&&v>1.5&&v<2.5||glow>.02&&v>3.5&&v<5.5||glow>.02&&v>10.5)o=mix(o,min(iris*1.5+vec3(.12,.2,.06),vec3(1.)),glow);else if(glow>.02&&v>5.5&&v<9.5)o=mix(o,vec3(1.,1.,.86),glow);
+      gl_FragColor=vec4(o,see);}` });
   let near2 = null; // the same squares, larger, for a camera right in front of a cat (close-face.js)
   const points = new THREE.Points(SG, face), ps = new THREE.Scene(); points.frustumCulled = false; ps.add(points); let shown = 0;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), clean), qs = new THREE.Scene(); quad.frustumCulled = false; qs.add(quad);
@@ -190,9 +202,15 @@ function pixelRenderer(canvas) {
         if (face < .18) continue; f.node.getWorldPosition(v3); const z = -v3.clone().applyMatrix4(cam.matrixWorldInverse).z - near, p = v3.project(cam); if (Math.abs(p.x) > 1.1 || Math.abs(p.y) > 1.1) continue; const i = shown; if (close && (i >= CLOSE.parts || !closePart(f, i, self.close, right, up, self.ppu))) continue; shown++;
         SA.position.setXYZ(i, Math.floor((p.x + 1) / 2 * self.w), Math.floor((p.y + 1) / 2 * self.h), z);
         const st = f.nose ? +(face < .62) : face < .6 ? (f.state === 'shut' || f.state === 'relaxed' ? 3 : 1) : EYE_STATES.indexOf(f.state || 'open');
-        if (close) SA.cell.setXYZ(i, i, 0, 0); else SA.cell.setXYZ(i, st, FACE_ROWS[f.nose ? 'nose' : f.breed] + (f.size ?? size), (f.nose ? side < 0 : f.left) ? 1 : 0); SA.col.setXYZ(i, f.color.r, f.color.g, f.color.b); const lid = close && f.near || f.lid; if (lid) SA.lid.setXYZ(i, lid.r, lid.g, lid.b);
+        if (close) SA.cell.setXYZ(i, i, 0, 0); else SA.cell.setXYZ(i, st + (self.room ? clamp(f.lum ?? 1, 0, 1) : 1) * .4, FACE_ROWS[f.nose ? 'nose' : f.breed] + (f.size ?? size), ((f.nose ? side < 0 : f.left) ? 1 : 0) + (self.room ? f.glow || 0 : 0) * .4); SA.col.setXYZ(i, f.color.r, f.color.g, f.color.b); const lid = close && f.near || f.lid; if (lid) SA.lid.setXYZ(i, lid.r, lid.g, lid.b);
       }
       for (const n in SA) SA[n].needsUpdate = true; SG.setDrawRange(0, shown);
+    },
+    /* the light of a house: its dark, its windows and its lamps (daylight.js). null for every other picture */
+    room: null,
+    light() {
+      const R = self.room; LU.inHouse.value = R ? 1 : 0; if (!R) return; LU.uPx.value = 1 / self.ppu; LU.O.value.copy(cam.position); LU.Rt.value = right; LU.Up.value = up; LU.Dr.value = dir; LU.uAmb.value.set(...R.amb); LU.uSun.value.set(...R.sun); LU.uDir.value.set(...R.dir);
+      LU.uWin.value.forEach((v, i) => { const w = R.wins[i]; if (w) v.set(w.left ? 0 : 1, w.at, w.mid); else v.x = -1; }); LU.uLamp.value.forEach((v, i) => { const l = R.lamps[i]; if (l) { v.set(...l.p, l.r); LU.uGlow.value[i].set(...l.c); } else v.w = 0; });
     },
     /* ghosts: things to see through. The picture is drawn without them, and then once more with them, half over it */
     draw(scene, ghosts) {
@@ -200,7 +218,7 @@ function pixelRenderer(canvas) {
       self.paint(scene);
     },
     paint(scene) {
-      FAR_VIEW.value = self.ppu * self.catScale < 60 ? 1 : 0;
+      self.light();      FAR_VIEW.value = self.ppu * self.catScale < 60 ? 1 : 0;
       gl.setRenderTarget(A); gl.clear(); gl.render(scene, cam);
       quad.material = ink; gl.setRenderTarget(B); gl.clear(); gl.render(qs, cam);
       quad.material = clean; gl.setRenderTarget(null); gl.render(qs, cam); if (shown) { const c = gl.autoClear; gl.autoClear = false; gl.render(ps, cam); gl.autoClear = c; }
