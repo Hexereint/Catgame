@@ -12,6 +12,7 @@ function homely(o, W, size = CAFE_CAT) {
   /* what next? Who is petted stays where it is. In a shift nobody goes far */
   function next() {
     if (A.stays) return act('sit', 9);
+    if (W.busy() && o.home && !o.guest && (high() ? o.y < .5 : Math.hypot(o.x - o.home.x, o.z - o.home.z) > .6)) return A.home(1); // a shift is on, and it is not at its place yet
     if (o.guest || W.petter(o)) { const q = Math.random(); return q < .35 ? act('purr', rnd(3, 6)) : q < .6 ? act('loaf', rnd(3, 6)) : q < .8 ? act('sit', rnd(3, 5)) : act('rub', rnd(1.5, 3)); }
     if (A.act !== 'go' && A.act !== 'jump' && Math.random() < (W.busy() ? .3 : .62)) {
       if (high()) { if (o.y > .5) { if (!W.busy() && Math.random() < .6) return jump({ ...below(), y: 0 }); } else if (Math.random() < .5) return A.home(); }
