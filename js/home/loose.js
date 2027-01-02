@@ -29,7 +29,7 @@ function buildItems(scene) {
     const fish = kind === 'plushFish', bird = kind === 'plushBlue' || kind === 'plushDuck';
     const h = fish ? [.05,.059,.113] : bird ? [.076,.078,.09] : [.079,.103,.071];
     return item(kind, { h, toy: 1, m: .4, soft: 1 }, home, g => {
-      const ink = 0x302537, cream = 0xfff4d9, pink = 0xff98ac, gold = 0xffce49, red = 0xc62749;
+      const ink = 0x302537, cream = 0xfff4d9, pink = 0xff98ac, gold = 0xffce49;
       const puff = (c,x,y,z,w,t=w,d=w) => {
         const m = part(g, ball(.001), c, x/1000,y/1000,z/1000);
         m.scale.set(w,t,d); return m;
@@ -92,8 +92,65 @@ function buildItems(scene) {
         if (!duck) puff(0x4676af,0,74,13,11,20,12).rotation.x = -.65;
         return;
       }
-      const bear = kind === 'plushBear', cookie = kind === 'plushCookie', pop = kind === 'plushPop', parfait = kind === 'plushParfait';
-      const coat = bear ? 0xae643d : cookie ? 0xf5bc60 : pop ? 0x8ed644 : red;
+      if (kind === 'plushParfait') {
+        const fur = 0x211b29, berry = 0xbf193a, vanilla = 0xfff5e9;
+        // Two berry layers in a tapered cup. Each star sits tangent to the cup wall.
+        const radius = y => 64 + (y + 79) * .14;
+        function layer(low, high, color) {
+          const band = new THREE.CylinderGeometry(radius(high)/1000,radius(low)/1000,(high-low)/1000,24);
+          const pos = band.attributes.position;
+          for (let i=0; i<pos.count; i++) {
+            const y = pos.getY(i)>0 ? high : low;
+            if (y === -26 || y === -46) {
+              const a = Math.atan2(pos.getX(i),pos.getZ(i));
+              pos.setY(i,pos.getY(i)+.0035*Math.sin(3*a-.4));
+            }
+          }
+          part(g,band,color,0,(high+low)/2000,0);
+        }
+        layer(-79,-71,0xf1b766);
+        layer(-71,-46,berry);
+        layer(-46,-26,vanilla);
+        layer(-26,8,berry);
+        layer(8,17,vanilla);
+        part(g,new THREE.TorusGeometry(.077,.006,6,24),0xffdfd8,0,.017,0,Math.PI/2);
+        const star = new THREE.Shape();
+        for (let i=0;i<10;i++) {
+          const a=i*Math.PI/5, r=i%2 ? .0055 : .0118;
+          star[i ? 'lineTo' : 'moveTo'](r*Math.sin(a),r*Math.cos(a));
+        }
+        const patch = new THREE.ShapeGeometry(star);
+        for (const [y,offset] of [[-10,.05],[-58,.48]]) {
+          for (let i=0;i<7;i++) {
+            const a=offset+i*2*Math.PI/7, r=(radius(y)+1)/1000;
+            part(g,patch,gold,r*Math.sin(a),y/1000,r*Math.cos(a)).rotation.set(.139,a,0,'YXZ');
+          }
+        }
+        // A dark kitten peeks over the piped cream.
+        puff(fur,0,31,0,69,53,63);
+        for (let i=0;i<15;i++) {
+          const a=i*2*Math.PI/15;
+          puff(i%2 ? vanilla : 0xffe5db,62*Math.sin(a),22,62*Math.cos(a),16,15,16);
+        }
+        pair(s => {
+          const ear = puff(berry,s*44,76,7,17,27,15);
+          ear.rotation.z=-s*.28;
+          puff(0xff8291,s*44,78,15,14,22,10).rotation.z=-s*.28;
+          puff(0xffc0b9,s*44,77,24,5,13,3).rotation.z=-s*.28;
+          puff(0xffdf6b,s*29,53,50,18,18,12);
+          puff(0x241944,s*29,54,55,14,14,10);
+          puff(vanilla,s*29-4,61,63,3.5);
+          puff(fur,s*67,-36,34,16,44,16).rotation.z=s*.12;
+          puff(fur,s*28,-88,53,20,16,30);
+        });
+        const tail = new THREE.CatmullRomCurve3([v(-.03,-.06,-.038),v(-.08,-.075,-.046),
+          v(-.119,-.05,-.047),v(-.128,-.01,-.047)]);
+        part(g,new THREE.TubeGeometry(tail,12,.021,8),fur);
+        puff(fur,-128,-10,-47,22,26,22);
+        return;
+      }
+      const bear = kind === 'plushBear', cookie = kind === 'plushCookie', pop = kind === 'plushPop';
+      const coat = bear ? 0xae643d : cookie ? 0xf5bc60 : 0x8ed644;
       const face = bear ? coat : ink;
       puff(coat,0,-43,0,61,57,52);
       puff(coat,0,34,0,76,61,64);
@@ -103,7 +160,7 @@ function buildItems(scene) {
           puff(coat,s*53,79,0,26); puff(0xe69c73,s*53,79,17,15);
         } else {
           part(g,cyl(0,.028,.052),coat,s*.046,.084,0,0,-s*.24);
-          puff(parfait ? pink : pop ? 0xf86a9b : cream,s*46,86,14,11,14,6);
+          puff(pop ? 0xf86a9b : cream,s*46,86,14,11,14,6);
         }
         puff(coat,s*57,-35,6,22,35,27).rotation.z = s*.36;
         puff(face,s*32,-85,21,25,21,29);
@@ -112,18 +169,7 @@ function buildItems(scene) {
       });
       if (bear) puff(0xffdfad,0,18,64,29,19,10);
       puff(face === ink ? pink : ink,0,23,74,8,5,4);
-      if (parfait) {
-        part(g,cyl(.062,.059,.018),cream,0,-.048,0);
-        for(let i=-2;i<=2;i++) puff(cream,i*25,77-i*i*3,39,16);
-        for(const [x,y] of [[-23,-25],[19,-68]]) {
-          const star = new THREE.Shape();
-          for(let j=0;j<10;j++) {
-            const a=j*Math.PI/5, r=j%2 ? .008 : .018;
-            star[j ? 'lineTo' : 'moveTo'](r*Math.sin(a),r*Math.cos(a));
-          }
-          part(g,new THREE.ShapeGeometry(star),gold,x/1000,y/1000,.052);
-        }
-      } else if (cookie) {
+      if (cookie) {
         pair(s => {
           puff(0xd08b42,s*67,17,21,21,47,23).rotation.z=s*.2;
           for(const y of [2,27]) puff(0x784428,s*68,y,43,6);

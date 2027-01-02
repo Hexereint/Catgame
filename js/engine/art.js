@@ -1,7 +1,7 @@
 /* art.js: hand-drawn pixel icons. The first group comes from the game itself. */
 const INK = { k: '#3a2430', r: '#e4576b', R: '#b83b54', w: '#fffaf0', b: '#4c80a0', B: '#9fdcf2', y: '#f0c25a', Y: '#c98a2c', o: '#a8683a', n: '#7a4a34', g: '#79ad6c', G: '#4f7d58', p: '#f7a8b4', v: '#8d74a8', t: '#5aa39b', s: '#cdbfb4', M: '#3d86cc', F: '#e8699b' };
 const ART = {
-  plushParfait: ['.rk...kr.', 'krwwwwwrk', 'kwkkkkkwk', 'kkykkkykk', '.kkkkkkk.', '.kryrrrk.', '.kwwwwwk.', '.krrryrk.', '..kk.kk..'],
+  plushParfait: ['..rp...pr..','..rkkkkkr..','.kkykkkykk.','.wwwwwwwww.','.wrrrrrrrw.','kkryrrryrk.','kkwwwwwwwk.','kkrrryrrrk.','.kyyyyyyk..','..kkk.kkk..'],
   plushCookie: ['.yk...ky.', 'kyyyyyyyk', 'kykkkkkyk', 'kykykykyk', 'kokkkkkok', 'kyyownyyk', '.kywonyk.', '.koyyyok.', '..kk.kk..'],
   plushPop: ['.Fk...kF.', 'kBBBBBBBk', 'kyyyyyyyk', 'kFkkkkkFk', 'kkykkkykk', '.kFFpFFk.', '.kgtytgk.', '.kygtgyk.', '..kk.kk..'],
   plushMallow: ['..kk...kk..', '.kwwkkkwwk.', '.kwwwwwwwk.', '.kwkwwwkwk.', '.kpwkkkwpk.', '.kwwwwwwwk.', 'kwwpBypBwwk', 'kwpBypBywwk', 'kwwwwwwwwwk', 'kwkkwwwkkwk', '.k..kkk..k.'],
