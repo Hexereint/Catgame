@@ -38,10 +38,61 @@ function offers() {
   return [];
 }
 const tray = () => { if (!tool || tool === 'hand') return ''; const l = offers(); if (!l.some(o => o.id === pickd[tool])) pickd[tool] = l.find(o => o.id !== 'out')?.id; return `<div class="tray box"><div class="roll">${l.some(o => o.id !== 'out') ? '' : `<p class="none">${tool === 'food' ? 'No food left.' : tool === 'treat' ? 'No treats left. The pet shop has puree and biscuits.' : 'Nothing here yet.'}</p>`}${l.map(o => card(o, pickd[tool] === o.id, 'item')).join('')}</div></div>`; };
-const dock = () => `<nav class="dock box${mode === 'cat' ? ' four' : ''}" aria-label="Care">${Object.entries(TOOLN).filter(([k]) => mode === 'cat' ? ONPAGE.includes(k) : k !== 'treat').map(([k, n]) => `<button type="button" data-tool="${k}" aria-pressed="${tool === k}">${art(k === 'treat' ? 'puree' : k)}${n}${k === 'hand' && mode !== 'cat' && (G.mess.length || G.fluff.length || G.gifts?.some(g => !g.mouth) || G.spots.some(s => !s.dry) || G.house.items.some(furry)) ? '<em></em>' : ''}</button>`).join('')}</nav>`;
+// The dock dot, the camera and the highlights share the same cleanup list.
+// Expanded houses use one continuous floor, with room names on the layout map.
+function handJobs() {
+  const jobs = [];
+  const add = (name, x, z, y = .04) => {
+    const tile = squareIs(...sqAt(0, x, z));
+    const room = ({ w: 'wash area', y: 'yard', b: 'yard', r: 'separate room', D: 'doorway' })[tile] || 'main room';
+    jobs.push({ name, room, x, y, z });
+  };
+  for (const m of G.mess) add(m.wet ? 'Spilled water' : m.food ? 'Spilled food' : 'Spilled soil',
+    m.set ? m.px : toX(0,m.x), m.set ? m.pz : toZ(0,m.z), .03);
+  for (const f of G.fluff) add(f.k === 'ball' ? 'Furball' : 'Loose fur', toX(0,f.x), toZ(0,f.z));
+  for (const g of G.gifts || []) if (!g.mouth) add('Gift (' + GIFTS[g.kind].n + ')', g.x, g.z);
+  for (const s of G.spots) if (!s.dry) add(s.k === 'poo' ? 'Poop' : 'Pee puddle', toX(0,s.x), toZ(0,s.z));
+  for (const f of G.house.items) if (furry(f)) {
+    const u = USES[f.kind], [x,y,z] = u?.nap || u?.perch || [0,.52,0];
+    const model = H.models.get(f.id);
+    const p = model ? model.localToWorld(V(x,y,z)) : { ...placeOf3(f), y };
+    add('Fur on ' + FURN[f.kind].n.toLowerCase(), p.x, p.z, p.y + .03);
+  }
+  return jobs;
+}
+function handLine(jobs) {
+  let closest, best = Infinity;
+  for (const j of jobs) {
+    const [x,y] = view.project(V(j.x,j.y,j.z));
+    const dist = Math.hypot(x-view.w/2,y-view.h/2);
+    if (dist < best) { best = dist; closest = j; }
+  }
+  return closest ? closest.name + ' in the ' + closest.room + (jobs.length > 1 ? ' (+' + (jobs.length-1) + ' more)' : '') : '';
+}
+// Use the actual meshes so the highlight follows their silhouettes and respects depth.
+let handGreen;
+function drawHome(scene, hidden) {
+  if (!previewCleanup()) return view.draw(scene, hidden);
+  if (!handGreen) {
+    const row = ownRow(0x58ff84);
+    setRow(row, [0x087634,0x18cd58,0x56ff81,0x9bffab,0xcaffcb].map(c => new THREE.Color(c)));
+    handGreen = dataMaterial(row, TOY_ID);
+  }
+  const saved = [];
+  const highlight = mesh => {
+    if (!mesh.isMesh) return;
+    saved.push([mesh, mesh.material]);
+    mesh.material = handGreen;
+  };
+  H.cleanup?.traverse(highlight);
+  for (const model of H.models.values()) model.userData.fur?.traverse(highlight);
+  try { view.draw(scene, hidden); }
+  finally { for (const [mesh, material] of saved) mesh.material = material; }
+}
+const dock = () => `<nav class="dock box${mode === 'cat' ? ' four' : ''}" aria-label="Care">${Object.entries(TOOLN).filter(([k]) => mode === 'cat' ? ONPAGE.includes(k) : k !== 'treat').map(([k, n]) => `<button type="button" data-tool="${k}" aria-pressed="${tool === k}">${art(k === 'treat' ? 'puree' : k)}${n}${k === 'hand' && mode !== 'cat' && handJobs().length ? '<em></em>' : ''}</button>`).join('')}</nav>`;
 /* who or what is at the front door: one card at a time */
 function caller() {
-  if (tool || mode !== 'home') return ''; const s = G.stray, n = G.house.boxes.length; if (s && s.place === 'door') { const fed = dayKey(s.last || 0) === dayKey(G.last), ready = strayReady(); APP.catOf = () => s.cat; return `<div class="call box">${pic('cat', 'stray')}<span>${s.days ? lookName(s.cat) : 'A stray is at the door'}<small>${ready ? 'It trusts you now.' : fed ? 'It ate. It will be back tomorrow.' : s.days ? 'It came back. Leave some food?' : 'Shy, and hungry.'}</small></span>${ready ? '<button type="button" class="btn rose" data-act="strayIn">Take in</button>' : fed ? '' : `<button type="button" class="btn rose" data-act="strayFeed">Feed ${art('pack', 'sm')}</button>`}</div>`; }
+  if (tool || mode !== 'home') return ''; const s = G.stray, n = G.house.boxes.length; if (atDoor(s)) { const ready = strayReady(); APP.catOf = () => s.cat; return `<div class="call box">${pic('cat', 'stray')}<span>${s.days ? lookName(s.cat) : 'A stray is at the door'}<small>${ready ? 'It trusts you now.' : s.days ? 'It came back. Leave some food?' : 'Shy, and hungry.'}</small></span>${ready ? '<button type="button" class="btn rose" data-act="strayIn">Take in</button>' : `<button type="button" class="btn rose" data-act="strayFeed">Feed ${art('pack', 'sm')}</button>`}</div>`; }
   if (n) return `<div class="call box">${art('chest', 'big')}<span>A parcel is here<small>${n === 1 ? 'One thing is' : n + ' things are'} in it.</small></span><button type="button" class="btn rose" data-act="box">Bring in</button></div>`; if (G.tickets.length) return `<div class="call box">${art('ticket', 'big')}<span>${BREED_LIST[G.tickets[0]].n} ticket<small>Swap it for the cat at the pet shop.</small></span></div>`; return '';
 }
 const aims = () => targets().map(t => `<button type="button" class="aim ${t.ok ? 'yes' : 'no'}" data-aim="${t.id}" aria-label="${esc(t.n)}"><span>${esc(t.n)}</span></button>`).join('');
@@ -134,12 +185,46 @@ function laserPoint(e) {
   const [o, d] = view.ray(...q), u = H.items.under(o, d); if (!u.top && u.p.y > .1) { const k = .08 / Math.hypot(d.x, d.z), p = { x: u.p.x + d.x * k, z: u.p.z + d.z * k, y: u.p.y }; if (dotPiece(p)) return p; } if (u.top && u.p.y >= .1) return { x: u.p.x, z: u.p.z, y: u.p.y }; const p = APP.floor(e); return { x: p.x, z: p.z, y: 0 };
 }
 const setPlayOff = () => { if (tool === 'play') { H.lure = null; toyTick(); setTool(mode === 'cat' ? '' : 'play'); } };
+// A short tap selects Hand. A sustained press previews cleanup without changing tools.
+let handPress = null, skipHandTap = false;
+const previewCleanup = () => mode === 'home' && handPress?.active;
+function endHandPress() {
+  clearTimeout(handPress?.timer);
+  handPress = null;
+}
+document.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || !e.isPrimary) return;
+  skipHandTap = false;
+  endHandPress();
+  if (APP.name !== 'home' || mode !== 'home' || !e.target.closest?.('#ui [data-tool="hand"]')) return;
+  const press = handPress = { id: e.pointerId };
+  press.timer = setTimeout(() => {
+    if (APP.name !== 'home' || mode !== 'home') return;
+    press.active = true;
+    const jobs = handJobs();
+    if (jobs.length) { hintT = 0; toTarget(jobs); }
+  }, 350);
+});
+for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => {
+  if (handPress?.id !== e.pointerId) return;
+  skipHandTap = n === 'pointerup' && handPress.active;
+  endHandPress();
+}, true);
+window.addEventListener('blur', endHandPress);
+document.addEventListener('visibilitychange', endHandPress);
+document.addEventListener('click', e => {
+  if (skipHandTap && e.detail && e.target.closest?.('#ui [data-tool="hand"]')) {
+    skipHandTap = false;
+    e.stopPropagation();
+    e.preventDefault();
+  }
+}, true);
 /* holding the Play button opens the list. The click that follows the hold is not a tap */
 let holdPlay = 0, heldPlay = false;
 document.addEventListener('pointerdown', e => { heldPlay = false; clearTimeout(holdPlay); if (APP.name === 'home' && e.target.closest?.('#ui [data-tool="play"]')) holdPlay = setTimeout(() => { heldPlay = true; sound('tap'); toyCard(); }, 450); });
 for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => { clearTimeout(holdPlay); if (heldPlay) setTimeout(() => heldPlay = false, 80); });
 document.addEventListener('click', e => { if (heldPlay) { heldPlay = false; e.stopPropagation(); e.preventDefault(); } }, true);
-document.addEventListener('contextmenu', e => { if (APP.name === 'home' && e.target.closest?.('#ui [data-tool="play"], #ask')) e.preventDefault(); });
+document.addEventListener('contextmenu', e => { if (APP.name === 'home' && e.target.closest?.('#ui [data-tool="play"], #ui [data-tool="hand"], #ask')) e.preventDefault(); });
 const overPlay = e => { const r = UI().querySelector('[data-tool="play"]')?.getBoundingClientRect(); return !!r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top - 6 && e.clientY < r.bottom + 6; };
 
 /* ---------- a cat's own page. Needs are told as what the cat is doing, never as a number or a bar ---------- */
@@ -201,7 +286,7 @@ function column() { const c = $('col'); if (!c) return; const up = UI().querySel
 function moreLeft() { const c = $('col'), m = $('more'); if (!c || !m) return; const y = Math.round(c.querySelector('.colroll').scrollTop / c.slot), n = c.N - y - c.n; m.className = 'box morecats' + (n > 0 ? '' : ' totop'); m.innerHTML = `<i></i>${n > 0 ? n + ' more' : 'Top'}`; }
 
 /* ---------- what the buttons do ---------- */
-function setTool(t) { if (pickd[t] === 'out') delete pickd[t]; if (mode === 'cat') { tool = t; fold = true; } else { tool = tool === t ? '' : t; mode = 'home'; } H.tool = tool; H.lure = null; ui(); if (mode !== 'cat') toTarget(); if (tool === 'play') lureOn(); if (tool && !GUIDE.on()) say({ food: Object.values(G.food).some(n => n > 0) ? 'Drag a pack onto a food bowl.' : 'No food left. The pet shop sells it.', water: 'Drag a drink onto a water bowl.', play: H.dot && pickd.play === 'laser' ? 'Touch the spot where the dot should stay. Tap Laser to turn it off.' : floorToys().length ? 'Drag the toy over the floor. Hold Play to tidy up toys.' : 'Drag the toy over the floor.', treat: offers().length ? 'Hold your finger on the picture to hold the treat up.' : 'No treats left. The pet shop has puree and biscuits.', brush: pickd.brush === 'dryer' ? 'Hold the dryer over a wet cat.' : 'Rub a cat to brush it.', hand: 'Tap a cat to prod, rub to stroke, hold to pull. Hold the neck to lift.' }[tool]); }
+function setTool(t) { if (pickd[t] === 'out') delete pickd[t]; if (mode === 'cat') { tool = t; fold = true; } else { tool = tool === t ? '' : t; mode = 'home'; } H.tool = tool; H.lure = null; ui(); if (mode !== 'cat' && tool !== 'hand') toTarget(); if (tool === 'play') lureOn(); if (tool === 'hand' && mode === 'home' && handJobs().length) { hintT = 0; return; } if (tool && !GUIDE.on()) say({ food: Object.values(G.food).some(n => n > 0) ? 'Drag a pack onto a food bowl.' : 'No food left. The pet shop sells it.', water: 'Drag a drink onto a water bowl.', play: H.dot && pickd.play === 'laser' ? 'Touch the spot where the dot should stay. Tap Laser to turn it off.' : floorToys().length ? 'Drag the toy over the floor. Hold Play to tidy up toys.' : 'Drag the toy over the floor.', treat: offers().length ? 'Hold your finger on the picture to hold the treat up.' : 'No treats left. The pet shop has puree and biscuits.', brush: pickd.brush === 'dryer' ? 'Hold the dryer over a wet cat.' : 'Rub a cat to brush it.', hand: 'Tap a cat to prod, rub to stroke, hold to pull. Hold the neck to lift.' }[tool]); }
 function lureOn() { if (STAYS.includes(pickd.play)) { H.lure = null; return; } if (pickd.play === 'laser' && G.toys.includes('laser')) { H.lure = null; if (!H.dot) { const a = mode === 'cat' && actor(one); aimDot({ ...(a ? { x: a.x + .6, z: a.z + .6 } : freeSpot(H.shown, { x: pan.x + .3, z: pan.z + .5 }, .5)), y: 0 }); ui(); } return; } const a = mode === 'cat' && actor(one), p = a ? { x: a.x + .45, z: a.z + .45, y: a.y > .12 ? a.y : 0 } : freeSpot(H.shown, { x: pan.x + .3, z: pan.z + .5 }, .5); H.lure = null; aimLure(p); }
 /* in a big house: start where most cats are, and slide to the bowl or tray that a tool is for */
 let unit = 0; // how big the room is drawn at zoom 1. The closest zoom is as near as a cat's own page
@@ -210,7 +295,7 @@ const smallest = () => Math.min(.62, Math.max(.16, .9 * 8 / Math.max(ROOMSIZE[0]
 function toCats() { let best = null, n = 0; if (G.house.size) for (const a of H.cats) { const k = H.cats.filter(b => Math.hypot(a.x - b.x, a.z - b.z) < 2.4).length; if (k > n) { n = k; best = a; } } if (APP.wide) best = null; pan.set(best?.x || 0, 0, best?.z || 0); hold(); } // a wide screen shows the whole house, so it starts in the middle
 const reach = n => Math.max(0, (n * SQ - 3.2 / Math.max(1, zoom)) / 2) + .5; // how far the middle of the picture may move
 function hold() { const R = ROOMSIZE[0], X = reach(R.w), Z = reach(R.d); pan.x = clamp(pan.x, -X, X); pan.z = clamp(pan.z, -Z, Z); }
-function toTarget() { if (!G.house.size) return; const l = targets().filter(t => t.ok && !t.cat).map(t => t.at()), d = p => Math.hypot(p.x - pan.x, p.z - pan.z); if (!l.length) return; if (zoom < .8) zoom = .8; const p = l.sort((a, b) => d(a) - d(b))[0]; if (d(p) > 1.5) { pan.set(p.x, 0, p.z); hold(); } }
+function toTarget(jobs) { if (!G.house.size) return; const l = jobs || targets().filter(t => t.ok && !t.cat).map(t => t.at()), d = p => Math.hypot(p.x - pan.x, p.z - pan.z); if (!l.length) return; if (zoom < .8) zoom = .8; const p = l.sort((a, b) => d(a) - d(b))[0]; if (d(p) > 1.5) { pan.set(p.x, 0, p.z); hold(); } }
 function act(a) {
   if (a === 'trybuy') return endTry(true); if (a === 'tryoff') return endTry(false);
   if (a === 'town') return APP.go('town'); if (a === 'hunt') return APP.go('huntmenu'); if (a === 'menu') return gameMenu(); if (a === 'log') { catLog(); return ui(); } if (a === 'dex') return dexBook(); if (a === 'all') return allCats();
@@ -223,7 +308,14 @@ function act(a) {
   if (a === 'build') { const n = G.house.size + 1, U = HOUSE[n]; if (!U || !pay(U.p)) return; H.preview(null); H.grow(n); sound('win'); saveGame(); const A = houseNow()[{ 2: 'wash', 3: 'yard', 4: 'den' }[n]] || houseNow().main; pan.set(toX(0, A[0] + A[2] / 2), 0, toZ(0, A[1] + A[3] / 2)); hold(); zoom = Math.max(smallest(), 8 / ROOMSIZE[0].w); mode = 'home'; ui(); for (let i = 0; i < 24; i++) FX.add('shine', V(rnd(-2, 2), rnd(.2, 2.4), rnd(-2, 2)), { d: rnd(0, 1.2), life: .8 }); return ask({ title: 'Your house is bigger', text: `${U.cats} cats can live here now. ${ADDS[n] ? ADDS[n][1] + ' ' : ''}The new floor is empty: open House, then Rearrange to fill it.` }); }
   if (a === 'wearTheme') { const t = THEMES[seenTheme]; if (!G.house.themes.includes(seenTheme)) { if (!pay(t.p)) return; G.house.themes.push(seenTheme); sound('coin'); } G.house.theme = seenTheme; H.room(H.shown); return ui(); }
   if (a === 'fold') { fold = !fold; return ui(); } if (a === 'nextcat') { const l = roster().filter(c => actor(c)), i = l.indexOf(one); if (l.length) openCat(l[(i + 1) % l.length], 1); return; }
-  if (a === 'cuddle') return onHunt(one) || one.stay ? say(`${numbered(one)} is not here now.`) : APP.go('cuddle', { cat: one }); if (a === 'callme') return one.open ? nameCat(one) : ask({ title: esc(numbered(one)), text: 'You may give it a name when the cat takes a liking to you!' }); if (a === 'vet') return sendVet(one); if (a === 'strayFeed') { if (!feedStray(G.last)) return say('No food to give. The pet shop sells it.'); H.sound('pour'); ui(); return say(strayReady() ? 'It rubs against your hand. It wants to stay.' : 'It eats, and watches you.'); } if (a === 'strayIn') return strayIn();
+  if (a === 'cuddle') return onHunt(one) || one.stay ? say(`${numbered(one)} is not here now.`) : APP.go('cuddle', { cat: one }); if (a === 'callme') return one.open ? nameCat(one) : ask({ title: esc(numbered(one)), text: 'You may give it a name when the cat takes a liking to you!' }); if (a === 'vet') return sendVet(one);
+  if (a === 'strayFeed') {
+    if (!feedStray(G.last)) return say('No food to give. The pet shop sells it.');
+    if (!strayReady()) departure = { cat: G.stray.cat, start: APP.T };
+    saveGame(); H.sound('pour'); ui();
+    return say(strayReady() ? 'It rubs against your hand. It wants to stay.' : 'It ate. It will be back tomorrow.');
+  }
+  if (a === 'strayIn') return strayIn();
   /* one tap brings everything in. It is all in Storage by now, whatever the player taps next */
   if (a === 'box') { const l = bringIn(), n = l.reduce((t, q) => t + q[1], 0); if (!n) return ui(); H.sound('pat'); shelf = 'All'; saveGame(); ui(); return ask({ title: n === 1 ? FURN[baseOf(l[0][0])].n : `${n} new things`, html: n === 1 ? `<div class="bigthing">${pic('thing', l[0][0])}</div><p>${usedByCats(l[0][0]) ? art('paw', 'sm') + ' ' + usedByCats(l[0][0]) : 'Cats leave this alone.'}</p>` : `<div class="gearlist came">${l.map(([k, m]) => `<div class="gl">${pic('thing', k)}<span>${FURN[baseOf(k)].n}</span>${m > 1 ? `<b>x${m}</b>` : ''}</div>`).join('')}</div>`, text: n === 1 ? 'It is in Storage now.' : 'They are in Storage now.', buttons: [['Done', null, 'alt'], ['Place now', () => { mode = 'arrange'; tool = H.tool = ''; ui(); if (n === 1) takeOut(0); }, 'rose']] }); }
   if (a === 'drop' && held) { if (fitsWell(H.shown, held)) { const f = held; held = from = null; delete f.mid; H.place(f); settled(f); } } if (a === 'stash' && held) { if (!spare(held)) return say(held.kind === 'bowls' ? 'These bowls stay out until the cats have other food and water bowls.' : 'This one stays out. The cats have no other.'); if (held.use != null && trays().length < 2) return say('One litter box has to stay out.'); emptied(held); const l = standing(held); G.house.store.unshift(dyed(held.kind, held.skin), ...l.map(q => dyed(q.kind, q.skin))); G.house.items = G.house.items.filter(f => f !== held && !l.includes(f)); held = from = null; settled(); if (l.length) say(`What stood on it is in Storage too: ${l.map(q => FURN[q.kind].n.toLowerCase()).join(' and ')}.`); }
@@ -455,10 +547,50 @@ function goal() {
   const base = Math.max(view.phone / 7.05 * ($('col') ? .6 : .8), Math.min(view.phone / 7.05, (HH - top - bot) * k / 5.6)) * (mode === 'home' || mode === 'arrange' ? zoom : 1), col = $('col'), W = stage.clientWidth, pp = col ? Math.min(base, (W - 84) * k / 6.65 * zoom) : base, u = col ? (79 + (W - 84) * .53 - W / 2) * k / pp * Math.SQRT1_2 : 0; unit = pp / (mode === 'home' || mode === 'arrange' ? zoom : 1); return { p: V(pan.x - u, mode === 'arrange' ? .55 : lerp(.7, .4, clamp((zoom - 1.4) / 1.6, 0, 1)), pan.z + u), ppu: pp, shift: (bot + GUIDE.low - top) / 2 / HH };
 }
 function camera(dt) { view.turn(mode === 'cat' ? .36 : TILT_HOME, YAW); view.catScale = 1; const g = goal(), q = snapCam || calm ? 1 : 1 - Math.exp(-dt * 8); snapCam = false; eye.lerp(g.p, q); aim.ppu = Math.abs(g.ppu - aim.ppu) < .3 ? g.ppu : lerp(aim.ppu, g.ppu, q); aim.shift = lerp(aim.shift, g.shift, q); view.aim(eye, aim.ppu, aim.shift); H.soften(aim.ppu < view.phone / 11); const seen = Math.max(view.w, view.h) / aim.ppu, S = seen > 34 ? 5 : seen > 24 ? 3.3 : seen > 13 ? 2.3 : seen > 9 ? 1.5 : 1, C = H.light.shadow.camera; if (C.right !== 8 * S) { C.right = C.top = 8 * S; C.left = C.bottom = -8 * S; C.far = 28 * S; C.updateProjectionMatrix(); } H.light.position.set(eye.x + 3 * S, 7 * S, eye.z + 1.4 * S); H.light.target.position.set(eye.x, 0, eye.z); }
-let strayRig = null;
+let strayRig = null, departure = null;
+// Keep the visitor in the save. Only the short walk away is transient.
+const atDoor = s => s?.place === 'door' && (strayReady() || !s.last || dayKey(s.last) !== dayKey(G.last));
 /* the front door stands between the camera and the room. Close by, and on a cat's own page, it is see-through, so it never hides a cat */
 function clearDoor() { if (H.shown || !(mode === 'cat' || (mode === 'home' || mode === 'arrange') && zoom > 1.25)) return []; const p = H.step.position, l = [[-.7, -.1], [.7, -.1], [-.7, 1.6], [.7, 1.6]].map(([x, y]) => view.project(V(p.x + x, y, p.z))), side = i => l.map(q => q[i]); return Math.max(...side(0)) < 0 || Math.min(...side(0)) > view.w || Math.max(...side(1)) < 0 || Math.min(...side(1)) > view.h ? [] : [H.frame, H.leaf]; }
-function doorTick(dt) { if (H.shown) return; const s = G.stray, on = s && s.place === 'door' && mode !== 'arrange', out = H.cats.some(a => a.r === 0 && a.step?.n === 'out' && (a.t < 1 || a.t > a.step.d - 1)); H.leaf.rotation.y = lerp(H.leaf.rotation.y, on || out ? -1.75 : 0, 1 - Math.exp(-dt * 7)); H.parcel.visible = !!G.house.boxes.length && !on; if (on && !strayRig?.of) { if (bodiesFor(s.cat).some(k => !BODY[k])) return needCats([s.cat]); strayRig = { of: s.cat, rig: rigFor(s.cat) }; H.scene.add(strayRig.rig.group); } if (strayRig && (!on || strayRig.of !== s.cat)) { if (!RIGS.has(strayRig.of) || !H.cats.some(a => a.save === strayRig.of)) strayRig.rig.group.parent?.remove(strayRig.rig.group); strayRig = null; return; } if (!strayRig) return; const P = pose(POSE.sit), g = strayRig.rig.group; P.head -= .12; P.tail += Math.sin(APP.T * 2) * .12; P.yaw = Math.sin(APP.T * .6) * .5; if (!G.stray.days) { P.ear = .6; P.hipY -= .01; } applyPose(strayRig.rig, P); if (g.parent !== H.scene) H.scene.add(g); g.visible = !H.plan; g.position.set(toX(0, DOOR.x) + .04, -.04, toZ(0, mainNow().d) + .52); g.rotation.y = YAW; view.snap(g); strayRig.rig.eyes.forEach(e => e.state = (APP.T * .5) % 4 < .1 ? 'shut' : 'open'); }
+function doorTick(dt) {
+  if (H.shown) return;
+  const s = G.stray;
+  const elapsed = departure && departure.cat === s?.cat ? APP.T - departure.start : Infinity;
+  const leaving = elapsed < 2.5 && !atDoor(s);
+  if (!leaving) departure = null;
+  const on = (atDoor(s) || leaving) && mode !== 'arrange';
+  const out = H.cats.some(a => a.r === 0 && a.step?.n === 'out' && (a.t < 1 || a.t > a.step.d - 1));
+  H.leaf.rotation.y = lerp(H.leaf.rotation.y, on || out ? -1.75 : 0, 1 - Math.exp(-dt * 7));
+  H.parcel.visible = !!G.house.boxes.length && !on;
+  if (strayRig && (!on || strayRig.of !== s.cat)) {
+    if (!RIGS.has(strayRig.of) || !H.cats.some(a => a.save === strayRig.of)) strayRig.rig.group.parent?.remove(strayRig.rig.group);
+    strayRig = null;
+  }
+  if (!on) return;
+  if (!strayRig) {
+    if (bodiesFor(s.cat).some(k => !BODY[k])) return needCats([s.cat]);
+    strayRig = { of: s.cat, rig: rigFor(s.cat) };
+    H.scene.add(strayRig.rig.group);
+  }
+  const g = strayRig.rig.group, walk = leaving ? Math.max(0, elapsed - .85) : 0;
+  let P = pose(POSE.sit), yaw = YAW, distance = 0;
+  if (leaving) {
+    const turn = clamp((elapsed-.5)/.5,0,1);
+    yaw = lerp(YAW, -.45, turn);
+    P = mixPose(pose(POSE.eat), gait(walk*1.6, false, false), turn);
+    distance = walk * 1.15;
+  } else {
+    P.head -= .12; P.tail += Math.sin(APP.T * 2) * .12; P.yaw = Math.sin(APP.T * .6) * .5;
+    if (!s.days) { P.ear = .6; P.hipY -= .01; }
+  }
+  applyPose(strayRig.rig, P);
+  if (g.parent !== H.scene) H.scene.add(g);
+  g.visible = !H.plan;
+  g.position.set(toX(0, DOOR.x) + .04 + Math.sin(yaw)*distance, -.04, toZ(0, mainNow().d) + .52 + Math.cos(yaw)*distance);
+  g.rotation.y = yaw;
+  view.snap(g);
+  strayRig.rig.eyes.forEach(e => e.state = (APP.T * .5) % 4 < .1 ? 'shut' : 'open');
+}
 const mask = document.createElement('canvas'), mcx = mask.getContext('2d', { willReadFrequently: true });
 /* a thick line around a thing's own shape, drawn pixel by pixel in the same grid as the picture */
 function glow(t, color, th) { const g = H.models.get(t.f.id), P0 = t.shape.map(l => l.map(q => view.project(g.localToWorld(V(...q))))), all = P0.flat(), x0 = Math.floor(Math.min(...all.map(p => p[0]))) - 5, y0 = Math.floor(Math.min(...all.map(p => p[1]))) - 5, w = Math.ceil(Math.max(...all.map(p => p[0]))) + 6 - x0, h = Math.ceil(Math.max(...all.map(p => p[1]))) + 6 - y0; if (w > 300 || h > 300) return; mask.width = w; mask.height = h; for (const l of P0) { const P = [...l].sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = Q => { const o = []; for (const p of Q) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); } return o; }; mcx.beginPath(); [...half(P), ...half([...P].reverse())].forEach(([x, y], i) => i ? mcx.lineTo(x - x0, y - y0) : mcx.moveTo(x - x0, y - y0)); mcx.fill(); } const D = mcx.getImageData(0, 0, w, h).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && D[(y * w + x) * 4 + 3] > 100; fx2.fillStyle = color; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (on(x, y)) continue; let near = false; for (let j = -th; j <= th && !near; j++) for (let i = -th; i <= th; i++) if (i * i + j * j <= th * th + 1 && on(x + i, y + j)) { near = true; break; } if (near) fx2.fillRect(x0 + x, y0 + y, 1, 1); } }
@@ -505,17 +637,23 @@ function handMark(dt) {
 function toyMark() { const L = H.lure; if (!L?.off || tool !== 'play') return; const p = view.project(V(L.x, (L.y || 0) + .05, L.z)), n = 18, r = 9 + Math.sin(APP.T * 5) * 1.5; fx2.fillStyle = '#b6ff8a'; for (let i = 0; i < n; i++) { const w = i / n * 6.2832 + APP.T; fx2.fillRect(Math.round(p[0] + Math.cos(w) * r) - 1, Math.round(p[1] + Math.sin(w) * r * .7) - 1, 2, 2); } }
 let skyT = 0;
 function frame(dt) {
-  H.time += dt; if (dirty && !grab && !ptr && !UI().contains(document.activeElement?.matches?.('input') ? document.activeElement : null)) { if (H.time - saidT > .8) { saidT = H.time; ui(); } } if (hintT > 0 && (hintT -= dt) <= 0 && $('hint')) $('hint').hidden = true; const tl = tutLine(); if (hintT <= 0 && $('hint')) { $('hint').hidden = !tl; if (tl && $('hint').textContent !== tl) $('hint').textContent = tl; }
+  H.time += dt; if (dirty && !grab && !ptr && !UI().contains(document.activeElement?.matches?.('input') ? document.activeElement : null)) { if (H.time - saidT > .8) { saidT = H.time; ui(); } } if (hintT > 0 && (hintT -= dt) <= 0 && $('hint')) $('hint').hidden = true;
   if ((skyT -= dt) < 0) { skyT = 30; H.sky(); } view.back.copy(H.back); bodies(); camera(dt); if (mode !== 'arrange' && mode !== 'expand') H.strayGifts(); const quiet = mode === 'arrange' || mode === 'expand'; if (!quiet) { holdTick(dt); blowTick(dt); } toyTick(); H.cleanTick(dt); for (const a of H.cats) { if (!quiet) a.update(dt); if (a.rig && a.rig.group.parent === H.scene) a.rig.group.visible = a.r === H.shown && !a.gone && mode !== 'arrange'; } if (!quiet) H.spats.tick(dt); playTick(dt); treatTick(dt); doorTick(dt);
   roboTick(dt); if (!quiet) toyboxTick(dt, !!ptr?.lure); tipTick(dt); H.items.step(dt, here().map(a => ({ x: a.x, y: a.y, z: a.z, r: .2, vx: Math.sin(a.yaw) * a.vel, vz: Math.cos(a.yaw) * a.vel }))); for (const [, g] of H.models) if (g.userData.jolt > 0) { g.userData.jolt -= dt; g.rotation.z = Math.sin(g.userData.jolt * 50) * g.userData.jolt * .12; if (g.userData.jolt <= 0) g.rotation.z = 0; if (g.userData.tip) g.userData.jolt = 0; }
-  if (quiet) H.tape.end(); else H.tape.tick(); if (H.purrT > 0) { H.purrT -= dt; purr(H.purrT > 0); } const L = lightAt(hourOf(Date.now())); view.tint.set(0xfffaf4).lerp(L.amb, L.night * .28); const ill = mode === 'cat' && one && !content(one) && (fedOf(one) > 2 || one.love < 20); if (ill) view.tint.lerp(new THREE.Color(0x9aa6cc), .4); view.room = H.lit(); H.swayTick(); if (view.room) for (const a of here()) H.eyeShine(a); view.faces(mode === 'arrange' ? [] : [...here().filter(a => a.rig.group.visible).flatMap(a => [...a.rig.eyes, a.rig.nose]), ...(strayRig && !H.shown && !H.plan ? [...strayRig.rig.eyes, strayRig.rig.nose] : [])]); view.draw(H.scene, [...clearDoor(), ...(mode === 'cat' && ptr?.grip !== 2 ? here().filter(a => a.save !== one && a.why !== 'thief' && a.rig.group.visible).map(a => a.rig.group) : [])]); view.room = null; if (mode !== 'cat') yardAir(calm ? 0 : H.time, H.plan ? LAYOUT[H.plan.n] : houseNow(), LAYOUT[G.house.size], aim.ppu); FX.draw(dt);
+  if (quiet) H.tape.end(); else H.tape.tick(); if (H.purrT > 0) { H.purrT -= dt; purr(H.purrT > 0); } const L = lightAt(hourOf(Date.now())); view.tint.set(0xfffaf4).lerp(L.amb, L.night * .28); const ill = mode === 'cat' && one && !content(one) && (fedOf(one) > 2 || one.love < 20); if (ill) view.tint.lerp(new THREE.Color(0x9aa6cc), .4); view.room = H.lit(); H.swayTick(); if (view.room) for (const a of here()) H.eyeShine(a); view.faces(mode === 'arrange' ? [] : [...here().filter(a => a.rig.group.visible).flatMap(a => [...a.rig.eyes, a.rig.nose]), ...(strayRig && !H.shown && !H.plan ? [...strayRig.rig.eyes, strayRig.rig.nose] : [])]); drawHome(H.scene, [...clearDoor(), ...(mode === 'cat' && ptr?.grip !== 2 ? here().filter(a => a.save !== one && a.why !== 'thief' && a.rig.group.visible).map(a => a.rig.group) : [])]); view.room = null; if (mode !== 'cat') yardAir(calm ? 0 : H.time, H.plan ? LAYOUT[H.plan.n] : houseNow(), LAYOUT[G.house.size], aim.ppu); FX.draw(dt);
+  const cleanup = previewCleanup() ? handLine(handJobs()) : '';
+  const tl = tutLine() || cleanup, hint = $('hint');
+  if (hintT <= 0 && hint) {
+    hint.hidden = !tl;
+    if (tl && hint.textContent !== tl) hint.textContent = tl;
+  }
   const T2 = targets(), as = UI().querySelectorAll('.aim'); as.forEach(b => { const t = T2.find(q => q.id === b.dataset.aim); if (!t) return; const [x, y] = APP.px(t.at()); b.style.left = x + 'px'; b.style.top = y + 'px'; const over = b.classList.contains('over'); if (t.shape && (t.ok || over)) glow(t, t.ok ? (over ? '#b6ff8a' : '#4fe04a') : '#e4576b', over ? 3 : 2); else if (!t.shape && (over || grab?.on)) { const p = view.project(t.at()); fx2.strokeStyle = over ? '#b6ff8a' : '#4fe04a'; fx2.lineWidth = over ? 3 : 2; fx2.beginPath(); fx2.arc(Math.round(p[0]), Math.round(p[1]), t.cat ? 14 : 9, 0, 7); fx2.stroke(); } });
   if (tool === 'brush' && ptr) paint(fx2, pickd.brush === 'dryer' ? 'dryer' : BRUSHES[pickd.brush]?.art || 'brush', Math.round(ptr.q[0] - 6), Math.round(ptr.q[1] - 6)); washMarks(); dryMarks(); calmMarks(); holdMarks(); treatMark(); toyMark(); if (!quiet) { dotMark(); bubbleMarks(); } if (mode === 'expand') planMarks(); if (mode === 'arrange' && !trying && !held) winMarks(); GUIDE.frame(dt); handMark(dt); if (H.lure?.k === 'wand' && toyG.wand && !H.lure.off) { const p = view.project(toyG.wand.position.clone().setY(toyG.wand.position.y + .3)); fx2.fillStyle = '#fbf2e4'; for (let i = 0; i < 40; i++) fx2.fillRect(Math.round(p[0] + i * .7), Math.round(p[1] - i * 1.6), 1, 2); }
   if (mode === 'home' && (!tool || tool === 'hand')) here().forEach((a, i) => { const w = wantOf(a.save); if (!w || tool && !a.baby || a.why === 'held' || a.step?.n === 'eat' || (H.time + i * 2.1) % 8 > 3) return; const p = view.project(V(a.x, a.y + .95, a.z)), x = Math.round(p[0]), y = Math.round(p[1]), n = w === 'vet' ? 'plaster' : w; fx2.fillStyle = INK.k; fx2.fillRect(x - 9, y - 9, 18, 15); fx2.fillRect(x - 10, y - 8, 20, 13); fx2.fillRect(x - 2, y + 6, 4, 2); fx2.fillStyle = INK.w; fx2.fillRect(x - 9, y - 8, 18, 13); fx2.fillRect(x - 1, y + 5, 2, 2); paint(fx2, n, x - Math.floor(artWide(n) / 2), y - 1 - Math.ceil(ART[n].length / 2)); }); if (mode === 'home' && !tool && !GUIDE.on() && (H.time * 1.2) % 2 < 1.5 && CALENDAR.ready() && H.calAt) { const p = calendarPx(), x = Math.round(p[0]), y = Math.round(p[1] - aim.ppu * .5) - 8; fx2.fillStyle = INK.k; fx2.fillRect(x - 8, y - 7, 16, 13); fx2.fillRect(x - 2, y + 6, 4, 2); fx2.fillStyle = INK.w; fx2.fillRect(x - 7, y - 6, 14, 11); fx2.fillRect(x - 1, y + 5, 2, 2); paint(fx2, 'stamp', x - 4, y - 5); } if (mode === 'home' && !H.shown) { const R = G.gifts?.length && openView(); for (const g of G.gifts || []) if (!g.mouth && (calm || (H.time * 1.2) % 2 < 1.4)) { const { x, y, off } = giftBubble(g, R), n = off ? g.kind : 'hand', w = Math.ceil(artWide(n) / 2) + 3, h = Math.ceil(ART[n].length / 2) + 2; fx2.fillStyle = INK.k; fx2.fillRect(x - w, y - h - 1, w * 2, h * 2 + 2); fx2.fillRect(x - w - 1, y - h, w * 2 + 2, h * 2); if (!off) fx2.fillRect(x - 2, y + h, 4, 3); fx2.fillStyle = INK.w; fx2.fillRect(x - w, y - h, w * 2, h * 2); if (!off) fx2.fillRect(x - 1, y + h, 2, 2); paint(fx2, n, x - Math.floor(artWide(n) / 2), y - Math.floor(ART[n].length / 2)); } }
   tagT -= dt; const tag = $('tag'), on = tagT > 0 && tagged && mode === 'home' && tagged.r === H.shown; tag.hidden = !on; if (on) { const [x, y] = APP.px(V(tagged.x, tagged.y + .95, tagged.z)); tag.textContent = numbered(tagged.save); tag.style.left = x + 'px'; tag.style.top = y + 'px'; } column();
 }
 const toyModel = n => { if (n === 'string') { const g = new THREE.Group(), m = toon(0xfffaf0, TOY_ID), q = new THREE.BoxGeometry(.034, .03, LINK * 1.35); for (let i = 1; i < LINKS; i++) g.add(new THREE.Mesh(q, m)); return g; } if (PTOYS.indexOf(n) > 5) return H.items.model(n); const g = new THREE.Group(), B = builder(g); B.at(0, 0, TOY_ID); if (n === 'bubbles') { B.cyl(.012, .012, .3, 0x4c80a0, 0, .32, 0, NC); B.put(new THREE.TorusGeometry(.07, .013, 6, 18), 0xe4576b, 0, .54, 0, { ry: Math.PI / 4 }); B.cyl(.06, .066, .14, 0xf7a8b4, .16, .07, 0, NC); B.cyl(.05, .05, .02, 0xfffaf0, .16, .15, 0, NC); } else if (n === 'ball') { B.ball(.1, 0xf0c25a, 0, .1, 0); B.put(new THREE.TorusGeometry(.095, .02, 6, 16), 0xe4576b, 0, .1, 0, { rx: .6 }); } else if (n === 'yarn') { B.ball(.11, 0xe4576b, 0, .11, 0); for (const a of [0, 1, 2]) B.put(new THREE.TorusGeometry(.108, .012, 5, 16), 0xb83b54, 0, .11, 0, { rx: a, ry: a * .7 }); } else if (n === 'mouse') { B.put(new THREE.SphereGeometry(.09, 10, 8), 0x9a94a4, 0, .08, 0); for (const q of [-1, 1]) B.ball(.04, 0xf7a8b4, q * .06, .16, .03); } else if (n === 'laser') B.cyl(.07, .07, .015, flat(0xff5a6a, TOY_ID), 0, .01, 0, NC); else if (n === 'spring') for (let i = 0; i < 5; i++) B.put(new THREE.TorusGeometry(.08, .014, 6, 14), 0x5aa39b, 0, .03 + i * .045, 0, { rx: Math.PI / 2 }); else { const cs = n === 'feather' ? [0xfbf2e4, 0xcdbfb4] : [0xe4576b, 0xf0c25a, 0x4c80a0]; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; B.put(new THREE.ConeGeometry(.045, .3, 4), cs[i % cs.length], Math.cos(a) * .06, .18, Math.sin(a) * .06, { rx: Math.sin(a) * .7 + Math.PI, rz: -Math.cos(a) * .7 }); } if (n === 'wand') B.ball(.05, 0x7a4a34, 0, .33, 0); } B.done(); return g; };
-const screen = { load: () => { const l = homeCats().slice(0, 6), k = [...new Set(l.flatMap(bodiesFor))]; return k.every(q => BODY[q]) ? null : needCats(l); }, loadText: () => 'Opening the door', enter, frame, down, move, up, tick, leave() { if (H.plan) { H.preview(null); mode = 'home'; } H.tape.end(); $('guideHand').hidden = true; H.lure = H.treat = H.dot = null; nipsIn(); toyTick(); toyboxLeave(); $('view').classList.remove('nocursor'); for (const k in toyG) toyG[k].visible = false; $('tag').hidden = true; if (trying) { G.house.items = G.house.items.filter(q => q !== held); held = from = trying = null; plansChanged(); H.furnish(); } if (held) act(fitsWell(H.shown, held) ? 'drop' : 'undo'); }, resize() { snapCam = true; const c = $('col'); if (c) c.H = 0; }, back(away) { if (REPLAY.now) { closeAsk(); REPLAY.stop(); } H.tape.end(); syncCats(); refresh(); seenAway(); if (away > 6e5) comeIn(); if (away > HR) say(funNews() ? 'Something happened while you were gone. Tap the clock to see it.' : 'Everybody noticed that you were gone.'); }, pinch(k, dx = 0, dy = 0) { if (mode !== 'home' && mode !== 'arrange') return; zoom = clamp(zoom * k, smallest(), closest()); if (dx || dy) { const u = 1 / APP.real / aim.ppu, a = -dx * u, b = -dy * u / Math.sin(TILT_HOME); pan.x += (a + b) * Math.SQRT1_2; pan.z += (b - a) * Math.SQRT1_2; hold(); } }, escape() { if (mode !== 'home') act(trying ? 'tryoff' : held ? 'undo' : 'home'); else if (tool) setTool(tool); } };
+const screen = { load: () => { const l = homeCats().slice(0, 6), k = [...new Set(l.flatMap(bodiesFor))]; return k.every(q => BODY[q]) ? null : needCats(l); }, loadText: () => 'Opening the door', enter, frame, down, move, up, tick, leave() { endHandPress(); if (H.plan) { H.preview(null); mode = 'home'; } H.tape.end(); $('guideHand').hidden = true; H.lure = H.treat = H.dot = null; nipsIn(); toyTick(); toyboxLeave(); $('view').classList.remove('nocursor'); for (const k in toyG) toyG[k].visible = false; $('tag').hidden = true; if (trying) { G.house.items = G.house.items.filter(q => q !== held); held = from = trying = null; plansChanged(); H.furnish(); } if (held) act(fitsWell(H.shown, held) ? 'drop' : 'undo'); }, resize() { snapCam = true; const c = $('col'); if (c) c.H = 0; }, back(away) { if (REPLAY.now) { closeAsk(); REPLAY.stop(); } H.tape.end(); syncCats(); refresh(); seenAway(); if (away > 6e5) comeIn(); if (away > HR) say(funNews() ? 'Something happened while you were gone. Tap the clock to see it.' : 'Everybody noticed that you were gone.'); }, pinch(k, dx = 0, dy = 0) { if (mode !== 'home' && mode !== 'arrange') return; zoom = clamp(zoom * k, smallest(), closest()); if (dx || dy) { const u = 1 / APP.real / aim.ppu, a = -dx * u, b = -dy * u / Math.sin(TILT_HOME); pan.x += (a + b) * Math.SQRT1_2; pan.z += (b - a) * Math.SQRT1_2; hold(); } }, escape() { if (mode !== 'home') act(trying ? 'tryoff' : held ? 'undo' : 'home'); else if (tool) setTool(tool); } };
 GUIDE.init({ get mode() { return mode; }, get tool() { return tool; }, get ptr() { return ptr; }, get grab() { return grab; }, get one() { return one; }, get zoom() { return zoom; }, set zoom(v) { zoom = v; }, pan, hold, targets, ui: () => ui(), act });
 APP.screens.home = screen; return { say: t => say(t), ui, moodLine, needLines, refresh, pan, openCat, setTool, nameCat, numbered, catPage, roster, toyModel, syncCats, seeTraits, get one() { return one; }, get mode() { return mode; }, get tool() { return tool; }, get scar() { return HAND.scar; }, sendVet, ageText, sexIcon, act, actor, card, targets, sees };
 })();

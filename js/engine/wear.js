@@ -11,6 +11,8 @@ const WEAR_LOOK = {
   spring: { m: 'spring', c: 0xc9ccd0 }, beads: { m: 'beads', c: 0xf7a8b4, d: 0x9fdcf2 },
   racer: { m: 'bow', c: 0x4c80a0, d: 0xfbf2e4 }, pink: { m: 'bow', c: 0xf7a8b4, d: 0xe4576b }, gold: { m: 'bow', c: 0xf0c25a, d: 0xfbf2e4 },
   goldbell: { m: 'goldbell', c: 0xd9405a, d: 0xf0c25a }, flower: { m: 'flower', c: 0xf0d080, d: 0x79ad6c }, pilot: { m: 'goggles', c: 0x9a6236, d: 0xf0c25a }, wizard: { m: 'wizard', c: 0x4c4279, d: 0xf0c25a },
+  duskwhisper: { m: 'duskwhisper', c: 0x706083, d: 0xae9abc, trim: 0xe8899f },
+  dawnwing: { m: 'dawnwing', c: 0xffe4cc, d: 0xfff8f3, trim: 0xf4a6bd },
   berrycup: { m: 'berrycup', c: 0xb92045, d: 0xfff2dc, trim: 0xffc746 },
   cookiepup: { m: 'cookiepup', c: 0xf5bb62, d: 0x76402b, trim: 0xfff0b2 },
   candywrap: { m: 'candywrap', c: 0xbde94b, d: 0x20bd9d, trim: 0xff589a },
@@ -143,6 +145,71 @@ function piece(key, b) {
   }
   if (p.k === 'onesie') { // the hood and what sits on it. The suit itself is cut from the cat's own shape by suit()
     const g = on('head', ...HEAD), R = hr * 1.17, a = (...q) => add(g, ...q), hood = new THREE.SphereGeometry(R, 22, 14, 0, 6.3, 0, 1.75); a(hood, c, 0, .004, -.012, [1.02, 1, 1.02], [-.95, 0, 0]); a(O(R * .97, .009, 26), p.m === 'space' ? 0xb9c3cf : d, 0, .018, .012, [1.02, 1, 1], [.62, 0, 0]); const back = on('chest', 0, .395 + .108 * b.fat + (b.fluff > .5 ? .03 : 0), 0), tl = on('hips', 0, .42, -.36);
+    if (p.m === 'duskwhisper' || p.m === 'dawnwing') {
+      const dawn = p.m === 'dawnwing', rose = 0xe79997, pearl = 0xfff8f6;
+      const edge = dawn ? 0xf6b9cb : 0x584869, light = dawn ? pearl : 0xa992bc;
+      // Form a curved, tapered plume along local Y, with its base at the joint.
+      function plume(parent, color, x, y, z, length, width, roll, bend = 0, pitch = 0) {
+        const geo = new THREE.SphereGeometry(1,12,12), pos = geo.attributes.position;
+        for (let i=0;i<pos.count;i++) {
+          const t = (pos.getY(i)+1)*.5, w = width*(1.32-.76*t);
+          pos.setXYZ(i,pos.getX(i)*w + bend*t*t,t*length,pos.getZ(i)*w*.62);
+        }
+        geo.computeVertexNormals();
+        return add(parent,geo,color,x,y,z,null,[pitch,0,roll]);
+      }
+      const crown = new THREE.Group();
+      g.add(crown);
+      crown.scale.setScalar(R/.1);
+      // Inlaid jewel and five-petal clasp above the face.
+      for (const [i,col] of (dawn ? [0xffc570,0xa6e6ff,0xffdb82] : [0x59d2c7,0xf375c4,0x91e6df]).entries())
+        plume(crown,col,0,.082,.044+i*.018,.138-i*.032,.051-i*.011,0,0,.12);
+      for (let j=0;j<5;j++) {
+        const t=j*2*Math.PI/5;
+        add(crown,S(.013),0xffccb6,.017*Math.sin(t),.085+.017*Math.cos(t),.094,[.82,1.35,.7],[0,0,-t]);
+      }
+      add(crown,S(.013),rose,0,.085,.104);
+      add(crown,S(.007),dawn ? 0x91e6ff : 0xffdc8a,0,.085,.115);
+      const bib = on('chest',0,.377,.28+(b.fat-1)*.07+(b.fluff > .5 ? .026 : 0));
+      bib.scale.setScalar(.85+b.fat*.15);
+      two(q => {
+        add(crown,S(.049),c,q*.065,.061,-.012,[1.04,1.16,1.12]);
+        if (dawn) {
+          // Sky-blue wing ears and blush inner feathers.
+          plume(crown,0x83cafa,q*.061,.047,-.012,.262,.055,-q*.62,-q*.055);
+          plume(crown,0xb0e2ff,q*.085,.02,.006,.182,.059,-q*.88,-q*.038);
+          plume(crown,c,q*.054,.05,.022,.156,.037,-q*.42,-q*.006);
+          for (let j=0;j<3;j++) plume(crown,j===1?pearl:edge,q*.081,.034,.052,.082,.024,-q*(.53+j*.55));
+          for (let j=0;j<3;j++) plume(crown,j===0?c:pearl,q*.073,-.042,.015,.16-j*.03,.029,-q*(1.26+j*.39),0,-.2);
+        } else {
+          // Long lop ears and overlapping cheek tufts.
+          for (let j=0;j<3;j++) plume(crown,j===2?edge:c,q*(.074+j*.021),.082-j*.05,-.018,.238,.056,-q*2.68,q*.068,.15);
+          for (let j=0;j<3;j++) plume(crown,j===1?0x807096:c,q*.089,-.004-j*.031,.052,.08,.025,q*2.58,0,.03);
+        }
+        add(bib,S(.085),light,q*.044,.023,.01,[1.04,1.12,.75]);
+        plume(bib,light,q*.075,.028,.024,.15,.042,q*2.64);
+        // Layered shoulder wings swept towards the hips.
+        for (let j=0;j<3;j++) {
+          const span=.239-j*.026;
+          const feather=plume(back,j===0 ? c : j===1 ? d : edge,q*(.094*b.fat+.05),-.035-j*.025,.114,span,.056,-q*.44,q*.015,(dawn ? -.98 : -1.12)-j*.32);
+          feather.rotation.y=-q*.16;
+        }
+        for (let j=0;j<2;j++) plume(bib,j?c:edge,q*.087,-.005-j*.033,-.07,.11-j*.024,.027,-q*1.62,0,-.7);
+      });
+      plume(bib,light,0,.04,.035,.18,.092,Math.PI);
+      // A scalloped tail cover tracks the actual tail joints.
+      const count = b.bob == null ? 6 : b.bob ? 1 : 0;
+      for (let j=0;j<count;j++) {
+        const t=on('t'+j,0,.435,-.345-.1*j), w=(.08+.041*Math.sin(j*.66))*(b.fur?1.1:1);
+        add(t,S(w),c,0,0,-.05,[1,1,1.23]);
+        add(t,S(w*.91),d,0,-w*.45,-.05,[1,1,1.16]);
+        two(q => {
+          add(t,C(.010,.010,.124,8),0xf4ad95,q*w*1.00,-w*.14,-.05,null,[H,0,0]);
+          if (j===3) add(t,O(.033,.009,14),0xf4ad95,q*w*1.02,-w*.14-.032,-.044,null,[0,H,0]);
+        });
+      }
+      return out;
+    }
     // The four cat hoods share a soft ear base, scaled with the breed.
     if (['fortunecat', 'petalpounce', 'emberstripe', 'stormmane'].includes(p.m)) {
       two(q => {
@@ -431,11 +498,21 @@ function parfaitStars(material, gold) {
 
 function suit(rig, breed, key) {
   const src = rig.mesh.geometry, P = (src.full || src.attributes.position).array, N = src.attributes.normal.array, n = P.length / 3, p = WEAR_LOOK[key], pos = new Float32Array(P), rows = new Float32Array(n * 2), ok = suitArea(src, p.m), c = p.even ? evenRow(p.c) : row(p.c), d = p.d == null ? c : row(p.d), white = row(0xfbf2e4), trim = p.trim != null ? row(p.trim) : c;
-  for (let v = 0; v < n; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; for (let k = 0; k < 3; k++) pos[v * 3 + k] += N[v * 3 + k] / 127 * (kindOf(key) === 'coat' ? .017 : .013); const leg = y < .28; let i = c; if (p.m === 'bee') i = !leg && z < .16 && Math.floor((z + 1) * 11) % 2 ? d : c; if (p.m === 'pumpkin') i = !leg && Math.abs(((Math.atan2(x, y - .39) * 3.2) % 1 + 1) % 1 - .5) > .38 ? d : c; if (p.m === 'dino') i = !leg && N[v * 3 + 1] < -70 ? d : c; if (p.m === 'space') i = y < .13 && y > .09 || Math.abs(z - .13) < .02 && !leg ? d : c; if (p.m === 'bee' && leg) i = d;
+  const padded = p.m === 'duskwhisper' || p.m === 'dawnwing';
+  const thickness = kindOf(key) === 'coat' ? .017 : .013;
+  for (let v = 0; v < n; v++) {
+    const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2];
+    // Quilt the body and taper the padding toward the cuffs and neckline.
+    const loft = padded ? .031 * THREE.MathUtils.smoothstep(y,.05,.31) * (1 - THREE.MathUtils.smoothstep(y,.45,.55)) : 0;
+    for (let k = 0; k < 3; k++) pos[v * 3 + k] += N[v * 3 + k] / 127 * (thickness + loft);
+    const leg = y < .28; let i = c; if (p.m === 'bee') i = !leg && z < .16 && Math.floor((z + 1) * 11) % 2 ? d : c; if (p.m === 'pumpkin') i = !leg && Math.abs(((Math.atan2(x, y - .39) * 3.2) % 1 + 1) % 1 - .5) > .38 ? d : c; if (p.m === 'dino') i = !leg && N[v * 3 + 1] < -70 ? d : c; if (p.m === 'space') i = y < .13 && y > .09 || Math.abs(z - .13) < .02 && !leg ? d : c; if (p.m === 'bee' && leg) i = d;
     if (p.m === 'raincoat') i = y < .225 || Math.abs(x) < .009 && y > .38 ? d : c; if (p.m === 'ghost') i = y < .15 ? d : c;
     if (p.m === 'tuxedo') i = Math.abs(x) < .034 && (y < .4 || z > .2) && !leg ? trim : y < .225 ? d : c;
     if (p.m === 'kimono') { const o = cell3(x * 12 + 3, y * 12, z * 11); i = !leg && Math.abs(z + .05) < .052 ? (Math.abs(z + .05) < .012 ? trim : d) : y < .23 ? d : o < .2 ? d : o < .36 ? trim : c; }
     if (p.m === 'pyjamas') i = leg ? (y < .115 ? d : Math.floor(y * 38) % 3 ? c : d) : Math.floor((z + 1) * 38) % 3 ? c : d;
+    if (padded) {
+      i = leg ? (y < .085 ? trim : y < .125 ? d : c) : (y < .34 || z > .21 ? d : c);
+    }
     if (p.m === 'berrycup') {
       const band = z + .025 + .09 * (y-.4);
       i = leg ? (y < .16 ? d : c) : Math.abs(band) < .047 || z > .19 ? d : c;
