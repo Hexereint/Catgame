@@ -11,7 +11,7 @@ const WEAR_LOOK = {
   spring: { m: 'spring', c: 0xc9ccd0 }, beads: { m: 'beads', c: 0xf7a8b4, d: 0x9fdcf2 },
   racer: { m: 'bow', c: 0x4c80a0, d: 0xfbf2e4 }, pink: { m: 'bow', c: 0xf7a8b4, d: 0xe4576b }, gold: { m: 'bow', c: 0xf0c25a, d: 0xfbf2e4 },
   goldbell: { m: 'goldbell', c: 0xd9405a, d: 0xf0c25a }, flower: { m: 'flower', c: 0xf0d080, d: 0x79ad6c }, pilot: { m: 'goggles', c: 0x9a6236, d: 0xf0c25a }, wizard: { m: 'wizard', c: 0x4c4279, d: 0xf0c25a },
-  berrycup: { m: 'berrycup', c: 0xc51d40, d: 0xfff2dc, trim: 0xffc746 },
+  berrycup: { m: 'berrycup', c: 0xc91e3e, d: 0xfff2dc, trim: 0xffc746 },
   cookiepup: { m: 'cookiepup', c: 0xf5bb62, d: 0x76402b, trim: 0xfff0b2 },
   candywrap: { m: 'candywrap', c: 0xbde94b, d: 0x20bd9d, trim: 0xff589a },
   mallowcat: { m: 'mallowcat', c: 0xfff7e8, d: 0xf5d5df, trim: 0x5edacd },
@@ -156,44 +156,15 @@ function piece(key, b) {
     }
     ({
       berrycup() {
-        // Whipped cream bonnet with strawberry ears and a leafy crown.
+        // A scalloped cream collar, berry ears and gold sugar stars.
+        for (let j = -4; j <= 4; j++) {
+          const t = j * .38;
+          a(S(.25 * R), d, R * Math.sin(t), .018 + R * .79 * Math.cos(t), .012 + R * .57 * Math.cos(t));
+        }
         two(q => {
-          a(S(.47*R),c,q*.61*R,.96*R,-.012,[.86,1.33,.85],[0,0,-q*.24]);
-          a(S(.28*R),0xff9caa,q*.62*R,1.03*R,.013,[.8,1.36,.57],[0,0,-q*.24]);
-          a(S(.024),0x539551,q*.021,1.13*R,.014,[1.38,.54,.72],[0,0,q*.49]);
+          a(C(.006, .036, .083, 9), 0xf45364, q * R * .63, R, -.005, [1,1,.78], [0,0,-q*.25]);
+          a(S(.018), 0xffb7ad, q * R * .63, R, .014, [1,1.45,.45]);
         });
-        for (let j=-3;j<=3;j++) {
-          const t=j*.48;
-          a(S(.31*R),d,R*Math.sin(t),.018+R*.79*Math.cos(t),.012+R*.57*Math.cos(t));
-        }
-        // Flared dessert cup with an oval rolled rim and two layers of jam.
-        const cup = on('chest',0,.394,-.058), width=.119*b.fat+.032+b.fluff*.024;
-        const layer = (y,top,bottom,h,col) => add(cup,C(top,bottom,h,36),col,0,y,0,[width,1,.293]);
-        layer(-.118,.93,.9,.032,0xe6a358);
-        layer(-.071,.96,.93,.066,c);
-        layer(-.01,1,.96,.058,d);
-        layer(.068,1.055,1,.1,c);
-        layer(.121,1.095,1.09,.028,d);
-        layer(.138,1.07,1.07,.012,0xf4afbb);
-        layer(.152,1.08,1.08,.02,d);
-        for (let j=0;j<10;j++) {
-          const t=j*Math.PI/5;
-          add(cup,S(.072),d,.74*width*Math.sin(t),.156,.219*Math.cos(t),[.93,1,1.22]);
-        }
-        const star = new THREE.Shape();
-        for (let j=0;j<10;j++) {
-          const t=j*Math.PI/5, r=j%2 ? .019 : .046;
-          if (!j) star.moveTo(0,r); else star.lineTo(r*Math.sin(t),r*Math.cos(t));
-        }
-        star.closePath();
-        two(q => {
-          for (const z of [-.146,0,.146]) {
-            const x=width*Math.sqrt(1.055**2-(z/.293)**2);
-            add(cup,new THREE.ExtrudeGeometry(star,{depth:.009,bevelEnabled:false}),p.trim,q*x,.069,z,null,[0,q*(H-z*1.9),0]);
-          }
-        });
-        add(cup,S(.082),c,0,.221,-.092,[.88,1.06,.86]);
-        two(q=>add(cup,S(.036),0x539551,q*.029,.297,-.093,[1.24,.41,.72],[0,0,-q*.28]));
       },
       cookiepup() {
         // Toasted biscuit ears with chocolate chips and a checkerboard wafer.
@@ -415,7 +386,7 @@ function pawPrints(rig, g, t) {
 function live(rig, t) { for (const g of rig.pieces || []) { if (g.prints) pawPrints(rig, g, t); if (g.bob) g.bob.position.y = Math.sin(t * 1.5) * .008; g.flames?.forEach((e, i) => e.scale.set(1, 1, .75 + Math.sin(t * 21 + i * 2) * .16 + Math.sin(t * 34) * .1)); if (g.sway) { g.getWorldQuaternion(Q1).invert(); g.sway.quaternion.copy(Q1).multiply(Q2.setFromEuler(E1.set(Math.sin(t * 1.3) * .1, 0, Math.sin(t * 1.7) * .12))); } g.wings?.forEach(w => { w.rotation.z = w.side * (.25 + Math.sin(t * 2.6) * .22); }); g.stars?.forEach(s => { const v = Math.sin(t * 1.6 + s.ph); s.visible = v > -.72; s.scale.setScalar(v > .55 ? 1.35 : 1); }); if (g.hang) { g.getWorldQuaternion(Q1).invert(); g.hang.quaternion.copy(Q1).multiply(Q2.setFromEuler(E1.set(Math.sin(t * 1.7) * .12, 0, Math.sin(t * 1.3) * .16))); g.hang.motes.forEach(m => { const a = t * .9 + m.ph; m.position.set(Math.cos(a) * (.1 + .03 * Math.sin(t + m.ph)), -.14 + Math.sin(t * 1.9 + m.ph) * .07, Math.sin(a) * .1); m.visible = Math.sin(t * 2.3 + m.ph * 2) > -.5; }); } } }
 
 /* a onesie is the cat's own skin, a little larger, without the face, paws and tail. So it bends exactly as the cat does */
-const SHORT = new Set(['berrycup', 'raincoat', 'tuxedo', 'kimono']); // coats that end above the knee
+const SHORT = new Set(['raincoat', 'tuxedo', 'kimono']); // coats that end above the knee
 const SUIT = {}, SUIT_IN = new Set(['hips', 'chest', 'neck', 'flU', 'frU', 'hlU', 'hrU', 'flL', 'frL', 'hlL', 'hrL'].map(n => BONE_NAMES.indexOf(n)));
 function suitArea(geo, m) { // which points of the skin the suit covers
   const P = (geo.full || geo.attributes.position).array, SI = geo.attributes.skinIndex.array, SW = geo.attributes.skinWeight.array, n = P.length / 3, ok = new Uint8Array(n);
@@ -439,7 +410,20 @@ function suit(rig, breed, key) {
     if (p.m === 'tuxedo') i = Math.abs(x) < .034 && (y < .4 || z > .2) && !leg ? trim : y < .225 ? d : c;
     if (p.m === 'kimono') { const o = cell3(x * 12 + 3, y * 12, z * 11); i = !leg && Math.abs(z + .05) < .052 ? (Math.abs(z + .05) < .012 ? trim : d) : y < .23 ? d : o < .2 ? d : o < .36 ? trim : c; }
     if (p.m === 'pyjamas') i = leg ? (y < .115 ? d : Math.floor(y * 38) % 3 ? c : d) : Math.floor((z + 1) * 38) % 3 ? c : d;
-    if (p.m === 'berrycup') i = y > .46 || Math.abs(y-.377) < .029 ? d : c;
+    if (p.m === 'berrycup') {
+      // Two berry layers separated by a ribbon of cream around the whole suit.
+      const h = y - .39 - .014 * Math.sin(13*z + .6);
+      const frosting = .122 + .009 * Math.cos(z * 58);
+      i = leg ? (y < .15 ? d : c) : Math.abs(h) < .033 || h > frosting ? d : c;
+      if (!leg && i === c) {
+        // Stagger the stars on the two red bands.
+        const upper = h > 0;
+        const dx = (z + 1.08 + (upper ? 0 : .09)) % .18 - .09;
+        const dy = h - (upper ? .077 : -.076);
+        const r = .026 + .010 * Math.cos(5 * Math.atan2(dx, dy));
+        if (dx*dx + dy*dy < r*r) i = trim;
+      }
+    }
     if (p.m === 'cookiepup') {
       const chip = Math.sin(80*z+34*y)+Math.cos(77*y-15*x);
       i = leg ? (y < .155 ? d : c) : y < .34 || Math.abs(z+.07)<.041 ? trim : chip > 1.63 ? d : c;
