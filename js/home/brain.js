@@ -73,7 +73,9 @@ class Cat {
       if (coatOf(c) > 2) { o.groom *= 2.5; o.itch = 1.2; } if (c.love < 35 && !this.has('independent')) { o.beg *= 3; o.meow *= 1.6; o.follow *= 2; } if (litterOld()) o.ignore = (o.ignore || .2) * 2;
       o.itch = o.itch || .25; o.yawn = .5; o.shake = .15; o.window = 1; const day = h >= 7 && h < 19; o.sun = day ? 2.4 : .5; if (houseNow().yard) o.yard = day ? 1.8 : .7; o.friend = c.mate && this.others().some(q => q.save.id === c.mate) ? 5 : 1.3; o.use = 1.6; { const fan = lovesWarm(this); if (itemsIn(this.r).some(f => USES[f.kind]?.warm && !f.off)) o.warm = fan ? 26 : 1.4; if (fan && day) o.sun = 9; if (inWarmth(this)) { o.warm = 0; if (fan) for (const k of ['sleep', 'loaf', 'purr']) o[k] = (o[k] || 1) * 6; } } if (this.wary) { o.friend = 0; o.follow *= .3; o.beg = 0; o.belly = 0; o.box *= 2; o.duck = 1.2; } if (this.spot) for (const k of ['sleep', 'loaf', 'groom']) o[k] *= 2.5; if (!w.toys(this).length) o.hunt = o.bat = o.bunny = o.toss = 0; if (!this.sad && !(this.wary && Math.random() < .6)) Object.assign(o, toyPull(this)); if (!this.sad && !this.wary) o.track = roboPull(this) * (c.hooked ? .4 : 1); if (w.shown !== this.r) o.beg = o.follow = 0;
       if (!this.sad && !this.wary) Object.assign(o, funLikes(c, night)); if (this.claw > 100 && !this.sad && this.uses('scratch').length) o.scratch = 40;
-      for (let n = 0; n < 6 && !q; n++) { const a = pick(o); q = (IDEAS[a] || IDEAS.sit)(this, w); if (!q || !q.length) { q = null; o[a] = 0; } }
+      for (let n = 0; n < 6 && !q; n++) { const a = pick(o); q = (IDEAS[a] || IDEAS.sit)(this, w);
+        if (q?.length && (a === 'sleep' || a === 'nap')) q = this.bedtime(q);
+        if (!q || !q.length) { q = null; o[a] = 0; } }
       q ||= [{ n: 'sit', d: rnd(3, 6) }];
     }
     if (this.spot && !STILL.includes(q[0].n) && !BUSY.includes(q[0].n)) q.unshift({ n: 'down' }); this.plan = q; return this.plan.shift();
@@ -84,6 +86,43 @@ class Cat {
     if (like > 0) return [go, look, eat, ...(Math.random() < .6 ? [{ n: 'face', yaw: YAW_TO_YOU }, { n: 'joyhop', d: 2.6 }] : []), { n: 'groom', d: 2 }, { n: 'purr', d: 4, p: 'loaf' }];
     if (like < 0) { const off = { n: 'face', yaw: Math.atan2(p.x - s.x, p.z - s.z) + 2.3 }, no = [go, look, { n: 'peer', d: 1.8, nose: id }, off, { n: 'sit', d: 2.5, turned: 1 }]; return !o.hand && need > 28 && Math.random() < .45 ? [...no, ...this.away(p), { n: 'sit', d: 9 }] : [...no, look, ...(k === 'food' && Math.random() < .5 ? [{ n: 'dig', d: 1.6 }] : []), eat]; }
     return [go, look, eat, ...(Math.random() < .4 ? [{ n: 'groom', d: rnd(3, 5) }] : [])];
+  }
+  // Count separate play encounters, never frames or the number of paws in one swipe.
+  playPlush(key) {
+    const c = this.save, w = this.world;
+    if (!TOYS[key]?.plush || c.favouritePlush || this.plushRest > w.time) return;
+    this.plushRest = w.time + 6;
+    const plays = c.plushPlays ||= {};
+    plays[key] = (plays[key] || 0) + 1;
+    if (plays[key] < 3 || Math.random() >= .5) return;
+    c.favouritePlush = key;
+    delete c.plushPlays;
+    w.fx('heart', this);
+    w.told(this.name + ' has a new favourite: ' + TOYS[key].n);
+    saveGame();
+  }
+  bedtime(steps) {
+    const key = this.save.favouritePlush, w = this.world;
+    if (!TOYS[key]?.plush || this.r !== w.shown || !w.items || this.gift) return steps;
+    const toy = w.items.list.find(b => b.kind === key && b.r === this.r);
+    if (!toy || toy.held) {
+      if (!(this.plushCall > w.time) && Math.random() < .4) {
+        this.plushCall = w.time + 180;
+        steps.unshift({ n: 'meow', d: 1.1, missing: key });
+      }
+      return steps;
+    }
+    // Stay on a perch if already settled. Never pull a toy out of another cat's nap.
+    if (this.spot != null || !w.toys(this).includes(toy) || toy.v.length() > .45) return steps;
+    const [go, face] = this.chase(toy);
+    if (!route(this.r, this, go)) return steps;
+    if (steps[0].n === 'loaf') steps.unshift({ n: 'go', x: this.x, z: this.z, r: .13 });
+    // The token exists only on the original route to bed. Interrupting it releases the toy.
+    for (const s of steps) {
+      if (s.n === 'loaf' || s.n === 'sleep') break;
+      s.carryPlush = toy;
+    }
+    return [go, face, { n: 'pickPlush', item: toy, d: .48 }, ...steps];
   }
   chase(item) { const b = item.p, a = Math.atan2(b.x - this.x, b.z - this.z); return [{ n: 'go', x: b.x - Math.sin(a) * .5, z: b.z - Math.cos(a) * .5, r: .14, run: 1 }, { n: 'face', at: b }, this.attack({ style: Math.random() < .4 ? 'pounce' : 'swipe', at: { x: b.x, z: b.z }, onHit: () => this.world.kick(this, item) })]; }
   attack({ style = 'swipe', at = null, onHit = null } = {}) { return { n: style === 'pounce' ? 'pounce' : 'attack', at, onHit }; }
@@ -222,7 +261,12 @@ class Cat {
         const q = this.t / s.d, a = q < .15 ? 1.7 * q / .15 : q > .88 ? lerp(4.5, 6.2832, (q - .88) / .12) : 3.1 + Math.sin((q - .15) / .73 * 6.2832 * (s.k || 2) - 1.57) * 1.4; T = pose(q > .93 ? POSE.stand : POSE.back); T.roll = s.dir * a; T.hipY = q < .15 || q > .88 ? .16 : .13; T.fly += wave(5) * .05; T.frz += wave(6) * .06; T.hlz += wave(4) * .06; T.neck += wave(3) * .2; T.yaw = wave(2.3) * .5; T.eye = .5; rate = 14; if (q > .92) this.P.roll = T.roll = 0; break;
       }
       case 'belly': T = pose(POSE.back); T.fly += wave(2.1) * .03; T.frz += wave(1.7) * .04; T.yaw = wave(.7) * .3; T.side += wave(1.5) * .2; T.eye = wave(.5) > 0 ? 1 : .4; rate = 6; break;
-      case 'meow': T = this.spot || !this.has('chatty') ? sitting() : pose({ tail: 1.3 }); T.head = -.28; T.neck = -.15; if (this.t > .3 && !this.fired) { this.fired = 1; this.meow(); } if (this.t > 1.5 && this.fired === 1 && this.mood.talk > 1) { this.fired = 2; this.meow(); } rate = 8; break;
+      case 'meow':
+        if (s.missing && !this.fired) {
+          if (w.items.list.some(b => b.kind === s.missing && b.r === this.r && !b.held)) { done = true; break; }
+          if (this.t > .3 && here) w.told(this.name + ' is looking for the ' + TOYS[s.missing].n);
+        }
+        T = this.spot || !this.has('chatty') ? sitting() : pose({ tail: 1.3 }); T.head = -.28; T.neck = -.15; if (this.t > .3 && !this.fired) { this.fired = 1; this.meow(); } if (this.t > 1.5 && this.fired === 1 && this.mood.talk > 1) { this.fired = 2; this.meow(); } rate = 8; break;
       case 'beg': T = pose(POSE.beg); T.fly += wave(7) * .05; T.fry -= wave(7) * .05; if (this.t > .8 && !this.fired) { this.fired = 1; this.meow(); } if (this.t > 2.6 && this.fired === 1) { this.fired = 2; this.meow(); } rate = 9; break;
       case 'scratch': T = pose(POSE.rear); { const q = Math.sin(this.t * 11); T.fly += q * .09; T.fry -= q * .09; T.neck += q * .05; if (Math.floor(this.t * 3.5) !== this.fired) { this.fired = Math.floor(this.t * 3.5); if (here) w.sound('scratch'); w.fx('rope', this); } } this.claw = 0; rate = 20; break;
       case 'rugscratch': T = pose(POSE.bow); { const q = Math.sin(this.t * 12); T.flz += q * .07; T.frz -= q * .07; if (Math.floor(this.t * 3.5) !== this.fired) { this.fired = Math.floor(this.t * 3.5); if (here) w.sound('scratch'); } } this.claw = Math.min(this.claw, 40); rate = 20; break;
@@ -291,6 +335,16 @@ class Cat {
       }
       case 'sun': T = pose(POSE[s.d && this.t > s.d * .55 ? 'sun' : s.sit ? 'loaf' : 'sun']); T.hipY += wave(1.3) * .004; T.side += wave(.9) * .1; T.fry += wave(.6) * .03; if (Math.random() < dt * .5) w.fx('shine', this); if (Math.random() < dt * .16) w.fx('z', this); rate = 4; break;
       /* a toy between the paws, knocked from left to right and back. s.item is a loose toy, s.lure the one the player dropped */
+      case 'pickPlush': {
+        T = POSE.eat;
+        const b = s.item;
+        if (done && this.plan[0]?.carryPlush === b && w.toys(this).includes(b) &&
+            b.r === this.r && b.p.y < .3 && Math.hypot(b.p.x - this.x, b.p.z - this.z) < .73) {
+          w.items.grab(b);
+          b.carrier = this;
+        }
+        break;
+      }
       case 'bat': {
         const b = s.item, L = s.lure, gone = b ? b.held || !w.items.list.includes(b) : w.lure !== L || !L.off; if (gone) { done = true; break; } const f = 5.2, q = Math.sin(this.t * f), right = Math.cos(this.t * f) > 0, a = this.yaw, e = 1 - Math.exp(-dt * 14), x = this.x + Math.sin(a) * .47 + Math.cos(a) * q * .17, z = this.z + Math.cos(a) * .47 - Math.sin(a) * q * .17;
         if (b) { b.p.x += (x - b.p.x) * e; b.p.z += (z - b.p.z) * e; b.p.y = b.h.y; b.v.set(0, 0, 0); b.w.set(0, 0, 0); b.asleep = true; b.q.setFromAxisAngle(this.up ||= V(0, 1, 0), a + 1.57 + q * .7); } else { L.x += (x - L.x) * e; L.z += (z - L.z) * e; L.hx = L.x; L.hz = L.z; }
@@ -312,7 +366,7 @@ class Cat {
         if (kick && Math.random() < dt * 4) w.fx('fur', this); rate = 32; if (done) { if (b.kind === 'kicker') hugged(this); w.kick(this, b); } break;
       }
       /* up in the air with it */
-      case 'toss': { const b = s.item; if (b.held || !w.items.list.includes(b)) { done = true; break; } T = pose(this.t < .45 ? POSE.eat : { ...POSE.stand, neck: -.6, head: -.75, eye: 1, tail: .9 }); if (this.t > .45 && !this.fired) { this.fired = 1; w.items.push(b, V(b.p.x, b.p.y, b.p.z), V(Math.sin(this.yaw) * .35, 2.5, Math.cos(this.yaw) * .35).multiplyScalar(b.m)); if (here) w.sound('swish'); } rate = 22; done = this.t > 1.15; break; }
+      case 'toss': { const b = s.item; if (b.held || !w.items.list.includes(b)) { done = true; break; } T = pose(this.t < .45 ? POSE.eat : { ...POSE.stand, neck: -.6, head: -.75, eye: 1, tail: .9 }); if (this.t > .45 && !this.fired) { this.fired = 1; this.playPlush(b.kind); w.items.push(b, V(b.p.x, b.p.y, b.p.z), V(Math.sin(this.yaw) * .35, 2.5, Math.cos(this.yaw) * .35).multiplyScalar(b.m)); if (here) w.sound('swish'); } rate = 22; done = this.t > 1.15; break; }
       case 'fall': { // into the fish tank, and out again
         if (!s.a) s.a = [this.x, this.z]; const k = this.t; if (k < .4) { this.y = lerp(0, s.at.y + .35, k / .4); this.x = lerp(s.a[0], s.at.x, k / .4); this.z = lerp(s.a[1], s.at.z, k / .4); T = POSE.leap; } else if (k < 1.7) { this.y = s.at.y - .18 + wave(9) * .03; T = pose({ ...POSE.hop, eye: 1 }); T.fly += Math.sin(k * 22) * .1; T.fry -= Math.sin(k * 22) * .1; if (!this.fired) { this.fired = 1; w.sound('splash'); for (let i = 0; i < 8; i++) w.fx('drip', this); if (s.hit) s.hit(); } if (Math.random() < dt * 12) w.fx('drip', this); } else { const q = clamp((k - 1.7) / .5, 0, 1); this.y = lerp(s.at.y, 0, q) + Math.sin(q * 3.14) * .2; this.x = lerp(s.at.x, s.a[0], q); this.z = lerp(s.at.z, s.a[1], q); T = POSE.leap; } rate = 24; if (k > 2.3) { this.y = 0; this.wet = 1; done = true; } break;
       }
@@ -425,9 +479,9 @@ const IDEAS = {
   /* the windowsill: warm by day, and a good lookout at night */
   sun: (c, w) => { if (c.spot == null && Math.random() < .65) { const q = IDEAS.patch(c, w); if (q) return q; }  const f = some(c.uses('sun')), h = w.hour(); if (!f) return null; if (h < 7 || h >= 19) return c.onto(f, USES.sill.perch, [{ n: 'watch2', d: rnd(8, 14), chat: Math.random() < .3 }, { n: 'loaf', d: rnd(6, 10) }]); return c.onto(f, USES.sill.perch, [{ n: 'loaf', d: 2, done: () => w.told(`${c.name} is sunbathing on the windowsill`, 120) }, { n: 'sun', sit: 1, d: rnd(16, 30) }, { n: 'yawn', d: 1.8 }]); },
   yard: (c, w) => { const Y = houseNow().yard; if (!Y || c.spot != null) return null; const p = { x: toX(c.r, Y[0] + 1 + Math.random() * (Y[2] - 2)), z: toZ(c.r, Y[1] + .7 + Math.random() * (Y[3] - 1.4)) }; if (!openAt(c.r, ...sqAt(c.r, p.x, p.z))) return null; const day = w.hour() > 6 && w.hour() < 19; return [{ n: 'go', ...p, r: .2 }, ...some([[{ n: 'face', yaw: rnd(-.6, .6) }, { n: 'watch2', d: rnd(6, 12), chat: 1 }], [{ n: 'roll', d: 4, dir: 1, k: 1 }, { n: 'flop', d: rnd(5, 9) }], [{ n: day ? 'sun' : 'loaf', d: rnd(12, 22) }]])]; },
-  bat: (c, w) => { if (c.spot != null) return null; const l = w.toys(c), t = l.find(b => b.kind === 'mouse' && Math.random() < .7) || some(l.filter(b => !['feather', 'kicker'].includes(b.kind))); if (!t) return null; const [a, , ] = c.chase(t); return [{ ...a, run: 0 }, { n: 'face', at: t.p }, { n: 'bat', item: t, d: rnd(3.5, 6.5) }, ...(Math.random() < .5 ? [{ n: 'chasemore', item: t }] : [{ n: 'sit', d: 2 }])]; },
+  bat: (c, w) => { if (c.spot != null) return null; const l = w.toys(c), t = l.find(b => b.kind === c.save.favouritePlush && Math.random() < .7) || l.find(b => b.kind === 'mouse' && Math.random() < .7) || some(l.filter(b => !['feather', 'kicker'].includes(b.kind))); if (!t) return null; const [a, , ] = c.chase(t); return [{ ...a, run: 0 }, { n: 'face', at: t.p }, { n: 'bat', item: t, d: rnd(3.5, 6.5) }, ...(Math.random() < .5 ? [{ n: 'chasemore', item: t }] : [{ n: 'sit', d: 2 }])]; },
   bunny: (c, w) => { if (c.spot != null) return null; const t = some(w.toys(c).filter(b => b.kind !== 'treatball')); if (!t) return null; const [a] = c.chase(t); return [a, { n: 'face', at: t.p }, { n: 'swat', at: t.p, d: .7 }, { n: 'bunny', item: t, d: rnd(4, 7) }, { n: 'flop', d: 3 }]; },
-  toss: (c, w) => { if (c.spot != null) return null; const t = some(w.toys(c).filter(b => ['mouse', 'feather', 'yarn'].includes(b.kind))); if (!t) return null; const [a] = c.chase(t); return [a, { n: 'face', at: t.p }, { n: 'toss', item: t }, { n: 'chasemore', item: t }]; },
+  toss: (c, w) => { if (c.spot != null) return null; const t = some(w.toys(c).filter(b => TOYS[b.kind]?.plush || ['mouse', 'feather', 'yarn'].includes(b.kind))); if (!t) return null; const [a] = c.chase(t); return [a, { n: 'face', at: t.p }, { n: 'toss', item: t }, { n: 'chasemore', item: t }]; },
   joyhop: (c, w) => { if (c.spot != null || c.sad || c.save.love < 45) return null; w.told(`${c.name} is having the best day`, 90); return [{ n: 'face', yaw: YAW_TO_YOU }, { n: 'joyhop', d: rnd(3, 4.6) }, { n: 'sit', d: 2, look: 1 }]; },
   vibe: c => c.sad ? null : [{ n: 'face', yaw: YAW_TO_YOU }, { n: 'vibe', d: rnd(4, 8) }],
   crab: (c, w) => { if (c.spot != null) return null; const o = some(c.others(3)); return [{ n: 'go', ...roomy(c), r: .2 }, ...(o ? [{ n: 'face', at: o }] : []), { n: 'crab', d: rnd(1.6, 2.8), dir: Math.random() < .5 ? 1 : -1 }, { n: 'go', ...freeSpot(c.r), r: .3, run: 1 }]; },

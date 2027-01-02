@@ -23,7 +23,17 @@ const FOOD_TYPES = { kibble: 'Dry food', biscuit: 'Dry food', dried: 'Dry food',
 const EXTRAS = { // supplements: one cat, one day, one at a time
   oil: { n: 'Coat oil', p: 40, art: 'oil', t: 'Gets dirty half as fast today.' }, calm: { n: 'Calming treat', p: 40, art: 'treat', t: 'Starts fewer fights today.' }, vita: { n: 'Vitamins', p: 40, art: 'medicine', t: 'A filthy cat can’t make it dirty today.' }
 };
+const PLUSHIES = {
+  plushParfait: ['Parfait', 120], plushCookie: ['Cookie', 120],
+  plushPop: ['Lollipop', 120], plushMallow: ['Marshmallow', 120],
+  plushFish: ['Fish', 70], plushBear: ['Teddy bear', 90],
+  plushBlue: ['Bluebird', 80], plushDuck: ['Duckling', 80]
+};
 const TOYS = { // move: how the cats take it
+  ...Object.fromEntries(Object.entries(PLUSHIES).map(([art, [name, p]]) => [art, {
+    n: name + ' plushie', art, p, plush: true,
+    t: 'Soft enough to bat and toss. Play together often and it may become a bedtime favourite.'
+  }])),
   string: { n: 'String', p: 0, art: 'string' }, ball: { n: 'Ball', p: 40, art: 'ball', t: 'Rolls. Cats chase it.' }, yarn: { n: 'Yarn', p: 40, art: 'yarn', t: 'Soft, and rolls for ages.' }, mouse: { n: 'Toy mouse', p: 60, art: 'mouse', t: 'For pouncing.' }, wand: { n: 'Feather wand', p: 80, art: 'play', t: 'Every cat wants it.' }, feather: { n: 'Feather', p: 30, art: 'feather', t: 'Floats and drops.' }, spring: { n: 'Spring', p: 40, art: 'spring', t: 'Hops away when hit.' }, laser: { n: 'Laser pointer', p: 300, art: 'laser', t: 'The dot stays where you point it. Cats chase it, and strike at whatever it is on.' }, robo: { n: 'Moving mouse', p: 180, art: 'robo', t: 'Drives in circles or patrols the house. Hunters can’t resist.' },
   cucumber: { n: 'Cucumber', p: 60, art: 'cucumber', t: 'Put it behind a cat, and see how high it jumps. It scares the same cat less and less.' }, paperbag: { n: 'Paper bag', p: 30, art: 'paperbag', t: 'Cats hide in it and pounce on whoever walks past.' }, kicker: { n: 'Kicker pillow', p: 90, art: 'kicker', t: 'To hug and kick. A grumpy cat or a new stray starts fewer fights after it.' }, bubbles: { n: 'Bubble blower', p: 120, art: 'bubbles', t: 'Bubbles drift through the room, and cats jump to pop them.' },
   treatball: { n: 'Treat ball', p: 150, art: 'treatball', t: 'Drops kibble while it rolls. Clever cats empty it fastest. Full again every day.' }, flopfish: { n: 'Floppy fish', p: 220, art: 'flopfish', t: 'Lies still until a cat touches it. Then it flops about.' }, balltower: { n: 'Ball tower', p: 350, art: 'balltower', t: 'Room for three cats at once. They also play with it while you are away.' }
