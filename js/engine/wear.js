@@ -11,6 +11,7 @@ const WEAR_LOOK = {
   spring: { m: 'spring', c: 0xc9ccd0 }, beads: { m: 'beads', c: 0xf7a8b4, d: 0x9fdcf2 },
   racer: { m: 'bow', c: 0x4c80a0, d: 0xfbf2e4 }, pink: { m: 'bow', c: 0xf7a8b4, d: 0xe4576b }, gold: { m: 'bow', c: 0xf0c25a, d: 0xfbf2e4 },
   goldbell: { m: 'goldbell', c: 0xd9405a, d: 0xf0c25a }, flower: { m: 'flower', c: 0xf0d080, d: 0x79ad6c }, pilot: { m: 'goggles', c: 0x9a6236, d: 0xf0c25a }, wizard: { m: 'wizard', c: 0x4c4279, d: 0xf0c25a },
+  berrycup: { m: 'berrycup', c: 0xb92045, d: 0xfff2dc, trim: 0xffc746 },
   cookiepup: { m: 'cookiepup', c: 0xf5bb62, d: 0x76402b, trim: 0xfff0b2 },
   candywrap: { m: 'candywrap', c: 0xbde94b, d: 0x20bd9d, trim: 0xff589a },
   mallowcat: { m: 'mallowcat', c: 0xfff7e8, d: 0xf5d5df, trim: 0x5edacd },
@@ -154,6 +155,17 @@ function piece(key, b) {
       });
     }
     ({
+      berrycup() {
+        // A scalloped cream collar, berry ears and gold sugar stars.
+        for (let j = -4; j <= 4; j++) {
+          const t = j * .38;
+          a(S(.25 * R), d, R * Math.sin(t), .018 + R * .79 * Math.cos(t), .012 + R * .57 * Math.cos(t));
+        }
+        two(q => {
+          a(C(.006, .036, .083, 9), 0xf45364, q * R * .63, R, -.005, [1,1,.78], [0,0,-q*.25]);
+          a(S(.018), 0xffb7ad, q * R * .63, R, .014, [1,1.45,.45]);
+        });
+      },
       cookiepup() {
         // Toasted biscuit ears with chocolate chips and a checkerboard wafer.
         two(q => {
@@ -391,6 +403,32 @@ function cutSkin(geo, m) { // two rings of triangles stay under the edge of the 
   for (let v = 0; v < ok.length; v++) if (ok[v]) for (let k = 0; k < 3; k++) p[v * 3 + k] -= N[v * 3 + k] / 127 * .03;
   return { index: new THREE.BufferAttribute(new geo.bare.array.constructor(idx), 1), position: new THREE.BufferAttribute(p, 3) };
 }
+// Sample in bind space so the five points stay crisp across fur triangles and poses.
+function parfaitStars(material, gold) {
+  const coat = material.onBeforeCompile;
+  material.customProgramCacheKey = () => 'coat-parfait';
+  material.onBeforeCompile = s => {
+    coat(s);
+    s.uniforms.uGold = { value: gold };
+    s.vertexShader = 'varying vec3 vCloth;\n' + s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvCloth = position;');
+    s.fragmentShader = `
+      varying vec3 vCloth;
+      uniform float uGold;
+      bool sugarStar(vec2 p, float size) {
+        // Fold into one half-point, then test against the straight outer edge.
+        float angle = abs(mod(atan(p.x, p.y) + .628319 + .32, 1.256637) - .628319);
+        return length(p) * (cos(angle) + 2.98 * sin(angle)) < size;
+      }
+    ` + s.fragmentShader.replace('float own =', `
+      float arc = .16 * atan(vCloth.y - .39, abs(vCloth.x));
+      bool star = sugarStar(vec2(vCloth.z - .105, (arc - .082) * .85), .069)
+               || sugarStar(vec2(vCloth.z + .185, (arc - .052) * .78), .075)
+               || sugarStar(vec2(vCloth.x, (vCloth.z + .185) * .86), .080) && vCloth.y > .43;
+      float own = star ? uGold :`);
+  };
+}
+
 function suit(rig, breed, key) {
   const src = rig.mesh.geometry, P = (src.full || src.attributes.position).array, N = src.attributes.normal.array, n = P.length / 3, p = WEAR_LOOK[key], pos = new Float32Array(P), rows = new Float32Array(n * 2), ok = suitArea(src, p.m), c = p.even ? evenRow(p.c) : row(p.c), d = p.d == null ? c : row(p.d), white = row(0xfbf2e4), trim = p.trim != null ? row(p.trim) : c;
   for (let v = 0; v < n; v++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; for (let k = 0; k < 3; k++) pos[v * 3 + k] += N[v * 3 + k] / 127 * (kindOf(key) === 'coat' ? .017 : .013); const leg = y < .28; let i = c; if (p.m === 'bee') i = !leg && z < .16 && Math.floor((z + 1) * 11) % 2 ? d : c; if (p.m === 'pumpkin') i = !leg && Math.abs(((Math.atan2(x, y - .39) * 3.2) % 1 + 1) % 1 - .5) > .38 ? d : c; if (p.m === 'dino') i = !leg && N[v * 3 + 1] < -70 ? d : c; if (p.m === 'space') i = y < .13 && y > .09 || Math.abs(z - .13) < .02 && !leg ? d : c; if (p.m === 'bee' && leg) i = d;
@@ -398,6 +436,10 @@ function suit(rig, breed, key) {
     if (p.m === 'tuxedo') i = Math.abs(x) < .034 && (y < .4 || z > .2) && !leg ? trim : y < .225 ? d : c;
     if (p.m === 'kimono') { const o = cell3(x * 12 + 3, y * 12, z * 11); i = !leg && Math.abs(z + .05) < .052 ? (Math.abs(z + .05) < .012 ? trim : d) : y < .23 ? d : o < .2 ? d : o < .36 ? trim : c; }
     if (p.m === 'pyjamas') i = leg ? (y < .115 ? d : Math.floor(y * 38) % 3 ? c : d) : Math.floor((z + 1) * 38) % 3 ? c : d;
+    if (p.m === 'berrycup') {
+      const band = z + .025 + .09 * (y-.4);
+      i = leg ? (y < .16 ? d : c) : Math.abs(band) < .047 || z > .19 ? d : c;
+    }
     if (p.m === 'cookiepup') {
       const chip = Math.sin(80*z+34*y)+Math.cos(77*y-15*x);
       i = leg ? (y < .155 ? d : c) : y < .34 || Math.abs(z+.07)<.041 ? trim : chip > 1.63 ? d : c;
@@ -439,7 +481,9 @@ function suit(rig, breed, key) {
     }
     rows[v * 2] = rows[v * 2 + 1] = i; }
   const I = (src.bare || src.index).array, idx = []; for (let i = 0; i < I.length; i += 3) if (ok[I[i]] && ok[I[i + 1]] && ok[I[i + 2]]) idx.push(I[i], I[i + 1], I[i + 2]); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); for (const a of ['normal', 'skinIndex', 'skinWeight']) G.setAttribute(a, src.attributes[a]); G.setAttribute('aRow', new THREE.BufferAttribute(rows, 2)); G.setAttribute('aDirt', new THREE.BufferAttribute(new Uint8Array(n).fill(255), 1, true)); G.setAttribute('aTip', new THREE.BufferAttribute(new Uint8Array(n), 1, true)); G.setIndex(idx);
-  const m = new THREE.SkinnedMesh(G, coatMaterial(PIECE_ID.onesie, { value: 0 }, { value: new THREE.Vector3() })); m.bind(rig.mesh.skeleton, rig.mesh.bindMatrix); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; rig.group.add(m); return m;
+  const m = new THREE.SkinnedMesh(G, coatMaterial(PIECE_ID.onesie, { value: 0 }, { value: new THREE.Vector3() }));
+  if (p.m === 'berrycup') parfaitStars(m.material, trim);
+  m.bind(rig.mesh.skeleton, rig.mesh.bindMatrix); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; rig.group.add(m); return m;
 }
 /* takes off what the cat wears and puts these on */
 function dressRig(rig, breed, keys) {
