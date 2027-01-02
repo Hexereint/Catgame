@@ -24,10 +24,10 @@ const EXTRAS = { // supplements: one cat, one day, one at a time
   oil: { n: 'Coat oil', p: 40, art: 'oil', t: 'Gets dirty half as fast today.' }, calm: { n: 'Calming treat', p: 40, art: 'treat', t: 'Starts fewer fights today.' }, vita: { n: 'Vitamins', p: 40, art: 'medicine', t: 'A filthy cat can’t make it dirty today.' }
 };
 const PLUSHIES = {
-  plushParfait: ['Parfait', 120], plushCookie: ['Cookie', 120],
-  plushPop: ['Lollipop', 120], plushMallow: ['Marshmallow', 120],
-  plushFish: ['Fish', 70], plushBear: ['Teddy bear', 90],
-  plushBlue: ['Bluebird', 80], plushDuck: ['Duckling', 80]
+  plushParfait: ['Parfait', 70], plushCookie: ['Cookie', 60],
+  plushPop: ['Lollipop', 80], plushMallow: ['Marshmallow', 70],
+  plushFish: ['Fish', 30], plushBear: ['Teddy bear', 50],
+  plushBlue: ['Bluebird', 40], plushDuck: ['Duckling', 40]
 };
 const TOYS = { // move: how the cats take it
   ...Object.fromEntries(Object.entries(PLUSHIES).map(([art, [name, p]]) => [art, {

@@ -524,6 +524,15 @@ function draw(m, r = Math.random) {
   if (G.draws[m.id] >= SURE) { G.draws[m.id] = 0; return { star: 3, choose: 1, m: m.id, of: [m.cat, m.wear] }; }
   const q = r(); if (q < .03) { G.draws[m.id] = 0; return { star: 3, m: m.id, of: [m.cat, m.wear], id: r() < .5 ? m.cat : m.wear }; }
   G.draws[m.id]++; if (q < .2) { const id = oneOf(wearIds(r() < .2 ? 2 : 1), r); addWear(id); return { star: 2, id }; }
+  // One fifth of the common tier goes to unowned plushies. Grant now so a five-draw can't repeat one.
+  if (q < .36) {
+    const available = Object.keys(PLUSHIES).filter(k => !G.toys.includes(k));
+    if (available.length) {
+      const toy = oneOf(available, r);
+      G.toys.push(toy);
+      return { star: 1, toy, n: TOYS[toy].n, art: TOYS[toy].art };
+    }
+  }
   const j = oneOf(JUNK, r); j.give(); return { star: 1, n: j.n, art: j.art };
 }
 const addWear = (key, on = 0) => { const w = { id: G.nextItem++, key, on }; G.wears.push(w); return w; };
