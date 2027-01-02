@@ -71,7 +71,7 @@ class Cat {
       if (night) { if (this.mood.owl) { o.dash = (o.dash || 0) * 8; o.zoom *= 2; } else for (const k of ['sleep', 'nap']) o[k] *= 3.5; } if (dusk) { o.zoom *= 2; o.hunt *= 1.5; o.dash *= 2; }
       if (this.sad) { for (const k of ['zoom', 'hunt', 'dash', 'circles', 'tail', 'roll', 'belly', 'stalk', 'gift', 'knock', 'bump', 'perch', 'flop', 'bat', 'joyhop', 'vibe', 'crab', 'bunny', 'toss', 'sun', 'yard']) delete o[k]; o.loaf = 6; o.meow = 3; o.sleep = 4; }
       if (coatOf(c) > 2) { o.groom *= 2.5; o.itch = 1.2; } if (c.love < 35 && !this.has('independent')) { o.beg *= 3; o.meow *= 1.6; o.follow *= 2; } if (litterOld()) o.ignore = (o.ignore || .2) * 2;
-      o.itch = o.itch || .25; o.yawn = .5; o.shake = .15; o.window = 1; const day = h >= 7 && h < 19; o.sun = day ? 2.4 : .5; if (houseNow().yard) o.yard = day ? 1.8 : .7; o.friend = c.mate && this.others().some(q => q.save.id === c.mate) ? 5 : 1.3; o.use = 1.6; { const fan = lovesWarm(this); if (itemsIn(this.r).some(f => USES[f.kind]?.warm && !f.off)) o.warm = fan ? 26 : 1.4; if (fan && day) o.sun = 9; if (inWarmth(this)) { o.warm = 0; if (fan) for (const k of ['sleep', 'loaf', 'purr']) o[k] = (o[k] || 1) * 6; } } if (this.wary) { o.friend = 0; o.follow *= .3; o.beg = 0; o.belly = 0; o.box *= 2; o.duck = 1.2; } if (this.spot) for (const k of ['sleep', 'loaf', 'groom']) o[k] *= 2.5; if (!w.toys(this).length) o.hunt = o.bat = o.bunny = o.toss = 0; if (!this.sad && !(this.wary && Math.random() < .6)) Object.assign(o, toyPull(this)); if (!this.sad && !this.wary) o.track = roboPull(this) * (c.hooked ? .4 : 1); if (w.shown !== this.r) o.beg = o.follow = 0;
+      o.itch = o.itch || .25; o.yawn = .5; o.shake = .15; o.window = 1; const day = h >= 7 && h < 19; o.sun = day ? 2.4 : .5; if (houseNow().yard) o.yard = day ? 1.8 : .7; if (!this.wary && !this.sad && this.others(4).length) o.scent = this.has('cuddly') ? 6 : 3; o.friend = c.mate && this.others().some(q => q.save.id === c.mate) ? 5 : 1.3; o.use = 1.6; { const fan = lovesWarm(this); if (itemsIn(this.r).some(f => USES[f.kind]?.warm && !f.off)) o.warm = fan ? 26 : 1.4; if (fan && day) o.sun = 9; if (inWarmth(this)) { o.warm = 0; if (fan) for (const k of ['sleep', 'loaf', 'purr']) o[k] = (o[k] || 1) * 6; } } if (this.wary) { o.friend = 0; o.follow *= .3; o.beg = 0; o.belly = 0; o.box *= 2; o.duck = 1.2; } if (this.spot) for (const k of ['sleep', 'loaf', 'groom']) o[k] *= 2.5; if (!w.toys(this).length) o.hunt = o.bat = o.bunny = o.toss = 0; if (!this.sad && !(this.wary && Math.random() < .6)) Object.assign(o, toyPull(this)); if (!this.sad && !this.wary) o.track = roboPull(this) * (c.hooked ? .4 : 1); if (w.shown !== this.r) o.beg = o.follow = 0;
       if (!this.sad && !this.wary) Object.assign(o, funLikes(c, night)); if (this.claw > 100 && !this.sad && this.uses('scratch').length) o.scratch = 40;
       for (let n = 0; n < 6 && !q; n++) { const a = pick(o); q = (IDEAS[a] || IDEAS.sit)(this, w);
         if (q?.length && (a === 'sleep' || a === 'nap')) q = this.bedtime(q);
@@ -232,13 +232,16 @@ class Cat {
     if (s.room != null && s.room !== this.r) { this.plan = []; return true; } if (!s.path || s.v !== walkV) { s.path = route(this.r, this, s); s.v = walkV; if (!s.path) { this.plan = []; return true; } }
     const p = s.path[0] || s, last = s.path.length < 2; let dx = p.x - this.x, dz = p.z - this.z; const D = Math.hypot(dx, dz) || 1e-4; if (D < (last ? s.r : .16)) { if (last) return true; s.path.shift(); return false; }
     if (this.t > 26) { this.plan = []; return true; } if (s.near == null || D < s.near - .05 || s.on !== p) { s.near = D; s.since = this.t; s.on = p; } else if (this.t - s.since > 1.4) { s.since = this.t; this.slip = 1.4; if (this.t > 12) { this.plan = []; return true; } for (const c of this.others(.7)) if (!c.spot && !c.busy && !c.why && STILL.includes(c.step?.n) && c.step.n !== 'sleep' && last) c.start([{ n: 'go', ...freeSpot(c.r, c, 2), r: .2 }]); }
-    this.slip -= dt; dx /= D; dz /= D; if (!(this.slip > 0)) for (const c of this.others(.8)) if (!c.spot) { const ex = this.x - c.x, ez = this.z - c.z, d = Math.hypot(ex, ez) || .01, q = .8 - d, side = this.phase > c.phase ? 1 : -1; dx += (ex / d + side * ez / d * .8) * q * 3.2; dz += (ez / d - side * ex / d * .8) * q * 3.2; }
+    this.slip -= dt; dx /= D; dz /= D; if (!(this.slip > 0)) for (const c of this.others(.8)) if (!c.spot && c !== s.partner) { const ex = this.x - c.x, ez = this.z - c.z, d = Math.hypot(ex, ez) || .01, q = .8 - d, side = this.phase > c.phase ? 1 : -1; dx += (ex / d + side * ez / d * .8) * q * 3.2; dz += (ez / d - side * ex / d * .8) * q * 3.2; }
     const want = Math.atan2(dx, dz), off = angle(this.yaw, want); this.yaw += clamp(off, -dt * (s.run ? 9 : 5.5), dt * (s.run ? 9 : 5.5));
     const top = (s.low ? .3 : s.run ? this.mood.run : this.mood.speed) * (this.sad ? .6 : 1) * (Math.abs(off) > 1.2 ? .22 : 1) * (last ? clamp(D * 3 + .3, .3, 1) : 1); this.vel = lerp(this.vel, top, 1 - Math.exp(-dt * 6)); this.moveTo(this.x + Math.sin(this.yaw) * this.vel * dt, this.z + Math.cos(this.yaw) * this.vel * dt); this.ph += this.vel * dt / (s.run ? .85 : .31); return false;
   }
 
   update(dt) {
     const s = this.step, w = this.world, c = this.save; this.t += dt; this.hopY = 0; this.claw += dt * 100 / this.mood.claw; this.peace -= dt; let T = POSE.stand, rate = 8, done = !!(s.d && this.t > s.d);
+    if (s.scent && (!s.scent() || (s.other && s.other.step?.scent !== s.scent))) {
+      this.plan = [{ n:'sit', d:1 }]; this.why = ''; this.next(); return;
+    }
     if (!this.busy && !this.spot && !(this.slip > 0) && !['eat', 'sleep', 'tunnel', 'bag', ...ZOOMING].includes(s.n)) for (const o of this.others(.62)) if (!o.spot && !ZOOMING.includes(o.step?.n) && !(o.slip > 0) && o.step?.n !== 'carried' && !(this.why === 'friend' || o.why === 'friend')) { const ex = this.x - o.x, ez = this.z - o.z, d = Math.hypot(ex, ez) || .01, m = Math.min(.62 - d, dt * (s.n !== 'go' && o.step?.n === 'go' ? .25 : 1)); this.moveTo(this.x + ex / d * m, this.z + ez / d * m); }
     const wave = f => Math.sin(w.time * f + this.phase), sitting = () => pose({ ...POSE.sit, ...(this.rig?.sit() || {}) }); if (s.n !== 'go') { this.vel = 0; if (s.n !== 'jump') this.slip -= dt * 2; } const here = w.shown === this.r;
     switch (s.n) {
@@ -309,6 +312,31 @@ class Cat {
       case 'crawl': { const q = s.s, k = clamp(this.t / 3.2, 0, 1), out = k > .55, e = out ? smooth((k - .55) / .45) : smooth(k / .35), A = out ? q.m : q.a, Z = out ? q.b : q.m; this.spot = q.key; this.y = 0; this.x = lerp(A.x, Z.x, e); this.z = lerp(A.z, Z.z, e); this.yaw = q.yaw + Math.PI * (1 - smooth((k - .35) / .2)); this.ph += dt * 1.1; T = gait(this.ph, false, true); T.hipY = .2; T.neck = .3; rate = 14; done = k === 1; break; }
       case 'tunnel': { const W = s.wait || 0, in2 = W && this.t > .8 && this.t < .8 + W, k = clamp((this.t < .8 ? this.t : Math.max(.8, this.t - W)) / 1.6, 0, 1); this.x = lerp(s.a.x, s.b.x, k); this.z = lerp(s.a.z, s.b.z, k); this.yaw = Math.atan2(s.b.x - s.a.x, s.b.z - s.a.z); this.ph += dt * 2; T = gait(this.ph, true, false); T.hipY = .27; T.neck = .4; rate = 22; if (in2) { T = pose(POSE.loaf); T.yaw = this.gaze * .7; rate = 7; } done = k === 1; break; }
       case 'lick': T = pose({ ...POSE.sit, neck: .35, head: .3, eye: .1 }); T.head += Math.sin(this.t * 7) * .12; rate = 8; if (Math.random() < dt * .4) w.fx('heart', this); break;
+      case 'offerCheek': {
+        const rubbing = s.other.step?.n === 'scentRub';
+        this.yaw += clamp(angle(this.yaw,s.yaw),-dt*4,dt*4);
+        T = pose({ tail:1.1, curl:.18, yaw:s.side*.55, tilt:rubbing ? s.side*.22 : 0, eye:rubbing ? .08 : .78 });
+        break;
+      }
+      case 'scentRub': {
+        if (Math.hypot(this.x-s.point.x,this.z-s.point.z) > .14) { done = true; break; }
+        // Two cheek sweeps, settling back onto the paws between strokes.
+        const u = clamp(this.t/s.d,0,1), lean = Math.sin(Math.PI*u), sweep = Math.sin(4*Math.PI*u);
+        T = pose({ tail:1.42, curl:.16, side:.32*sweep, eye:1-.98*Math.min(1,lean*3),
+          hipX:s.side*.05*lean, hipZ:-.25+.046*lean, roll:-s.side*.09*lean,
+          neck:.13*lean, head:-.16*lean, yaw:s.side*lean*(.5+.32*sweep), tilt:s.side*lean*(.38-.22*sweep) });
+        if (!this.fired && this.t >= .55) {
+          this.fired = 1;
+          w.purring(this,1.7); w.fx('heart',this);
+          if (s.partner) {
+            befriend(c,s.partner.save,1.5);
+            s.partner.scentUntil = w.time + 45;
+            w.fx('heart',s.partner);
+          } else c.love = Math.min(100,c.love+1);
+          this.scentUntil = w.time + (s.partner ? 45 : 15);
+        }
+        break;
+      }
       case 'rub': { T = pose({ tail: 1.4, curl: .06, tilt: wave(4) * .4, yaw: wave(2.6) * .3, eye: .2 }); this.ph += dt * .8; const G2 = gait(this.ph, false, false); for (const k of ['flz', 'frz', 'hlz', 'hrz', 'fly', 'fry']) T[k] = G2[k]; rate = 9; break; }
       case 'squat': { /* the hind end comes down behind the cat, so the spot lies there too */
         T = pose({ ...POSE.crouch, hipY: .24, pitch: -.12, neck: .1, head: -.1, tail: .75, curl: -.1, ear: .15, eye: s.k === 'poo' ? .25 : .5 }); if (s.k === 'poo') T.hipX = wave(16) * .008; rate = 6;
@@ -452,7 +480,42 @@ const warmSides = (f, r) => [0, 1, 2, 3].map(i => { const a = f.turn * Math.PI /
 const inWarmth = c => c.spot != null && (String(c.spot).includes('k') || itemsIn(c.r).some(f => f.id === c.spot && USES[f.kind]?.warm && !f.off));
 const warmRest = c => lovesWarm(c) ? [{ n: 'loaf', d: rnd(6, 10) }, sleepStep(c), { n: 'yawn', d: 1.8 }, { n: 'purr', d: 5, p: 'loaf' }, sleepStep(c)] : [{ n: 'loaf', d: rnd(6, 10) }, sleepStep(c)];
 const sleepStep = c => { const deep = Math.random() > c.mood.wake; return { n: 'sleep', d: rnd(18, 38) * (deep ? 1.6 : 1), deep, p: Math.random() < (deep ? .45 : .12) ? 'splat' : 'sleep' }; };
+// Approach with a cheek slightly off centre. The partner turns side-on to offer a shoulder.
+function scentReady(a) {
+  return !a.gone && !a.wary && !a.sad && !a.busy && !a.asleep && !a.why && !a.hold &&
+    !a.save.need && !a.loot && a.spot == null && a.goal == null && !(a.fingerT > a.world.time) &&
+    !(a.scentUntil > a.world.time) && ['sit','loaf','go','stretch','groom','yawn','meow','purr','face','peer'].includes(a.step?.n);
+}
+function scentPlan(a, target, partner, offered) {
+  const w = a.world, room = a.r, end = w.time + 11;
+  const angleTo = Math.atan2(target.x - a.x, target.z - a.z);
+  const size = a.rig?.group?.scale.x || 1;
+  const reach = .41 * size + (partner ? .19 * (partner.rig?.group?.scale.x || 1) : 0);
+  const point = { x: target.x - Math.sin(angleTo)*reach, z: target.z - Math.cos(angleTo)*reach };
+  if (!openAt(room,...sqAt(room,point.x,point.z)) || !route(room,a,point) || route(room,point,target)?.length !== 1) return null;
+  const side = Math.random() < .5 ? -1 : 1;
+  const live = () => w.time < end && a.r === room && !a.gone && !a.sad && !a.save.need &&
+    (partner ? partner.r === room && !partner.gone && !partner.sad && !partner.save.need &&
+      partner.step?.scent === live && Math.hypot(partner.x-target.x,partner.z-target.z)<.14 : offered());
+  if (partner) {
+    partner.start([{ n:'offerCheek', scent:live, other:a, yaw:angleTo + side*Math.PI/2, side }], 'friend');
+    a.why = 'friend';
+  }
+  return [
+    { n:'go', ...point, room, r:.055, scent:live, partner },
+    { n:'face', at:target, scent:live },
+    { n:'scentRub', scent:live, partner, side, point, d:2.35 }
+  ];
+}
+function scentFriend(a) {
+  if (a.wary || a.sad || a.spot != null || a.save.need || a.hold || a.loot || a.scentUntil > a.world.time) return null;
+  const friends = a.others(4).filter(o => scentReady(o) && palOf(a.save,o.save) >= 0);
+  if (!friends.length) return null;
+  const o = weighted(friends, b => 1 + palOf(a.save,b.save)/5 + (b.save.id === a.save.mate ? 8 : 0));
+  return scentPlan(a, {x:o.x,z:o.z}, o);
+}
 const IDEAS = {
+  scent: scentFriend,
   sit: () => [{ n: 'sit', d: rnd(4, 9) }], loaf: () => [{ n: 'loaf', d: rnd(7, 15) }], groom: () => [{ n: 'groom', d: rnd(4, 8) }], stretch: () => [{ n: 'stretch', d: 3 }], itch: () => [{ n: 'itch', d: rnd(1.4, 2.6) }, { n: 'sit', d: 2 }], yawn: () => [{ n: 'yawn', d: 1.8 }, { n: 'loaf', d: rnd(4, 8) }], shake: c => c.spot != null ? null : [{ n: 'shake' }],
   sleep: c => [{ n: 'loaf', d: 2.5 }, sleepStep(c), { n: 'yawn', d: 1.8 }, { n: 'stretch', d: 2.6, claw: 40 }], purr: () => [{ n: 'purr', d: rnd(5, 9) }], flop: c => c.spot != null ? null : [{ n: 'flop', d: rnd(5, 9) }], duck: c => c.spot != null ? null : [{ n: 'duck', d: rnd(2, 4) }],
   roll: c => c.spot != null ? null : [{ n: 'flop', d: 1 }, { n: 'roll', d: rnd(3.4, 5.5), dir: Math.random() < .5 ? 1 : -1, k: 1 + Math.floor(Math.random() * 2) }, { n: some(['flop', 'sit', 'groom']), d: rnd(2, 5) }],
@@ -511,7 +574,7 @@ const IDEAS = {
     const l = c.others(9).filter(o => o.spot == null && !o.busy && !o.why && !o.wary && palOf(c.save, o.save) > -5); if (!l.length || c.spot != null) return null; const o = weighted(l, q => (1 + Math.max(0, palOf(c.save, q.save)) / 10) * (q.save.id === c.save.mate ? 12 : 1)), pal = palOf(c.save, o.save), a = Math.atan2(c.x - o.x, c.z - o.z), by = d => ({ x: o.x + Math.sin(a) * d, z: o.z + Math.cos(a) * d }); const like = n => () => { befriend(c.save, o.save, n); };
     if (o.asleep || o.step?.n === 'loaf') return pal > 8 || c.has('cuddly') || c.has('motherly') ? [{ n: 'go', ...by(.42), r: .1 }, { n: 'face', at: o }, ...(Math.random() < .6 ? [{ n: 'lick', d: 3, done: like(1.5) }] : []), { n: 'loaf', d: 2 }, sleepStep(c)].map(s => s) : null;
     if (c.has('motherly') || Math.random() < .4) { o.start([{ n: 'sit', d: 6 }], 'friend'); c.why = 'friend'; return [{ n: 'go', ...by(.5), r: .1 }, { n: 'face', at: o }, { n: 'lick', d: rnd(3, 5), done: like(2) }, { n: 'sit', d: 2 }]; }
-    if (Math.random() < .5) return [{ n: 'go', ...by(.5), r: .1 }, { n: 'rub', d: 3, done: like(1.5) }]; // or a chase, each taking a turn to run
+    if (Math.random() < .5) return scentFriend(c); // or a chase, each taking a turn to run
     const run = Array.from({ length: 3 }, () => freeSpot(c.r)); o.start([{ n: 'startle' }, ...run.map(p => ({ n: 'go', ...p, r: .35, run: 1 })), { n: 'flop', d: 3 }], 'play'); w.told(`${c.name} is chasing ${o.name}`, 60); return [{ n: 'go', ...by(.6), r: .2, run: 1 }, ...run.map(p => ({ n: 'go', x: p.x, z: p.z, r: .8, run: 1, done: like(1) })), { n: 'sit', d: 3 }];
   }
 };
