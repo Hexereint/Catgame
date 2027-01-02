@@ -11,6 +11,9 @@ const WEAR_LOOK = {
   spring: { m: 'spring', c: 0xc9ccd0 }, beads: { m: 'beads', c: 0xf7a8b4, d: 0x9fdcf2 },
   racer: { m: 'bow', c: 0x4c80a0, d: 0xfbf2e4 }, pink: { m: 'bow', c: 0xf7a8b4, d: 0xe4576b }, gold: { m: 'bow', c: 0xf0c25a, d: 0xfbf2e4 },
   goldbell: { m: 'goldbell', c: 0xd9405a, d: 0xf0c25a }, flower: { m: 'flower', c: 0xf0d080, d: 0x79ad6c }, pilot: { m: 'goggles', c: 0x9a6236, d: 0xf0c25a }, wizard: { m: 'wizard', c: 0x4c4279, d: 0xf0c25a },
+  cookiepup: { m: 'cookiepup', c: 0xf5bb62, d: 0x76402b, trim: 0xfff0b2 },
+  candywrap: { m: 'candywrap', c: 0xbde94b, d: 0x20bd9d, trim: 0xff589a },
+  mallowcat: { m: 'mallowcat', c: 0xfff7e8, d: 0xf5d5df, trim: 0x5edacd },
   dairycow: { m: 'dairycow', c: 0xfff6e5, d: 0x373345, trim: 0xf494a2 },
   fortunecat: { m: 'fortunecat', c: 0xffe6b2, d: 0x277f78, trim: 0xffb936 },
   petalpounce: { m: 'petalpounce', c: 0xf790b0, d: 0x8e406a, trim: 0xffedd1 },
@@ -151,6 +154,61 @@ function piece(key, b) {
       });
     }
     ({
+      cookiepup() {
+        // Toasted biscuit ears with chocolate chips and a checkerboard wafer.
+        two(q => {
+          a(S(.056), d, q*R, .004, -.016, [.56,1.86,1.03], [.23,0,q*.29]);
+          a(S(.054), c, q*(R+.008), .005, -.012, [.58,1.78,1.01], [.23,0,q*.29]);
+          for (const [y,z] of [[.043,0],[-.015,.01],[-.05,-.042]])
+            a(S(.009), d, q*(R+.035-y*.26), y, z);
+          a(C(.007,.036,.078,8), c, q*R*.56, R, -.02, [1,1,.72], [0,0,-q*.27]);
+        });
+        const wafer = on('neck', 0, .407, .37 + b.fluff*.018);
+        add(wafer, B(.097,.097,.026), d, 0,0,0, null, [.36,0,.15]);
+        for (const x of [-1,1]) for (const y of [-1,1])
+          add(wafer,B(.041,.041,.014), x===y ? d : p.trim, x*.021-y*.003,y*.02,.017+y*.007,null,[.36,0,.15]);
+      },
+      candywrap() {
+        const aqua = 0x42cffa, lemon = 0xffe757;
+        for (const [i,col] of [aqua,lemon,p.trim].entries())
+          a(O(R*(.98-i*.08), .013), col, 0,.018+i*.013,.012-i*.019,null,[.62,0,0]);
+        two(q => {
+          for (const [j,col] of [lemon,p.trim,aqua].entries())
+            a(C(.042-(j+1)*.013,.042-j*.013,.031,8),col,q*(.051+j*.009),R-.017+j*.028,-.016,[1,1,.72],[0,0,-q*.3]);
+
+        });
+        const bow = on('neck', 0, .413, .371 + b.fluff*.018);
+        two(q => {
+          add(bow,O(.036,.011,16),p.trim,q*.05,.012,0,[1.36,.82,1],[.35,0,q*.38]);
+          add(bow,B(.026,.082,.014),p.trim,q*.03,-.034,-.009,null,[.35,0,q*.55]);
+        });
+        add(bow,S(.023),p.trim,0,0,.009);
+        // Stow the spiral sweet on the saddle so both paws can still move.
+        add(back,C(.009,.009,.2),0xfff6ea,.03,.081,-.055,null,[0,0,-.34]);
+        add(back,C(.09,.09,.039,26),lemon,.066,.197,-.055,null,[H,0,0]);
+        for (const side of [-1,1]) for (const [j,col] of [p.trim,aqua].entries()) {
+          const path = [];
+          for (let k=0;k<=45;k++) {
+            const t = k*.207+j*Math.PI, r = .006+.00175*k;
+            path.push(new THREE.Vector3(r*Math.cos(t),r*Math.sin(t),0));
+          }
+          add(back,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),48,.009,6,false),col,.066,.197,-.055+side*.022);
+        }
+      },
+      mallowcat() {
+        const ink = 0x452f40;
+        // The marshmallow's little face sits above the real cat's eyes.
+        a(S(R),c,0,.037,-.018,[1.1,1.04,1]);
+        two(q => {
+          a(C(.012,.047,.076,12),c,q*R*.67,R+.023,-.023,[1,1,.76],[0,0,-q*.29]);
+          a(S(.012),ink,q*.037,R+.011,.045);
+          a(S(.013),0xffaaca,q*.063,R-.01,.049,[1,.58,.48]);
+        });
+        const smile = [-2,-1,0,1,2].map(j=>new THREE.Vector3(j*.018, j%2 ? -.009 : 0,0));
+        a(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smile),16,.007,6,false),ink,0,R-.009,.075);
+        for (const [j,col] of [p.trim,0xffefac,0xcb99e5,0xffb6cc].entries())
+          add(back,S(.041),col,(j-1.5)*.049,.024,.045,[.9,1,1.12]);
+      },
       dairycow() {
         two(q => {
           a(S(.37 * R), q < 0 ? d : c, q * R, .5 * R, -.012, [1.18, .62, .6], [0, 0, -q * .38]);
@@ -340,6 +398,19 @@ function suit(rig, breed, key) {
     if (p.m === 'tuxedo') i = Math.abs(x) < .034 && (y < .4 || z > .2) && !leg ? trim : y < .225 ? d : c;
     if (p.m === 'kimono') { const o = cell3(x * 12 + 3, y * 12, z * 11); i = !leg && Math.abs(z + .05) < .052 ? (Math.abs(z + .05) < .012 ? trim : d) : y < .23 ? d : o < .2 ? d : o < .36 ? trim : c; }
     if (p.m === 'pyjamas') i = leg ? (y < .115 ? d : Math.floor(y * 38) % 3 ? c : d) : Math.floor((z + 1) * 38) % 3 ? c : d;
+    if (p.m === 'cookiepup') {
+      const chip = Math.sin(80*z+34*y)+Math.cos(77*y-15*x);
+      i = leg ? (y < .155 ? d : c) : y < .34 || Math.abs(z+.07)<.041 ? trim : chip > 1.63 ? d : c;
+    }
+    if (p.m === 'candywrap') {
+      const wave = Math.sin(35*z+1.5*Math.cos(y*37)+x*4);
+      i = leg ? (y < .135 ? trim : c) : wave > .42 ? d : wave < -.74 ? white : c;
+    }
+    if (p.m === 'mallowcat') {
+      const seed = Math.floor((z+1)*12);
+      const sprinkle = Math.sin(z*78+x*27)+Math.cos(y*79+seed*2);
+      i = leg ? (y < .13 ? d : c) : sprinkle > 1.74 ? (seed%2 ? trim : row(0xff9c9d)) : c;
+    }
     if (p.m === 'dairycow') {
       const spots = Math.sin(26 * z + 7 * y) + Math.cos(29 * y - 6 * x) + Math.sin(22 * x + 9 * z);
       i = leg ? (y < .125 ? d : c) : spots > .67 ? d : c;
