@@ -103,7 +103,10 @@ const STAMP_TEX = (() => { // 8x8 cells
 })();
 const MAX_STAMPS = 120; // eyes and noses, so 40 cats at once
 
+// Reserve a room-shaded object id for the Hand preview (alpha byte 130).
+const HAND_EDGE_ID = 130 / 255;
 function pixelRenderer(canvas) {
+  const [inkR, inkB] = asRow(ownRow(0x39ff70) + '.', false);
   const gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   gl.setPixelRatio(1); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.BasicShadowMap; gl.setClearColor(0, 0);
   const near = 1, far = 110, N = { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
@@ -116,11 +119,17 @@ function pixelRenderer(canvas) {
     ${ROW_OF}    vec4 T(vec2 o){return texture2D(a,(gl_FragCoord.xy+o)/r);}
     float Z(vec2 o){return texture2D(d,(gl_FragCoord.xy+o)/r).x*span;}
     bool same(float x,float y){return abs(x-y)<.02;}
+    bool handEdge(vec4 p){return abs(p.a-130./255.)<.5/255.;}
     void main(){
       vec4 t=T(vec2(0.));float z=Z(vec2(0.));bool room=same(t.a,.5);
       vec2 o[4];o[0]=vec2(0.,-1.);o[1]=vec2(1.,0.);o[2]=vec2(-1.,0.);o[3]=vec2(0.,1.);
       // outline sits just outside cats and toys, so thin legs keep their colour
-      for(int i=0;i<4;i++){vec4 q=T(o[i]);if(q.a>.02&&!same(q.a,.5)&&!same(q.a,t.a)&&q.b<.5&&Z(o[i])<z-.03){gl_FragColor=vec4(q.r,0.,q.b,q.a);return;}}
+      for(int i=0;i<4;i++){vec4 q=T(o[i]);
+        // Trace the outside of the visible silhouette, including flat puddles.
+        if(handEdge(q)&&!handEdge(t)&&room&&Z(o[i])<z+.09){
+          gl_FragColor=vec4(${inkR},0.,${inkB},q.a);return;
+        }
+        if(q.a>.02&&!same(q.a,.5)&&!same(q.a,t.a)&&q.b<.5&&Z(o[i])<z-.03){gl_FragColor=vec4(q.r,0.,q.b,q.a);return;}}
       if(t.a<.02){gl_FragColor=vec4(0.);return;}
       if(t.b>.5){gl_FragColor=vec4(t.r,2./8.,t.b,t.a);return;}
       // average the light over the neighbourhood, then cut it into flat steps

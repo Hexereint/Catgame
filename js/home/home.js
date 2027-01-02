@@ -86,8 +86,14 @@ function drawHome(scene, hidden) {
   };
   H.cleanup?.traverse(highlight);
   for (const model of H.models.values()) model.userData.fur?.traverse(highlight);
+  // The pixel renderer uses opacity as an object id. Keep the original palette.
+  const edges = H.handEdges?.children || [];
+  for (const mesh of edges) mesh.material.opacity = HAND_EDGE_ID;
   try { view.draw(scene, hidden); }
-  finally { for (const [mesh, material] of saved) mesh.material = material; }
+  finally {
+    for (const mesh of edges) mesh.material.opacity = ROOM_ID;
+    for (const [mesh, material] of saved) mesh.material = material;
+  }
 }
 const dock = () => `<nav class="dock box${mode === 'cat' ? ' four' : ''}" aria-label="Care">${Object.entries(TOOLN).filter(([k]) => mode === 'cat' ? ONPAGE.includes(k) : k !== 'treat').map(([k, n]) => `<button type="button" data-tool="${k}" aria-pressed="${tool === k}">${art(k === 'treat' ? 'puree' : k)}${n}${k === 'hand' && mode !== 'cat' && handJobs().length ? '<em></em>' : ''}</button>`).join('')}</nav>`;
 /* who or what is at the front door: one card at a time */
