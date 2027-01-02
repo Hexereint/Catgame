@@ -4,7 +4,7 @@ const ART = {
   plushParfait: ['.rk...kr.', 'krwwwwwrk', 'kwkkkkkwk', 'kkykkkykk', '.kkkkkkk.', '.kryrrrk.', '.kwwwwwk.', '.krrryrk.', '..kk.kk..'],
   plushCookie: ['.yk...ky.', 'kyyyyyyyk', 'kykkkkkyk', 'kykykykyk', 'kokkkkkok', 'kyyownyyk', '.kywonyk.', '.koyyyok.', '..kk.kk..'],
   plushPop: ['.Fk...kF.', 'kBBBBBBBk', 'kyyyyyyyk', 'kFkkkkkFk', 'kkykkkykk', '.kFFpFFk.', '.kgtytgk.', '.kygtgyk.', '..kk.kk..'],
-  plushMallow: ['.wk...kw.', 'kwwwwwwwk', 'kwwwwwwwk', 'kwkwwwkwk', 'kpwwkwwpk', '.kwpBywk.', '.kwwvwwk.', '.kpwwwpk.', '..kk.kk..'],
+  plushMallow: ['..kk...kk..', '.kwwkkkwwk.', '.kwwwwwwwk.', '.kwkwwwkwk.', '.kpwkkkwpk.', '.kwwwwwwwk.', 'kwwpBypBwwk', 'kwpBypBywwk', 'kwwwwwwwwwk', 'kwkkwwwkkwk', '.k..kkk..k.'],
   plushFish: ['....kkk...', 'k..krrwk..', 'krkrrrwrk.', 'kyrryrwrkk', 'krkrrrwrk.', 'k..krrwk..', '....kkk...'],
   plushBear: ['.kk...kk.', 'koopppook', 'koooooook', 'kokoookok', 'koowkwwok', '.koowook.', 'kooyyyook', '.koyyyok.', '.kkk.kkk.'],
   plushBlue: ['...kbk...', '..kBBBk..', '..kBBkk..', '..kBBByyk', '.kbBBwk..', 'kbbbwwwk.', '.kBBwwk..', '..kyky...'],

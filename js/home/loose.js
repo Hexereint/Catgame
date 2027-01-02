@@ -35,6 +35,40 @@ function buildItems(scene) {
         m.scale.set(w,t,d); return m;
       };
       const pair = f => { f(-1); f(1); };
+      if (kind === 'plushMallow') {
+        // A single soft sheet, with flared folds and a scalloped lower edge.
+        const milk = 0xfff8ee, sheet = new THREE.SphereGeometry(1, 36, 16);
+        const P = sheet.attributes.position;
+        for (let i = 0; i < P.count; i++) {
+          const y = P.getY(i), a = Math.atan2(P.getZ(i), P.getX(i)), t = Math.max(0, -y);
+          const fold = Math.cos(a*6), flare = 1 + t*t*(.27 + .11*fold);
+          const r = y > 0 ? Math.sqrt(Math.max(0, 1-y*y)) : Math.min(1, (1-t)*15)*flare;
+          P.setXYZ(i, .072*r*Math.cos(a), .033 + (y>0 ? .067*y : -.129*t - .009*t*t*fold), .061*r*Math.sin(a));
+        }
+        sheet.computeVertexNormals();
+        part(g, sheet, milk);
+        pair(s => {
+          puff(ink,s*26,46,56,7,9,6);
+          puff(pink,s*42,29,49,10,5,5);
+          puff(milk,s*60,-10,51,22,28,21).rotation.z = s*.45;
+          puff(milk,s*44,85,1,18,21,18);
+        });
+        const smile = [-2,-1,0,1,2].map(i => v(i*.009, i%2 ? .022 : .028, .062));
+        part(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(smile),12,.0038,6),ink);
+        // Three interleaved ropes of marshmallow, cradled in the blanket sleeves.
+        [0xff9fbd,0xffecae,0x82e3df].forEach((colour,j) => {
+          const path = [];
+          for (let i=0;i<=24;i++) {
+            const a = i*.36 + j*2*Math.PI/3;
+            path.push(v((i-12)*.004, -.019 + (i-12)*.0007 + .011*Math.sin(a), .077+.011*Math.cos(a)));
+          }
+          part(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),24,.014,7),colour);
+          for (const p of [path[0],path[24]]) part(g,ball(.014),colour,p.x,p.y,p.z);
+        });
+        for (const [x,y,col] of [[-32,-62,pink],[20,-51,0x89dedb],[42,-74,gold],[-7,-78,0xc7a3ef]])
+          puff(col,x,y,64,4,8,4).rotation.z=x*.03;
+        return;
+      }
       if (fish) {
         puff(0xf57846,0,0,14,49,56,89);
         puff(cream,0,0,22,50,57,24);
@@ -59,8 +93,8 @@ function buildItems(scene) {
         return;
       }
       const bear = kind === 'plushBear', cookie = kind === 'plushCookie', pop = kind === 'plushPop', parfait = kind === 'plushParfait';
-      const coat = bear ? 0xae643d : cookie ? 0xf5bc60 : pop ? 0x8ed644 : parfait ? red : 0xfff6ec;
-      const face = bear ? coat : kind === 'plushMallow' ? 0xfff6ec : ink;
+      const coat = bear ? 0xae643d : cookie ? 0xf5bc60 : pop ? 0x8ed644 : red;
+      const face = bear ? coat : ink;
       puff(coat,0,-43,0,61,57,52);
       puff(coat,0,34,0,76,61,64);
       puff(face,0,33,24,64,48,47);
@@ -101,9 +135,6 @@ function buildItems(scene) {
         puff(0xf54589,0,-26,60,10);
         puff(0x45cbe2,76,1,48,35,35,11);
         for(let i=0;i<20;i++) puff(i<10?pink:gold,76+i*1.35*Math.cos(i*.52),1+i*1.35*Math.sin(i*.52),59,6);
-      } else if (!bear) {
-        [pink,0x87deea,gold,0xc1a1f3].forEach((col,i)=>puff(col,-30+i*20,-29,48,13,18,10));
-        pair(s=>puff(pink,s*43,19,56,11,5,6));
       }
     });
   }
@@ -166,7 +197,7 @@ function buildItems(scene) {
     b.p.addScaledVector(fix, deep > .004 ? .5 : .1); return found.length;
   }
   function pair(a, b) {
-    if (a.carrier || b.carrier || a.asleep && b.asleep || a.held && b.held || a.p.distanceTo(b.p) > a.size + b.size) return;
+    if (a.snug || b.snug || a.carrier || b.carrier || a.asleep && b.asleep || a.held && b.held || a.p.distanceTo(b.p) > a.size + b.size) return;
     const hits = [];
     if (a.rad && b.rad) { const d = a.p.distanceTo(b.p), k = a.rad + b.rad - d; if (k > 0 && d > 1e-4) hits.push([a, b, k, a.p.clone().sub(b.p).divideScalar(d), b.p.clone().lerp(a.p, b.rad / (a.rad + b.rad))]); }
     else for (const [s, o] of [[a, b], [b, a]]) { if (o.rad) continue;
@@ -184,11 +215,29 @@ function buildItems(scene) {
   const topAt = (x, z) => { let y = 0; for (const f of spotsIn(H.shown)) { const F = FURN[f.kind]; if (F.flat || USES[f.kind]?.tunnel || f.on != null) continue; const p = placeOf3(f), a = f.turn * Math.PI / 4, dx = x - p.x, dz = z - p.z, lx = dx * Math.cos(a) - dz * Math.sin(a), lz = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(lx) > F.w * SQ / 2 || Math.abs(lz) > F.d * SQ / 2) continue; const U = USES[f.kind] || {}, seat = U.nap || U.perch || U.box; y = Math.max(y, f.kind === 'boxes' ? (lx > .3 ? .56 : 1.08) : seat ? seat[1] : TOPS[f.kind] || Math.min(F.h, 1.1)); } return y; };
   /* a hand can only carry things to where they can stay: not past the open edges, and not where there is no room */
   function within(p, pad) { p.y = Math.min(p.y, 2.4); p.x = clamp(p.x, pad - RX, RX - pad); p.z = clamp(p.z, pad - RZ, RZ - pad); for (const s of solids) if (s.none && p.x > s[0] - pad && p.x < s[3] + pad && p.z > s[2] - pad && p.z < s[5] + pad) { const l = [[s[0] - pad, p.z], [s[3] + pad, p.z], [p.x, s[2] - pad], [p.x, s[5] + pad]].filter(([x, z]) => Math.abs(x) <= RX - pad + .001 && Math.abs(z) <= RZ - pad + .001).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.z) - Math.hypot(b[0] - p.x, b[1] - p.z))[0]; if (l) { p.x = l[0]; p.z = l[1]; } } return p; }
+  // Follow the cat's turn and size as it folds around the toy. The player can still take it.
+  function nestle(b, dt) {
+    const c = b.snug;
+    if (c.gone || c.r !== b.r || !H.cats.includes(c) || !c.asleep || c.step.snuggle !== b || b.held) {
+      b.snug = null;
+      wake(b);
+      return;
+    }
+    const yaw = c.dirYaw ?? c.yaw, size = c.rig?.size || 1;
+    const x = .105*size, z = -.098*size, sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const target = v(c.x + cos*x + sin*z, c.y + b.h.y + .017, c.z - sin*x + cos*z);
+    const blend = 1 - Math.exp(-7*dt);
+    b.p.lerp(target, blend);
+    b.q.slerp(qi.setFromEuler(new THREE.Euler(-.62, yaw + 1.1, 0, 'YXZ')), blend);
+    b.asleep = true;
+    b.v.set(0,0,0);
+    b.w.set(0,0,0);
+  }
   function carryPlush(b) {
     const c = b.carrier, head = c.rig?.bone?.head;
     if (!c.gone && c.r === b.r && c.step?.carryPlush === b && head && H.cats.includes(c)) {
       head.updateWorldMatrix(true, false);
-      b.p.set(0, HEAD[1] - .117 - BONES.head[1], HEAD[2] + .18 - BONES.head[2]).applyMatrix4(head.matrixWorld);
+      b.p.set(0, HEAD[1] - .117 - BONES.head[1], HEAD[2] + .147 - BONES.head[2]).applyMatrix4(head.matrixWorld);
       b.q.setFromAxisAngle(v(0,1,0), c.yaw);
       return;
     }
@@ -203,20 +252,20 @@ function buildItems(scene) {
   }
   const api = {
     topAt,
-    root, list, wake, push, reset, /* the thing alone, standing on 0: for the player's hand */ model(kind) { const b = MAKE[kind]([0, 0, 0]), g = new THREE.Group(); api.remove(b); b.g.position.set(0, b.h.y, 0); b.g.quaternion.copy(b.q); g.add(b.g); return g; }, add(kind, home, o) { const b = MAKE[kind](home); b.kind = kind; Object.assign(b, o); return b; }, remove(b) { root.remove(b.g); list.splice(list.indexOf(b), 1); }, get: name => list.find(b => b.name === name),
+    root, list, wake, push, reset, /* the thing alone, standing on 0: for the player's hand */ model(kind) { const b = MAKE[kind]([0, 0, 0]), g = new THREE.Group(); api.remove(b); b.g.position.set(0, b.h.y, 0); b.g.quaternion.copy(b.q); g.add(b.g); return g; }, add(kind, home, o) { const b = MAKE[kind](home); b.kind = kind; Object.assign(b, o); return b; }, remove(b) { b.snug = b.carrier = null; root.remove(b.g); list.splice(list.indexOf(b), 1); }, get: name => list.find(b => b.name === name),
     onHit(f) { events = f; },
     moving: () => list.some(b => !b.asleep || b.held),
-    away: () => list.filter(b => !b.toy && !b.held && b.p.distanceTo(b.home) > .3), tidy() { list.forEach(b => { b.carrier = null; b.held = false; reset(b); }); },
+    away: () => list.filter(b => !b.toy && !b.held && b.p.distanceTo(b.home) > .3), tidy() { list.forEach(b => { b.snug = b.carrier = null; b.held = false; reset(b); }); },
     /* cats shoulder things aside: bodies = [{x, y, z, r, vx, vz}] */
     step(dt, bodies) {
-      for (const b of list) if (b.carrier) carryPlush(b);
-      for (const b of list) for (const c of bodies) { if (b.held || b.fixed) continue;
+      for (const b of list) if (b.carrier) carryPlush(b); else if (b.snug) nestle(b, dt);
+      for (const b of list) for (const c of bodies) { if (b.snug || b.held || b.fixed) continue;
         const dx = b.p.x - c.x, dz = b.p.z - c.z, d = Math.hypot(dx, dz) || .01, k = c.r + (b.rad || b.thin) - d; if (k <= .01 || Math.abs(b.p.y - c.y) > .2 + b.h.y) continue;
         const go = Math.hypot(c.vx, c.vz); if (b.asleep && go < .15 && k < .05) continue; wake(b);
         const s = Math.min(1.1, go * .7 + k * 2.5), now = (b.v.x * dx + b.v.z * dz) / d; if (now < s) push(b, wp.set(b.p.x, b.p.y + b.h.y * .5, b.p.z).clone(), v(dx / d, 0, dz / d).multiplyScalar((s - now) * b.m * .5)); }
       const h = dt / PHYS.steps;
       for (let k = 0; k < PHYS.steps; k++) {
-        for (const b of list) { if (b.carrier) continue; if (b.held) { b.v.copy(within(b.to, b.size + .02)).sub(b.p).multiplyScalar(14).clampLength(0, 7); within(b.p.addScaledVector(b.v, h), b.size); b.q.slerp(b.level, 1 - Math.exp(-h * 9)); b.w.set(0, 0, 0); continue; }
+        for (const b of list) { if (b.snug || b.carrier) continue; if (b.held) { b.v.copy(within(b.to, b.size + .02)).sub(b.p).multiplyScalar(14).clampLength(0, 7); within(b.p.addScaledVector(b.v, h), b.size); b.q.slerp(b.level, 1 - Math.exp(-h * 9)); b.w.set(0, 0, 0); continue; }
           if (b.asleep) continue; if (b.fixed) { b.w.set(0, 0, 0); b.v.x *= .8; b.v.z *= .8; b.v.y = Math.min(b.v.y, .8); if (b.level) b.q.slerp(b.level, .2); } b.v.y -= PHYS.g * h; const roll = b.rad ? .7 : .9, a0 = b.w.length(); b.w.multiplyScalar(Math.exp(-h * (b.touching ? roll * 2 : .3))).clampLength(0, 22); b.v.clampLength(0, 6); if (b.touching > 2 && b.v.length() < .35 && a0 < 1.6) b.w.multiplyScalar(Math.exp(-h * 10)); if (b.touching) { b.v.x *= Math.exp(-h * roll); b.v.z *= Math.exp(-h * roll); }
           b.p.addScaledVector(b.v, h); const a = b.w.length(); if (a > 1e-4) b.q.premultiply(qi.setFromAxisAngle(tmp.copy(b.w).divideScalar(a), a * h)).normalize(); }
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) pair(list[i], list[j]);
@@ -229,7 +278,7 @@ function buildItems(scene) {
         b.g.position.copy(b.p); b.g.quaternion.copy(b.q);
       }
     },
-    grab(b) { b.carrier = null; wake(b); b.held = true; b.to = b.p.clone(); const f = v(0, 0, 1).applyQuaternion(b.q); b.level = new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), Math.atan2(f.x, f.z)); },
+    grab(b) { b.snug = b.carrier = null; wake(b); b.held = true; b.to = b.p.clone(); const f = v(0, 0, 1).applyQuaternion(b.q); b.level = new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), Math.atan2(f.x, f.z)); },
     drop(b) { b.held = false; wake(b); b.v.clampLength(0, PHYS.throwCap); if (b.v.length() < .5) b.v.set(0, 0, 0); else b.w.set(b.v.z, 0, -b.v.x).multiplyScalar(b.toy ? 3 : 1); }, // a flick throws, a slow release sets it down
     /* the nearest visible place under a point on the screen; a, d = a ray */
     under(a, d) {

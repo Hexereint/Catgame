@@ -249,7 +249,19 @@ class Cat {
       case 'loaf': T = pose(POSE.loaf); T.yaw = this.gaze * .7; T.eye = wave(.35) > .1 ? .35 : 1; rate = 5; break;
       case 'purr': T = pose(POSE[s.p || 'loaf']); T.eye = .1; T.hipY += Math.sin(w.time * 14) * .002; if (!this.fired) { this.fired = 1; w.purring(this, s.d); } if (Math.random() < dt * .5) w.fx('note', this); rate = 5; break;
       case 'knead': T = pose({ ...POSE.sit, hipY: .2, pitch: -.35, neck: .3, head: .4, eye: .1 }); T.fly = .05 + Math.max(0, wave(5)) * .09; T.fry = .05 + Math.max(0, -wave(5)) * .09; rate = 14; if (!this.fired) { this.fired = 1; w.purring(this, s.d); } break;
-      case 'sleep': T = pose(POSE[s.p || 'sleep']); T.hipY += wave(s.deep ? 1.1 : 1.6) * .005; if (this.twitch > 0) { this.twitch -= dt; T.ear = 1; T.side += Math.sin(w.time * 20) * .3; } else if (s.deep && wave(.23) > .93) { T.fly += Math.sin(w.time * 16) * .02; T.flz += Math.sin(w.time * 13) * .03; } rate = 3; if (Math.random() < dt * (s.deep ? 1 : .6)) w.fx('z', this); if (s.deep && here && Math.random() < dt * .12) w.sound('snore'); break;
+      case 'sleep': {
+        const b = s.snuggle;
+        if (b && !s.checkedToy) {
+          s.checkedToy = true;
+          if (!b.held && !b.snug && b.r === this.r && w.items.list.includes(b) &&
+              Math.hypot(b.p.x-this.x,b.p.y-this.y,b.p.z-this.z) < .57) b.snug = this;
+        }
+        T = pose(POSE[s.p || 'sleep']);
+        if (b?.snug === this) {
+          T.bend = 1.32; T.side = -.64; T.flx = .16; T.flz = .13; T.hlx = .15;
+        }
+        T.hipY += wave(s.deep ? 1.1 : 1.6) * .005; if (this.twitch > 0) { this.twitch -= dt; T.ear = 1; T.side += Math.sin(w.time * 20) * .3; } else if (s.deep && wave(.23) > .93) { T.fly += Math.sin(w.time * 16) * .02; T.flz += Math.sin(w.time * 13) * .03; } rate = 3; if (Math.random() < dt * (s.deep ? 1 : .6)) w.fx('z', this); if (s.deep && here && Math.random() < dt * .12) w.sound('snore'); break;
+      }
       case 'groom': T = pose(POSE.groom); { const q = Math.sin(this.t * 7); T.head += q * .16; T.fry += q * .015; } if (here && !w.easy && !w.replay) licked(c, dt); rate = 7; break;
       case 'itch': T = pose(POSE.itch); { const q = Math.sin(this.t * 26); T.hrz += q * .06; T.hry += q * .04; T.head += q * .05; if (here && Math.random() < dt * 5) w.fx('fur', this); } rate = 24; break;
       case 'shake': T = pose(POSE.stand); { const q = Math.sin(this.t * 34) * Math.max(0, 1 - this.t); T.tilt = q * .6; T.hipX = q * .02; T.side = q * .6; T.ear = .8; T.eye = .1; if (this.wet && this.fired < this.t * 10) { this.fired++; w.fx('drip', this); w.fx('drip', this); } } rate = 30; done = this.t > 1.2; break;
@@ -342,6 +354,8 @@ class Cat {
             b.r === this.r && b.p.y < .3 && Math.hypot(b.p.x - this.x, b.p.z - this.z) < .73) {
           w.items.grab(b);
           b.carrier = this;
+          const sleep = this.plan.find(step => step.n === 'sleep');
+          if (sleep) { sleep.snuggle = b; sleep.p = 'sleep'; }
         }
         break;
       }
