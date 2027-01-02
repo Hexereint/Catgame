@@ -3,6 +3,7 @@
    two: another cat takes part (o). at: the pieces of furniture it needs. toy: a toy on the floor. only: a test for the cat, or for both */
 const SEATS = ['sofa', 'couchg', 'couchb', 'chair', 'chairr', 'beanbag', 'beanr', 'beany', 'tub', 'ottor', 'ottos', 'hammock'], PERCHES = ['tree', 'tower', 'boxes'], TOPPED = ['table', 'coffee', 'tsquare', 'toval', 'dresser'], ON_TOP = { dresser: 'book' };
 const MOMENTS = {
+  tankFall: { i: 'fish', w: 0, at: ['tank'], say: a => `${a} fell into the fish tank` },
   dash: { i: 'slashy', w: 3, say: a => `${a} had the zoomies`, like: { playful: 2.2, owl: 2, lazy: .2, calm: .2, night: 2 } },
   knock: { i: 'mug', w: 2, at: TOPPED, say: (a, b, f) => `${a} knocked ${f === 'book' ? 'a book' : 'a mug'} off, on purpose`, like: { mischievous: 5, curious: 1.5, calm: .15, gentle: .5 } },
   steal: { i: 'yarn', w: 1.6, two: 1, toy: 1, say: (a, b, f) => `${a} stole the ${TOYS[f]?.n.toLowerCase() || 'toy'} from ${b}`, like: { mischievous: 3, playful: 2, jealous: 2, gentle: .3, lazy: .3 } },

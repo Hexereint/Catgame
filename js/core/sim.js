@@ -442,7 +442,7 @@ const FEEDS = 3, FULL = HR, ALLEY_CATS = 4, REGULARS = 2, WARY = [ // how hard a
 const waryFor = cat => cat.breed !== 'mixed' || cat.traits.includes('shy') ? 2 : cat.traits.includes('bold') || cat.traits.includes('greedy') ? 0 : weighted([0, 1, 2], i => WARY[i].odds, Math.random);
 const alleyCat = (cat, t, reg = 0) => ({ cat, reg, fed: 0, last: 0, at: 0, scared: 0, since: t, from: t, wary: Math.max(reg, waryFor(cat)) });
 /* how many days a cat waits for food before it looks for another place: a new one, a regular, one that ate from your hand, and one that needs only one more meal */
-const STRAY_DAYS = { new: 2, reg: 4, fed: 5, near: 7 }, leavesAt = a => a.at ? Infinity : a.from + STRAY_DAYS[a.fed ? mealsFor(a) - a.fed < 2 ? 'near' : 'fed' : a.reg ? 'reg' : 'new'] * DAY;
+const STRAY_DAYS = { new: 2, reg: 2, fed: 3, near: 4 }, leavesAt = a => a.at ? Infinity : a.from + STRAY_DAYS[a.fed ? mealsFor(a) - a.fed < 2 ? 'near' : 'fed' : a.reg ? 'reg' : 'new'] * DAY;
 /* a stray that knows you is hungry again. Going to the alley clears it until the next meal. be: the player lets this one be */
 const alleyCalls = t => G.alley.some(a => a.fed && !a.be && a.told !== a.last && hungry(a, t) && t < leavesAt(a)), alleySeen = t => G.alley.forEach(a => { if (hungry(a, t)) a.told = a.last; });
 /* a new stray takes the place of the new one that was here longest and never ate from your hand */

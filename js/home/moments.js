@@ -13,7 +13,7 @@ const STEPS = {
     if (t > .62 && !c.fired) { c.fired = 1; c.world.sound('pat'); c.world.fx('stars', s.at); s.hit?.(); } return [T, 26, t > 2.1];
   },
   /* asleep on top of somebody else, for as long as that one holds still */
-  napon(c, s) { const T = pose(POSE.sleep); T.hipY += Math.sin(c.world.time * 1.6) * .008; if (Math.random() < .012) c.world.fx('z', c); return [T, 4, c.t > s.d || !s.on.asleep]; },
+  napon(c, s) { const T = pose(POSE.sleep); T.hipY += Math.sin(c.world.time * 1.6) * .008; if (Math.random() < .012) c.world.fx('z', c); return [T, 4, c.t > s.d || !s.on.asleep || s.on.gone || s.on.r !== c.r || Math.hypot(c.x-s.on.x,c.z-s.on.z) > .4]; },
   /* the front half is in there, the back half is not happy about it */
   stuck(c, s, dt) {
     if (!s.a) { const a = Math.atan2(s.at.x - c.x, s.at.z - c.z); s.yaw = a; s.a = [c.x, c.z]; s.b = [c.x + Math.sin(a) * .42, c.z + Math.cos(a) * .42]; } const t = c.t, end = s.d, q = Math.sin(t * 19), pull = Math.max(0, Math.sin(t * 2.6)); let T;
@@ -51,9 +51,16 @@ const SCENES = {
     live: c => { const o = some(c.others(7).filter(q => q.asleep && !q.why)); return c.spot == null && o && [o]; }, set: (c, o) => o.hold2([{ n: 'sleep', d: 60, p: 'sleep' }]),
     act: (c, w, o) => { const p = beside(c.r, ...Object.values(near2(c, o, .6)), c); return p && [{ n: 'go', x: p.x, z: p.z, r: .12 }, { n: 'face', at: o }, { n: 'meow', d: 1.8 }, { n: 'boop', at: o, hit: () => { if (!o.asleep || Math.hypot(o.x - c.x, o.z - c.z) > 1.6) return; o.start(shaken(o, c)); o.meow(); w.fun('wake', c, { o: o.save.id }); } }, { n: 'sit', d: 2.5, look: 1 }, { n: 'go', ...freeSpot(c.r), r: .3 }]; }
   },
+  tankFall: {
+    act(c,w,o,f) {
+      const p = placeOf3(f), b = beside(c.r,p.x,p.z,c);
+      return b && [{ n:'go', x:b.x, z:b.z, r:.12 }, { n:'face', at:p }, { n:'peer', d:2 },
+        { n:'fall', at:{...p,y:.85} }, { n:'shake' }, { n:'groom', d:3 }];
+    }
+  },
   heap: {
-    live: c => { const o = some(c.others(7).filter(q => q.asleep && !q.why && q.y < .7 && palOf(c.save, q.save) > -10 && c.free('cat' + q.save.id))); return c.spot == null && !c.wary && o && [o]; }, set: (c, o) => o.hold2([{ n: 'sleep', d: 60, p: 'sleep', deep: 1 }]),
-    act: (c, w, o) => { const p = beside(c.r, o.x, o.z, c); return p && [{ n: 'go', x: p.x, z: p.z, r: .15 }, { n: 'face', at: o }, { n: 'peer', d: 1.4 }, { n: 'jump', sure: 1, to: { x: o.x, y: (o.y || 0) + .2, z: o.z, yaw: o.yaw + 1.4 }, f: 'cat' + o.save.id, done: () => o.asleep && w.fun('heap', c, { o: o.save.id }) }, { n: 'napon', on: o, d: rnd(14, 24) }, { n: 'down' }, { n: 'stretch', d: 2.4 }]; }
+    live: c => { const o = some(c.others(7).filter(q => q.asleep && (q.step.depth || 1) < 3 && !q.why && q.y < .7 && palOf(c.save, q.save) > -10 && c.free('cat' + q.save.id))); return c.spot == null && !c.wary && o && [o]; }, set: (c, o) => o.hold2([{ n: 'sleep', d: 60, p: 'sleep', deep: 1 }]),
+    act: (c, w, o) => { const p = beside(c.r, o.x, o.z, c); return p && [{ n: 'go', x: p.x, z: p.z, r: .15 }, { n: 'face', at: o }, { n: 'peer', d: 1.4 }, { n: 'jump', sure: 1, base:o, to: { x: o.x + .09*Math.cos(o.yaw), y: (o.y || 0) + .2*(o.rig?.size || 1), z: o.z - .09*Math.sin(o.yaw), yaw: o.yaw + 1.4 }, f: 'cat' + o.save.id, done: () => o.asleep && w.fun('heap', c, { o: o.save.id }) }, { n: 'napon', on: o, depth:(o.step?.depth || 1)+1, d: rnd(22, 36) }, { n: 'down' }, { n: 'stretch', d: 2.4 }]; }
   },
   steal: {
     live: (c, w) => { const l = w.toys(c).map(b => [some(c.others().filter(q => (idle(q) || ['bat', 'bunny'].includes(q.step?.n)) && Math.hypot(q.x - b.p.x, q.z - b.p.z) < 2)), b.kind, b]).filter(q => q[0]); return c.spot == null && some(l); }, set: (c, o) => o.hold2([{ n: 'sit', d: 60 }]),

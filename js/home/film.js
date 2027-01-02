@@ -3,7 +3,7 @@
    When something goes into the cat log, the seconds before and after it are cut out and kept in the browser's database for as long as the log line lives. */
 const POSE_KEYS = Object.keys(pose({})), KEEP_FILM = 26, CLIPS_MAX = 160;
 /* seconds before and after the moment, for things that take longer than usual */
-const FILM_CUT = { dash: [15, 5.2], heap: [5, 6], fight: [9, 4], couple: [6, 5], gift: [6, 4], mess: [6, 4], poo: [7, 4], pee: [7, 4], self: [6, 4], steal: [4, 6], roll: [6, 4] };
+const FILM_CUT = { tankFall: [4, 4], dash: [15, 5.2], heap: [5, 6], fight: [9, 4], couple: [6, 5], gift: [6, 4], mess: [6, 4], poo: [7, 4], pee: [7, 4], self: [6, 4], steal: [4, 6], roll: [6, 4] };
 /* what a player can watch: funny moments, fights, messes, presents and couples. Meals and the usual puddles are everyday things */
 const filmed = q => q.k === 'fun' || ['fight', 'mess', 'gift', 'couple'].includes(q.k) || (q.k === 'pee' || q.k === 'poo') && !!q.odd;
 
@@ -68,5 +68,5 @@ const FILM = (() => {
   };
 })();
 /* the camera only runs while the house is on the screen */
-onLog = q => { const T = typeof H === 'object' && H.tape; if (T && !H.replay && APP.name === 'home' && filmed(q) && performance.now() - (T.wall || -1e4) < 1500) T.want(q); };
+onLog = q => { const T = typeof H === 'object' && H.tape; if (T && !H.replay && APP.name === 'home' && filmed(q) && (q.m === 'tankFall' || performance.now() - (T.wall || -1e4) < 1500)) T.want(q); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !H.replay) H.tape?.end(); });
